@@ -2,7 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { engineScriptUrl } from '../../engine/engine-files';
 import { UciEngine } from '../../engine/uci-client';
 import { fmt, t } from '../../i18n';
+import { reminderDiagnostics, reminderWhen, type ReminderDiagnostics } from '../../platform/notifications';
 import { databaseInfo } from '../../storage/db';
+import { getStore } from '../../storage/store';
 
 /** White mates in one with Ra8#. Used to check that the engine actually calculates. */
 const MATE_IN_ONE_FEN = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1';
@@ -107,6 +109,23 @@ function storageRows(storage: StorageInfo | undefined): Row[] {
   ];
 }
 
+/** The installed app only: what the notification plugin reports, and its last error. */
+function reminderRows(reminders: ReminderDiagnostics | undefined): Row[] {
+  if (!reminders) return [];
+  const { error } = reminders;
+  return [
+    [t.diag.reminderSwitch, yesNo(getStore().data.settings.remindersOn)],
+    [t.diag.reminderPermission, t.diag.reminderPermissionValue[reminders.permission]],
+    [t.diag.reminderExact, yesNo(reminders.exact)],
+    [t.diag.reminderPending, String(reminders.pending)],
+    [t.diag.reminderNext, reminders.next === undefined ? t.diag.none : reminderWhen(reminders.next)],
+    [
+      t.diag.reminderError,
+      error ? fmt(t.diag.reminderErrorValue, { text: error.text, when: reminderWhen(error.at) }) : t.diag.none,
+    ],
+  ];
+}
+
 async function runEngineTest(): Promise<EngineReport> {
   const started = performance.now();
   let engine: UciEngine | undefined;
@@ -188,19 +207,23 @@ export function DiagScreen() {
   const [storage, setStorage] = useState<StorageInfo>();
   const [engine, setEngine] = useState<EngineReport>({ status: 'idle' });
   const [copyStatus, setCopyStatus] = useState<string>();
+  const [reminders, setReminders] = useState<ReminderDiagnostics>();
 
   useEffect(() => {
     void readStorage().then(setStorage);
+    void reminderDiagnostics().then(setReminders);
   }, []);
 
   const sections: [string, Row[]][] = [
     [t.diag.sectionApp, appRows()],
     [t.diag.sectionDevice, deviceRows()],
     [t.diag.sectionStorage, storageRows(storage)],
+    [t.diag.sectionReminders, reminderRows(reminders)],
     [t.diag.sectionEngine, [[t.diag.engineResult, engineVerdict(engine)], ...engineRows(engine)]],
   ];
 
   const report = sections
+    .filter(([, rows]) => rows.length > 0)
     .map(([title, rows]) =>
       [`== ${title}`, ...rows.map(([label, value]) => `${label}: ${value}`)].join('\n'),
     )
@@ -220,7 +243,7 @@ export function DiagScreen() {
     setStorage(await readStorage());
   };
 
-  const [appSection, deviceSection, storageSection] = sections;
+  const [appSection, deviceSection, storageSection, reminderSection] = sections;
 
   return (
     <div class="screen diag-screen">
@@ -265,6 +288,9 @@ export function DiagScreen() {
         <button type="button" class="button button-wide" onClick={requestPersist}>
           {t.diag.requestPersist}
         </button>
+      )}
+      {reminderSection && reminderSection[1].length > 0 && (
+        <Section title={reminderSection[0]} rows={reminderSection[1]} />
       )}
 
       <section class="diag-section">
