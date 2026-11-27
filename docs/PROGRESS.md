@@ -12,9 +12,9 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 
 | Stage | Branch | State |
 | --- | --- | --- |
-| M4 puzzles, entry test, batch 1 texts | `m4` | built, CI green; owner's pass ok (2026-11-27) |
-| M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | built, reviewed, CI green; owner's pass ok (2026-11-27) |
-| M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | built, reviewed, CI green; owner's pass ok (2026-11-27) |
+| M4 puzzles, entry test, batch 1 texts | `m4` | merged into `main`, `v0.5.0-m4` (2026-11-27) |
+| M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | merged into `main`, `v0.6.0-m5` (2026-11-27) |
+| M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
 | M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | owner's pass: all ok but notifications; fixed 2026-11-27, to repeat on the device |
 | M8a exercises from own games (PGN) | `m8a` | built, CI green; the independent review was never finished |
 | M8b batch 5 texts | `m8b` | texts in the trap files (`af71039`), not reviewed |
@@ -30,7 +30,10 @@ database, database name and version in the diagnostics, the test clock in previe
 The owner's pass (2026-11-27): steps 1 to 12, 14, 15 ok; step 13 (notifications) failed.
 Fixed on `m7` (reminder state and plugin errors in the diagnostics, an offer after a met
 norm), merged forward; step 13 to be repeated with the next debug APK. Step 16 pending.
-Next: merging `m4` to `m6` into `main` on the owner's word (`docs/RETURN.md`, section 3).
+`m4` to `m6` merged into `main` on the owner's word (2026-11-27, tags `v0.5.0-m4` to
+`v0.7.0-m6`; batches 2 and 3 merged before the owner's read-through). Next: the owner checks
+that the site root opens the real M3 progress; step 13 again with the new debug APK (`m7`);
+step 16; then `m7` into `main`.
 
 ## Log
 
@@ -39,6 +42,8 @@ Next: merging `m4` to `m6` into `main` on the owner's word (`docs/RETURN.md`, se
 - 2026-11-17: the owner is back. `m8a` and `m8b` pushed. Check of the state: all previews and
   the site root share one IndexedDB database (the decision said otherwise). Path revised and
   approved; `docs/DECISIONS.md` shortened (M1b to M3 in `docs/archive/`).
+- 2026-11-27: the owner's pass on the M7 preview; notifications fixed on `m7`; `m4` to `m6`
+  merged into `main`.
 
 ## Working notes
 
