@@ -5,9 +5,11 @@ import { trapStatus } from '../../core/progress';
 import { currentLevel } from '../../core/tactics';
 import { TOP_LEVEL } from '../../../shared/puzzle-types.ts';
 import { fmt, plural, t } from '../../i18n';
+import { isNativeApp } from '../../platform/native';
 import { routeHref } from '../../router';
 import { appNow, today, updateSettings, useStore } from '../../storage/store';
 import { expectedShape } from '../session/plan';
+import { ReminderOffer } from '../settings/ReminderOffer';
 
 /** How long the backup hint stays away after "later". */
 const SNOOZE_MS = 30 * DAY_MS;
@@ -70,6 +72,10 @@ export function TodayScreen() {
             : fmt(t.today.norm, { norm, exercises: plural(norm, t.plural.exercise), done: day.done })}
         </p>
       </section>
+
+      {isNativeApp() && day.metAt !== null && (
+        <ReminderOffer time={data.settings.reminderTime} remindersOn={data.settings.remindersOn} />
+      )}
 
       <section class="panel">
         <h2 class="panel-title">{fmt(t.today.totalDays, { n: streak.totalDays })}</h2>

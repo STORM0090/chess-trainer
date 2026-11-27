@@ -7,12 +7,33 @@
 
 import type { PlannedReminder } from '../core/reminders';
 import { planReminders, staleReminders } from '../core/reminders';
-import { dayKey } from '../core/days';
-import { t } from '../i18n';
-import { getStore, subscribeStore } from '../storage/store';
+import { dayKey, daysBetweenKeys } from '../core/days';
+import { fmt, t } from '../i18n';
+import { getStore, subscribeStore, updateSettings } from '../storage/store';
 import { isNativeApp } from './native';
 
 export type ReminderPermission = 'granted' | 'denied' | 'prompt' | 'unavailable';
+
+/** The last failure of the notification plugin, for the diagnostics screen. Kept in memory: every start schedules again, so a lasting failure shows up again. */
+export interface ReminderError {
+  text: string;
+  at: number;
+}
+
+let lastError: ReminderError | undefined;
+
+function remember(error: unknown): void {
+  let text = String(error);
+  if (typeof error === 'object' && error !== null) {
+    const { message, code } = error as { message?: unknown; code?: unknown };
+    if (typeof message === 'string') text = typeof code === 'string' ? `${code}: ${message}` : message;
+  }
+  lastError = { text, at: Date.now() };
+}
+
+export function lastReminderError(): ReminderError | undefined {
+  return lastError;
+}
 
 export interface ReminderStatus {
   permission: ReminderPermission;
@@ -46,11 +67,80 @@ export async function askReminderPermission(): Promise<ReminderPermission> {
   return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
 }
 
+/**
+ * Switches daily reminders on, as the switch on the settings screen does: asks for the
+ * permission first (Android 13 and later show a dialog), then schedules. `failed` means the
+ * plugin threw; the error is on the diagnostics screen.
+ */
+export async function enableReminders(): Promise<ReminderPermission | 'failed'> {
+  if (!isNativeApp()) return 'unavailable';
+  let permission: ReminderPermission;
+  try {
+    const status = await reminderStatus();
+    permission = status.permission === 'granted' ? 'granted' : await askReminderPermission();
+  } catch (error) {
+    remember(error);
+    return 'failed';
+  }
+  if (permission !== 'granted') return permission;
+  updateSettings({ remindersOn: true });
+  // The switch may already have been on (an imported file, a permission taken away and
+  // given back): then no setting changes, and the reminders must be scheduled all the same.
+  await syncReminders(true);
+  return 'granted';
+}
+
+export interface ReminderDiagnostics extends ReminderStatus {
+  /** Notifications in the plugin's record, past ones included. */
+  pending: number;
+  /** The nearest one still to come. */
+  next: number | undefined;
+  error: ReminderError | undefined;
+}
+
+/** What the diagnostics screen shows about reminders; `undefined` in the browser. */
+export async function reminderDiagnostics(now = Date.now()): Promise<ReminderDiagnostics | undefined> {
+  if (!isNativeApp()) return undefined;
+  try {
+    const status = await reminderStatus();
+    const { notifications } = await (await plugin()).getPending();
+    // Over the bridge the time comes as a string, whatever the type says.
+    const times = notifications
+      .map((item) => new Date(item.schedule?.at ?? Number.NaN).getTime())
+      .filter((at) => Number.isFinite(at) && at > now);
+    const next = times.length > 0 ? Math.min(...times) : undefined;
+    return { ...status, pending: notifications.length, next, error: lastError };
+  } catch (error) {
+    remember(error);
+    return { permission: 'unavailable', exact: false, pending: 0, next: undefined, error: lastError };
+  }
+}
+
+/** "сегодня в 19:00", "завтра в 19:00", "28.11 в 19:00": local time, as the notification fires. */
+export function reminderWhen(at: number, now = Date.now()): string {
+  const moment = new Date(at);
+  const two = (value: number) => String(value).padStart(2, '0');
+  const time = `${two(moment.getHours())}:${two(moment.getMinutes())}`;
+  const days = daysBetweenKeys(dayKey(now), dayKey(at));
+  const day =
+    days === 0
+      ? t.reminders.today
+      : days === 1
+        ? t.reminders.tomorrow
+        : fmt(t.reminders.onDate, { date: `${two(moment.getDate())}.${two(moment.getMonth() + 1)}` });
+  return fmt(t.reminders.when, { day, time });
+}
+
 /** Opens the system screen "Alarms & reminders" for this app. */
 export async function openExactAlarmSetting(): Promise<boolean> {
   if (!isNativeApp()) return false;
-  const status = await (await plugin()).changeExactNotificationSetting();
-  return status.exact_alarm === 'granted';
+  try {
+    const status = await (await plugin()).changeExactNotificationSetting();
+    return status.exact_alarm === 'granted';
+  } catch (error) {
+    remember(error);
+    return false;
+  }
 }
 
 function textOf(item: PlannedReminder): { title: string; body: string } {
@@ -63,9 +153,9 @@ let syncing: Promise<void> = Promise.resolve();
 let lastSignature = '';
 
 /**
- * Makes the scheduled notifications match the plan. Runs one at a time; a failure is
- * swallowed (and tried again on the next change), because a reminder must never break the
- * app.
+ * Makes the scheduled notifications match the plan. Runs one at a time; a failure never
+ * reaches the app (a reminder must never break it): it is kept for the diagnostics screen
+ * and tried again on the next change.
  *
  * The whole plan is scheduled again every time, not only what seems to be missing. The
  * plugin's list of pending notifications is its own record, not what Android really holds:
@@ -110,7 +200,8 @@ export function syncReminders(force = false): Promise<void> {
         });
       }
       lastSignature = signature;
-    } catch {
+    } catch (error) {
+      remember(error);
       lastSignature = '';
     }
   });
