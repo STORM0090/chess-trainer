@@ -727,6 +727,27 @@ Fixed on `m7`:
 Not covered by this review: `scripts/licenses.ts` and a privacy sweep of the Android
 resources.
 
+## Reminders after the owner's pass (M7, 2026-11-27)
+
+The owner's step 13: no notification came, no permission dialog was seen.
+- **Facts checked.** The merged manifest of the CI APK (`aapt2 dump permissions`) has
+  `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM`, target SDK 36; the plugin is registered.
+  The code asks for the permission only when the switch is turned on (Android shows the
+  dialog then), and schedules inexact alarms unless exact ones are allowed.
+- **The likely cause, not provable without the device:** in the pass the progress file
+  from the browser was loaded into the APK after that day's session, so the norm was met:
+  by design no reminder comes on such a day, and step 13 of `RETURN.md` did not say so.
+  Second possibility: a plugin error, which `syncReminders` swallowed without a trace.
+- **Changes.** Errors of the plugin are kept and shown in "Диагностика", section
+  "Напоминания" (switch, permission, exact alarms, queue, nearest, last error); the settings
+  panel says when the nearest reminder comes and always reads the state back after the
+  switch, so it never shows "on" when nothing happened.
+- **A soft offer instead of hoping the switch is found:** in the APK, on a day the norm is
+  met while reminders are off, "Сегодня" asks once "Напомнить завтра?". "Напомнить" does
+  what the switch does (the Android dialog right away), "Не надо" closes it. The answer is
+  remembered in `localStorage` on the device, not in the progress file: losing it only
+  shows the offer once more. No dialog before the first met norm, as before.
+
 ## Known open points
 
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
