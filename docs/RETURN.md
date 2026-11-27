@@ -63,7 +63,7 @@ must say `chess-trainer@preview/m7`, "Версия базы" `3 (эта сбор
 | 10 | "Ещё", "Настройки": "3 упражнения", time two minutes ahead, "Добавить в календарь". | A file `chess-trainer-reminder.ics`; opening it should offer the calendar. Please note what Samsung does. |
 | 11 | "Ещё", "Данные", "Сохранить файл"; then "Вернуть как на устройстве". | A progress file in Downloads (you need it for the APK). |
 | 12 | Install the debug APK (`docs/QA/M7.md`, A2), open it, load the progress file. | Same data as in the browser. (A debug APK of a later run cannot be installed over it: uninstall first, after saving a progress file.) |
-| 13 | In the APK: "Настройки", switch on "Напоминать каждый день" with a time two minutes ahead; allow notifications; leave the app. | One notification "Chess Trainer" at the time. If a line said it may come up to an hour late, try "Разрешить точное время" first. |
+| 13 | In the APK, **on a day the norm is not met yet** (the file of step 12 carries today's session): "Настройки", switch on "Напоминать каждый день" with a time two minutes ahead; allow notifications; leave the app. | The Android dialog when switching on; the panel names the nearest reminder; one notification "Chess Trainer" at the time. If a line said it may come up to an hour late, try "Разрешить точное время" first. If nothing comes: "Диагностика", section "Напоминания" (failed on 2026-11-27, fixed, see `docs/QA/M7.md`). |
 | 14 | In the APK: "Сохранить файл" in "Данные". | The share sheet with the JSON file. |
 | 15 | Play three bot games in a row at level 8 or more. | Note how warm the phone gets and how much battery went. |
 | 16 | Tomorrow morning: did a reminder come (APK)? Did the calendar event fire (browser)? | Please note the time it arrived. |

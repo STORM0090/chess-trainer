@@ -24,6 +24,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | The Android app (M7) | Capacitor, APK workflows, notifications, share sheet, format 5 |
 | Independent review of M7 | Findings and fixes |
 | Exercises from the owner's games (M8a) | PGN, mining rules, storage 4, format 6 |
+| Reminders after the owner's pass (M7) | Step 13 failed: facts, diagnostics, offer after a met norm |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product

@@ -12,10 +12,10 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 
 | Stage | Branch | State |
 | --- | --- | --- |
-| M4 puzzles, entry test, batch 1 texts | `m4` | built, CI green; waits for the owner's pass |
-| M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | built, reviewed, CI green; waits for the owner's pass |
-| M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | built, reviewed, CI green; waits for the owner's pass |
-| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | built, reviewed, CI green; nothing installed on a device |
+| M4 puzzles, entry test, batch 1 texts | `m4` | built, CI green; owner's pass ok (2026-11-27) |
+| M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | built, reviewed, CI green; owner's pass ok (2026-11-27) |
+| M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | built, reviewed, CI green; owner's pass ok (2026-11-27) |
+| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | owner's pass: all ok but notifications; fixed 2026-11-27, to repeat on the device |
 | M8a exercises from own games (PGN) | `m8a` | built, CI green; the independent review was never finished |
 | M8b batch 5 texts | `m8b` | texts in the trap files (`af71039`), not reviewed |
 | M8c basic mates, pawn endgames | none | on hold until the owner decides |
@@ -25,7 +25,12 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 Step 1 of the path is done (2026-11-17): own database per preview, read-only mode for a newer
 database, database name and version in the diagnostics, the test clock in previews only (fix on
 `m4`, merged forward to `m8b`); fixtures of formats 3 to 5 from the real builds (on `m7`);
-`npm audit` recorded. Next: the owner's pass (`docs/RETURN.md`, section 2) on the M7 preview.
+`npm audit` recorded.
+
+The owner's pass (2026-11-27): steps 1 to 12, 14, 15 ok; step 13 (notifications) failed.
+Fixed on `m7` (reminder state and plugin errors in the diagnostics, an offer after a met
+norm), merged forward; step 13 to be repeated with the next debug APK. Step 16 pending.
+Next: merging `m4` to `m6` into `main` on the owner's word (`docs/RETURN.md`, section 3).
 
 ## Log
 
