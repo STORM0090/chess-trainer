@@ -1,14 +1,24 @@
 import { useRef, useState } from 'preact/hooks';
 import { backupFileName, makeBackup, parseBackup, type BackupProblem } from '../../core/backup';
 import { trapStatus, type AppData } from '../../core/progress';
+import { TOP_LEVEL } from '../../../shared/puzzle-types.ts';
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
+import { TEST_CLOCK } from '../../build-info';
 import { replaceData, setClockShift, useStore } from '../../storage/store';
 
 const DATE_AND_TIME = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' });
 
 function withProgress(data: AppData): number {
   return Object.values(data.traps).filter((trap) => trapStatus(trap) !== 'new').length;
+}
+
+function puzzleSummary(data: AppData): string {
+  const { level } = data.tactics;
+  return fmt(t.data.puzzleSummary, {
+    solved: Object.values(data.puzzles).filter((puzzle) => puzzle.clean > 0).length,
+    level: level === null ? t.data.noLevel : `${level + 1} / ${TOP_LEVEL + 1}`,
+  });
 }
 
 /** Hands the browser a file to save. Works without a server and without any permission. */
@@ -82,6 +92,7 @@ export function DataScreen() {
             games: data.games.length,
           })}
         </p>
+        <p>{puzzleSummary(data)}</p>
       </section>
 
       <section class="panel">
@@ -122,7 +133,8 @@ export function DataScreen() {
                   date: exportedDate(incoming.exportedAt),
                   traps: withProgress(incoming.data),
                   games: incoming.data.games.length,
-                })}
+                })}{' '}
+                {puzzleSummary(incoming.data)}
               </p>
               <div class="panel-actions">
                 <button type="button" class="button button-primary" onClick={() => void confirmImport(incoming.data)}>
@@ -137,21 +149,23 @@ export function DataScreen() {
         </div>
       </section>
 
-      <section class="panel">
-        <h2 class="panel-title">{t.data.testTitle}</h2>
-        <p class="hint-text">{t.data.testHelp}</p>
-        <p class={shift > 0 ? 'verdict' : undefined} role="status">
-          {shift > 0 ? fmt(t.data.clock, { n: shift }) : t.data.clockNormal}
-        </p>
-        <div class="panel-actions">
-          <button type="button" class="button" onClick={() => setClockShift(shift + 1)}>
-            {t.data.clockForward}
-          </button>
-          <button type="button" class="button" disabled={shift === 0} onClick={() => setClockShift(0)}>
-            {t.data.clockReset}
-          </button>
-        </div>
-      </section>
+      {TEST_CLOCK && (
+        <section class="panel">
+          <h2 class="panel-title">{t.data.testTitle}</h2>
+          <p class="hint-text">{t.data.testHelp}</p>
+          <p class={shift > 0 ? 'verdict' : undefined} role="status">
+            {shift > 0 ? fmt(t.data.clock, { n: shift }) : t.data.clockNormal}
+          </p>
+          <div class="panel-actions">
+            <button type="button" class="button" onClick={() => setClockShift(shift + 1)}>
+              {t.data.clockForward}
+            </button>
+            <button type="button" class="button" disabled={shift === 0} onClick={() => setClockShift(0)}>
+              {t.data.clockReset}
+            </button>
+          </div>
+        </section>
+      )}
 
       <a class="button button-quiet" href={routeHref({ name: 'diag' })}>
         {t.data.diag}
