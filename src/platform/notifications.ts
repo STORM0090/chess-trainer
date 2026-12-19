@@ -6,7 +6,7 @@
 // app works the same; the calendar file on the settings screen is the other way to remind.
 
 import type { PlannedReminder } from '../core/reminders';
-import { planReminders, staleReminders } from '../core/reminders';
+import { planReminders, reminderMomentOfId, staleReminders } from '../core/reminders';
 import { dayKey, daysBetweenKeys } from '../core/days';
 import { fmt, t } from '../i18n';
 import { getStore, subscribeStore, updateSettings } from '../storage/store';
@@ -41,13 +41,31 @@ export interface ReminderStatus {
   exact: boolean;
 }
 
+/**
+ * The plugin, always inside an object. A Capacitor plugin is a proxy that answers to every
+ * name, `then` included, so a promise must never resolve to the plugin itself: `await`
+ * takes it for another promise, calls `then()` on the native side and waits for ever. That
+ * is why no reminder came in the first APKs.
+ */
 async function plugin() {
-  return (await import('@capacitor/local-notifications')).LocalNotifications;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  return { notifications: LocalNotifications };
+}
+
+/** No answer from the native side in this time is an error, not a silent wait. */
+const ANSWER_MS = 10_000;
+
+function answered<T>(work: Promise<T>, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: no answer in ${ANSWER_MS / 1000} s`)), ANSWER_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 export async function reminderStatus(): Promise<ReminderStatus> {
   if (!isNativeApp()) return { permission: 'unavailable', exact: false };
-  const notifications = await plugin();
+  const { notifications } = await plugin();
   const { display } = await notifications.checkPermissions();
   let exact = false;
   try {
@@ -63,7 +81,7 @@ export async function reminderStatus(): Promise<ReminderStatus> {
 /** Asks for the notification permission (Android 13 and later show a dialog). */
 export async function askReminderPermission(): Promise<ReminderPermission> {
   if (!isNativeApp()) return 'unavailable';
-  const { display } = await (await plugin()).requestPermissions();
+  const { display } = await (await plugin()).notifications.requestPermissions();
   return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
 }
 
@@ -76,7 +94,7 @@ export async function enableReminders(): Promise<ReminderPermission | 'failed'> 
   if (!isNativeApp()) return 'unavailable';
   let permission: ReminderPermission;
   try {
-    const status = await reminderStatus();
+    const status = await answered(reminderStatus(), 'checkPermissions');
     permission = status.permission === 'granted' ? 'granted' : await askReminderPermission();
   } catch (error) {
     remember(error);
@@ -91,7 +109,7 @@ export async function enableReminders(): Promise<ReminderPermission | 'failed'> 
 }
 
 export interface ReminderDiagnostics extends ReminderStatus {
-  /** Notifications in the plugin's record, past ones included. */
+  /** Scheduled notifications still to come. */
   pending: number;
   /** The nearest one still to come. */
   next: number | undefined;
@@ -102,14 +120,16 @@ export interface ReminderDiagnostics extends ReminderStatus {
 export async function reminderDiagnostics(now = Date.now()): Promise<ReminderDiagnostics | undefined> {
   if (!isNativeApp()) return undefined;
   try {
-    const status = await reminderStatus();
-    const { notifications } = await (await plugin()).getPending();
-    // Over the bridge the time comes as a string, whatever the type says.
-    const times = notifications
-      .map((item) => new Date(item.schedule?.at ?? Number.NaN).getTime())
-      .filter((at) => Number.isFinite(at) && at > now);
+    const status = await answered(reminderStatus(), 'checkPermissions');
+    const { notifications } = await plugin();
+    const scheduled = (await answered(notifications.getPending(), 'getPending')).notifications;
+    // The time comes as the text of a Java date ("... 19:00:00 CET 2026"), which JavaScript
+    // cannot read in every time zone. The id is the date, and the time is the setting: every
+    // change of it schedules the whole plan again. Fired ones stay in the plugin's record.
+    const { reminderTime } = getStore().data.settings;
+    const times = scheduled.map((item) => reminderMomentOfId(item.id, reminderTime)).filter((at) => at > now);
     const next = times.length > 0 ? Math.min(...times) : undefined;
-    return { ...status, pending: notifications.length, next, error: lastError };
+    return { ...status, pending: times.length, next, error: lastError };
   } catch (error) {
     remember(error);
     return { permission: 'unavailable', exact: false, pending: 0, next: undefined, error: lastError };
@@ -135,7 +155,7 @@ export function reminderWhen(at: number, now = Date.now()): string {
 export async function openExactAlarmSetting(): Promise<boolean> {
   if (!isNativeApp()) return false;
   try {
-    const status = await (await plugin()).changeExactNotificationSetting();
+    const status = await (await plugin()).notifications.changeExactNotificationSetting();
     return status.exact_alarm === 'granted';
   } catch (error) {
     remember(error);
@@ -169,37 +189,40 @@ let lastSignature = '';
  */
 export function syncReminders(force = false): Promise<void> {
   if (!isNativeApp()) return Promise.resolve();
+  const run = async () => {
+    const now = Date.now();
+    const { data } = getStore();
+    const { remindersOn, reminderTime } = data.settings;
+    const metToday = data.days[dayKey(now)]?.metAt != null;
+    const status = remindersOn ? await reminderStatus() : undefined;
+    // The permission and the exact-alarm setting are part of the signature: granting
+    // either changes what must be scheduled although no setting of the app changed.
+    const signature = [remindersOn, reminderTime, metToday, dayKey(now), status?.permission, status?.exact].join('|');
+    if (!force && signature === lastSignature) return;
+    const { notifications } = await plugin();
+    const plan =
+      remindersOn && status?.permission === 'granted'
+        ? planReminders(reminderTime, metToday, now, t.reminders.texts.length)
+        : [];
+    const pending = (await notifications.getPending()).notifications.map((item) => item.id);
+    const cancel = staleReminders(plan, pending);
+    if (cancel.length > 0) await notifications.cancel({ notifications: cancel.map((id) => ({ id })) });
+    if (plan.length > 0) {
+      await notifications.schedule({
+        notifications: plan.map((item) => ({
+          id: item.id,
+          ...textOf(item),
+          schedule: { at: new Date(item.at), allowWhileIdle: true },
+          // Exact only when the user allowed it; never send them to the settings unasked.
+          isExactNotification: status?.exact === true,
+        })),
+      });
+    }
+    lastSignature = signature;
+  };
   syncing = syncing.then(async () => {
     try {
-      const now = Date.now();
-      const { data } = getStore();
-      const { remindersOn, reminderTime } = data.settings;
-      const metToday = data.days[dayKey(now)]?.metAt != null;
-      const status = remindersOn ? await reminderStatus() : undefined;
-      // The permission and the exact-alarm setting are part of the signature: granting
-      // either changes what must be scheduled although no setting of the app changed.
-      const signature = [remindersOn, reminderTime, metToday, dayKey(now), status?.permission, status?.exact].join('|');
-      if (!force && signature === lastSignature) return;
-      const notifications = await plugin();
-      const plan =
-        remindersOn && status?.permission === 'granted'
-          ? planReminders(reminderTime, metToday, now, t.reminders.texts.length)
-          : [];
-      const pending = (await notifications.getPending()).notifications.map((item) => item.id);
-      const cancel = staleReminders(plan, pending);
-      if (cancel.length > 0) await notifications.cancel({ notifications: cancel.map((id) => ({ id })) });
-      if (plan.length > 0) {
-        await notifications.schedule({
-          notifications: plan.map((item) => ({
-            id: item.id,
-            ...textOf(item),
-            schedule: { at: new Date(item.at), allowWhileIdle: true },
-            // Exact only when the user allowed it; never send them to the settings unasked.
-            isExactNotification: status?.exact === true,
-          })),
-        });
-      }
-      lastSignature = signature;
+      await answered(run(), 'schedule');
     } catch (error) {
       remember(error);
       lastSignature = '';

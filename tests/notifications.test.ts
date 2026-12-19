@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The installed app, with a fake notification plugin and a fake store.
+// The installed app, with a fake store and a fake native side behind the real Capacitor
+// proxy. The proxy matters: a plain object hid that `await` on the plugin never ended.
 const plugin = vi.hoisted(() => ({
   display: 'prompt' as string,
   exact: 'denied' as string,
@@ -20,8 +21,9 @@ vi.mock('../src/storage/store', () => ({
   subscribeStore: () => () => undefined,
   updateSettings: (change: Partial<typeof store.settings>) => Object.assign(store.settings, change),
 }));
-vi.mock('@capacitor/local-notifications', () => ({
-  LocalNotifications: {
+vi.mock('@capacitor/local-notifications', async () => {
+  const { registerPlugin } = await import('@capacitor/core');
+  const fake = {
     checkPermissions: async () => ({ display: plugin.display }),
     requestPermissions: async () => {
       plugin.asked++;
@@ -36,8 +38,9 @@ vi.mock('@capacitor/local-notifications', () => ({
       plugin.scheduled = notifications;
       return { notifications };
     },
-  },
-}));
+  };
+  return { LocalNotifications: registerPlugin('LocalNotifications', { web: async () => fake }) };
+});
 
 const { enableReminders, lastReminderError, reminderDiagnostics, reminderWhen, syncReminders } = await import(
   '../src/platform/notifications'
@@ -77,12 +80,12 @@ describe('reminders in the installed app', () => {
     const now = new Date(2026, 10, 27, 12, 0).getTime();
     plugin.display = 'granted';
     plugin.pending = [
-      { id: 20261126, schedule: { at: new Date(2026, 10, 26, 19, 0).toISOString() } },
-      { id: 20261128, schedule: { at: new Date(2026, 10, 28, 19, 0).toISOString() } },
-      { id: 20261127, schedule: { at: new Date(2026, 10, 27, 19, 0).toISOString() } },
+      { id: 20261126, schedule: { at: 'Thu Nov 26 19:00:00 CET 2026' } },
+      { id: 20261128, schedule: { at: 'Sat Nov 28 19:00:00 CET 2026' } },
+      { id: 20261127, schedule: { at: 'Fri Nov 27 19:00:00 CET 2026' } },
     ];
     const report = await reminderDiagnostics(now);
-    expect(report).toMatchObject({ permission: 'granted', exact: false, pending: 3 });
+    expect(report).toMatchObject({ permission: 'granted', exact: false, pending: 2 });
     expect(report?.next).toBe(new Date(2026, 10, 27, 19, 0).getTime());
   });
 });
