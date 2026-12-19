@@ -20,6 +20,12 @@ export function reminderId(date: DayKey): number {
   return Number(date.replaceAll('-', ''));
 }
 
+/** The moment of the reminder with this id, at `time` ("HH:MM"). */
+export function reminderMomentOfId(id: number, time: string): number {
+  const digits = String(id);
+  return reminderMoment(`${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`, time);
+}
+
 /** The moment `time` ("HH:MM") on the local date `date`. */
 export function reminderMoment(date: DayKey, time: string): number {
   const [year, month, day] = date.split('-').map(Number);
