@@ -15,7 +15,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M4 puzzles, entry test, batch 1 texts | `m4` | merged into `main`, `v0.5.0-m4` (2026-11-27) |
 | M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | merged into `main`, `v0.6.0-m5` (2026-11-27) |
 | M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
-| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | owner's pass: all ok but notifications; fixed 2026-11-27, to repeat on the device |
+| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | owner's pass: all ok but notifications; cause fixed 2026-12-19, to repeat on the device |
 | M8a exercises from own games (PGN) | `m8a` | built, CI green; the independent review was never finished |
 | M8b batch 5 texts | `m8b` | texts in the trap files (`af71039`), not reviewed |
 | M8c basic mates, pawn endgames | none | on hold until the owner decides |
@@ -34,6 +34,10 @@ norm), merged forward; step 13 to be repeated with the next debug APK. Step 16 p
 `v0.7.0-m6`; batches 2 and 3 merged before the owner's read-through). Next: the owner checks
 that the site root opens the real M3 progress; step 13 again with the new debug APK (`m7`);
 step 16; then `m7` into `main`.
+
+2026-12-19: step 13 failed again with the second APK. The real cause was in the app (`await` on
+the Capacitor plugin proxy never ended, see `docs/DECISIONS.md`), fixed on `m7` and merged
+forward. Step 13 needs a third APK; `m7` goes into `main` only after it passes.
 
 ## Log
 
