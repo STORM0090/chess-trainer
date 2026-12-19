@@ -767,10 +767,20 @@ The owner's step 13: no notification came, no permission dialog was seen.
   `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM`, target SDK 36; the plugin is registered.
   The code asks for the permission only when the switch is turned on (Android shows the
   dialog then), and schedules inexact alarms unless exact ones are allowed.
-- **The likely cause, not provable without the device:** in the pass the progress file
-  from the browser was loaded into the APK after that day's session, so the norm was met:
-  by design no reminder comes on such a day, and step 13 of `RETURN.md` did not say so.
-  Second possibility: a plugin error, which `syncReminders` swallowed without a trace.
+- **The cause (found on 2026-12-19, after the second APK failed too).** `plugin()` in
+  `src/platform/notifications.ts` was an `async` function that returned the plugin itself.
+  A Capacitor plugin is a proxy that answers to every name, `then` included, so `await`
+  took it for a promise, called `LocalNotifications.then()` and waited for ever: nothing
+  was asked, scheduled or reported, in every APK so far. Now the plugin is always returned
+  inside an object. **The first explanation, a met norm that day, was wrong.**
+- **Why no check saw it:** the unit test replaced the plugin with a plain object, and no
+  test ran the native path of the built app. Now the unit test uses the real Capacitor
+  proxy, and `e2e/native.spec.ts` runs the built app with only the native side faked; both
+  fail on the old code. A native call without an answer in 10 seconds is now an error in the
+  diagnostics instead of a silent wait.
+- **The nearest time** is worked out from the id (the date) and the setting: the plugin
+  returns the time as the text of a Java date ("... CET 2026"), which JavaScript cannot
+  read in every time zone.
 - **Changes.** Errors of the plugin are kept and shown in "Диагностика", section
   "Напоминания" (switch, permission, exact alarms, queue, nearest, last error); the settings
   panel says when the nearest reminder comes and always reads the state back after the
