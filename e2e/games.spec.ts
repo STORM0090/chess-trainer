@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { chesscomFile, chesscomGame, MATED, MISSED_MATE } from '../tests/fixtures/chesscom.ts';
 import { databaseName, expectNoSidewaysScroll, playMove, watchForErrors } from './helpers.ts';
 
+// The engine analyses whole games here, and a CI machine is several times slower than a desktop.
+test.setTimeout(120_000);
+
 // A made-up game: on move 5 White (the "player") could mate on f7 and played a3 instead.
 const PGN = `[Event "Live Chess"]
 [Site "Chess.com"]
