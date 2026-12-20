@@ -953,6 +953,13 @@ button.move {
   flex: 1;
 }
 
+/* A name from a file: any length, and always inside the screen. */
+.choice .player-name {
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .button-chosen {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);

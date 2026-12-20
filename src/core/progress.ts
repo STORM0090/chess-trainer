@@ -108,10 +108,12 @@ export interface AppData {
    * no dates, no links. Their attempts and review cards live in `puzzles` under the same id.
    */
   own: Record<string, OwnExercise>;
+  /** Ids (hashes) of exercises the player took out one by one: importing the game again must not bring them back. */
+  ownRemoved: string[];
 }
 
 export function emptyData(): AppData {
-  return { traps: {}, games: [], settings: defaultSettings(), puzzles: {}, tactics: emptyTactics(), days: {}, own: {} };
+  return { traps: {}, games: [], settings: defaultSettings(), puzzles: {}, tactics: emptyTactics(), days: {}, own: {}, ownRemoved: [] };
 }
 
 export function emptyProgress(id: string): TrapProgress {

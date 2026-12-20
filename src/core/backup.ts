@@ -5,7 +5,7 @@ import { DAILY_NORMS, type DailyNorm, type DayRecord, type SessionItem } from '.
 import { isDayKey, type DayKey } from './days';
 import { isReminderTime } from './ics';
 import { BOT_LEVELS } from '../../shared/bot/levels.ts';
-import { isValidExercise, type OwnExercise } from './own-games';
+import { isValidExercise, MAX_OWN, type OwnExercise } from './own-games';
 import {
   BOT_RESULTS_KEPT,
   defaultSettings,
@@ -19,6 +19,7 @@ import {
 import type { StoredCard } from './schedule';
 import {
   emptyTactics,
+  isOwnId,
   migratePuzzleStat,
   TEST_SIZE,
   type PuzzleStat,
@@ -36,8 +37,8 @@ export const BACKUP_APP = 'chess-trainer';
  */
 export const BACKUP_FORMAT = 6;
 
-/** More exercises than this in one file is not something the app would write. */
-const MAX_OWN = 5000;
+/** The first format with exercises from the player's own games. */
+const FORMAT_WITH_OWN = 6;
 
 export interface BackupFile {
   app: typeof BACKUP_APP;
@@ -76,7 +77,7 @@ export type BackupProblem =
   | 'damaged';
 
 export type ParsedBackup =
-  | { ok: true; data: AppData; exportedAt: string; appVersion: string }
+  | { ok: true; data: AppData; format: number; exportedAt: string; appVersion: string }
   | { ok: false; problem: BackupProblem };
 
 type Json = Record<string, unknown>;
@@ -333,7 +334,7 @@ function readData(value: unknown, format: number): AppData | undefined {
   const settings = readSettings(value.settings, format);
   if (!settings) return undefined;
   // Format 1 was written before puzzles existed.
-  if (format < 2) return { traps, games, settings, puzzles: {}, tactics: emptyTactics(), days: {}, own: {} };
+  if (format < 2) return { traps, games, settings, puzzles: {}, tactics: emptyTactics(), days: {}, own: {}, ownRemoved: [] };
   if (!isObject(value.puzzles)) return undefined;
   const puzzles: Record<string, PuzzleStat> = {};
   for (const [id, raw] of Object.entries(value.puzzles)) {
@@ -344,7 +345,7 @@ function readData(value: unknown, format: number): AppData | undefined {
   const tactics = readTactics(value.tactics);
   if (!tactics) return undefined;
   // Format 2 was written before the daily log existed: the streak starts from the import.
-  if (format < 3) return { traps, games, settings, puzzles, tactics, days: {}, own: {} };
+  if (format < 3) return { traps, games, settings, puzzles, tactics, days: {}, own: {}, ownRemoved: [] };
   if (!isObject(value.days)) return undefined;
   const days: Record<DayKey, DayRecord> = {};
   for (const [date, raw] of Object.entries(value.days)) {
@@ -353,7 +354,7 @@ function readData(value: unknown, format: number): AppData | undefined {
     days[date] = day;
   }
   // Formats up to 5 had no exercises from own games.
-  if (format < 6) return { traps, games, settings, puzzles, tactics, days, own: {} };
+  if (format < FORMAT_WITH_OWN) return { traps, games, settings, puzzles, tactics, days, own: {}, ownRemoved: [] };
   if (!isObject(value.own)) return undefined;
   const entries = Object.entries(value.own);
   if (entries.length > MAX_OWN) return undefined;
@@ -369,7 +370,30 @@ function readData(value: unknown, format: number): AppData | undefined {
     if (!isValidExercise(exercise)) return undefined;
     own[id] = exercise;
   }
-  return { traps, games, settings, puzzles, tactics, days, own };
+  // Absent in files of the first M8a previews.
+  const ownRemoved = value.ownRemoved ?? [];
+  if (!Array.isArray(ownRemoved) || ownRemoved.length > MAX_OWN || !ownRemoved.every((id) => typeof id === 'string' && isOwnId(id))) {
+    return undefined;
+  }
+  return { traps, games, settings, puzzles: withoutOrphans(puzzles, own), tactics, days, own, ownRemoved };
+}
+
+/** Leaves out the records of exercises from own games that are not there (any more). */
+function withoutOrphans(puzzles: Record<string, PuzzleStat>, own: Record<string, OwnExercise>): Record<string, PuzzleStat> {
+  return Object.fromEntries(Object.entries(puzzles).filter(([id]) => !isOwnId(id) || Object.hasOwn(own, id)));
+}
+
+/**
+ * What an import writes. A file of format 5 or older knows nothing about exercises from own
+ * games, also when an older build saved it from a database that has them. So it does not
+ * remove them: they stay as they are on the device. What the file remembers about one of
+ * them (its attempts and card) is used.
+ */
+export function importResult(file: { data: AppData; format: number }, current: AppData): AppData {
+  if (file.format >= FORMAT_WITH_OWN) return file.data;
+  const { own, ownRemoved } = current;
+  const kept = Object.fromEntries(Object.entries(current.puzzles).filter(([id]) => Object.hasOwn(own, id)));
+  return { ...file.data, own, ownRemoved, puzzles: withoutOrphans({ ...kept, ...file.data.puzzles }, own) };
 }
 
 /**
@@ -392,5 +416,5 @@ export function parseBackup(text: string): ParsedBackup {
   if (!data || typeof raw.exportedAt !== 'string' || typeof raw.appVersion !== 'string') {
     return { ok: false, problem: 'damaged' };
   }
-  return { ok: true, data, exportedAt: raw.exportedAt, appVersion: raw.appVersion };
+  return { ok: true, data, format: raw.format, exportedAt: raw.exportedAt, appVersion: raw.appVersion };
 }

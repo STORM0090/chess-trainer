@@ -16,7 +16,7 @@ import {
 } from '../src/core/daily';
 import { addDays, type DayKey } from '../src/core/days';
 import { initSchedule } from '../src/core/schedule';
-import { applyPuzzleStat, type PuzzleStat } from '../src/core/tactics';
+import { applyPuzzleStat, newOwnStat, type PuzzleStat } from '../src/core/tactics';
 
 beforeAll(initSchedule);
 
@@ -229,6 +229,19 @@ describe('planSession', () => {
     expect(ratings).toEqual([...ratings].sort((a, b) => a - b));
     const warm = byId.get(plan[0]?.id ?? '');
     expect(warm?.rating).toBeLessThan(500);
+  });
+
+  it('takes at most one exercise from own games when a failed puzzle is due too', () => {
+    const own = ['own00000001', 'own00000002', 'own00000003'];
+    const entry = (id: string): PuzzleEntry => ({ id, fen: 'x', moves: 'a2a3 a7a6', rating: 0, themes: [] });
+    const imported = Object.fromEntries(own.map((id) => [id, newOwnStat(id, Date.UTC(2026, 10, 10, 12))]));
+    const failed = applyPuzzleStat(undefined, 'mateIn10x1', { errors: 1, hints: 0 }, Date.UTC(2026, 10, 11, 12));
+    const reviews = (puzzles: Record<string, PuzzleStat>) =>
+      planSession(input({ pool: [...pool, ...own.map(entry)], puzzles }))
+        .flatMap((item) => (item.kind === 'puzzle' && item.role === 'review' ? [item.id] : []));
+    expect(reviews({ ...imported, mateIn10x1: failed })).toEqual(['own00000001', 'mateIn10x1']);
+    // Nothing else is due: both places are free.
+    expect(reviews(imported)).toEqual(['own00000001', 'own00000002']);
   });
 
   it('puts what is due before the new things: one trap review, two puzzle reviews at most', () => {

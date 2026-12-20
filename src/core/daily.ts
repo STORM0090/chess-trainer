@@ -7,7 +7,7 @@ import {
   type PuzzleTheme,
 } from '../../shared/puzzle-types.ts';
 import { addDays, dayKey, daysBetweenKeys, isDayKey, type DayKey } from './days';
-import { duePuzzleIds, themesUpTo, type PuzzleStat } from './tactics';
+import { duePuzzleIds, isOwnId, themesUpTo, type PuzzleStat } from './tactics';
 
 /** What counts as one finished exercise. A finished game against the bot counts as one too. */
 export type ActivityKind = 'puzzle' | 'trapStep' | 'review' | 'game';
@@ -286,6 +286,18 @@ function warmUp(input: SessionInput, taken: Set<string>): PuzzleEntry | undefine
 }
 
 /**
+ * The puzzle reviews of a session, the longest waiting first. When both kinds are due, one is
+ * a failed puzzle and one is from the player's own games: an import of thirty exercises must
+ * not push the failed puzzles out for weeks, nor the other way round.
+ */
+function chooseReviews(due: string[]): string[] {
+  const [first] = due;
+  if (first === undefined) return [];
+  const otherKind = due.find((id) => isOwnId(id) !== isOwnId(first));
+  return otherKind === undefined ? due.slice(0, MAX_PUZZLE_REVIEWS) : [first, otherKind];
+}
+
+/**
  * Today's session. A warm-up puzzle, then what is due (one trap review, up to two failed
  * puzzles), then up to two steps of the trap in progress, then new puzzles from easy to
  * hard. What the day holds decides the shape, so sessions differ from day to day.
@@ -304,7 +316,7 @@ export function planSession(input: SessionInput): SessionItem[] {
   if (dueTrap !== undefined) items.push({ kind: 'trapReview', id: dueTrap, done: false, clean: null });
 
   const known = new Set(input.pool.map((puzzle) => puzzle.id));
-  for (const id of duePuzzleIds(input.puzzles, input.now).filter((due) => known.has(due)).slice(0, MAX_PUZZLE_REVIEWS)) {
+  for (const id of chooseReviews(duePuzzleIds(input.puzzles, input.now).filter((due) => known.has(due)))) {
     taken.add(id);
     items.push({ kind: 'puzzle', id, role: 'review', done: false, clean: null });
   }

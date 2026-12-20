@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyActivity, emptyDay } from '../src/core/daily';
 import { startOfNextLocalDay } from '../src/core/days';
-import { BACKUP_FORMAT, backupFileName, makeBackup, parseBackup } from '../src/core/backup';
+import { BACKUP_FORMAT, backupFileName, importResult, makeBackup, parseBackup } from '../src/core/backup';
 import {
   applyChainRun,
   applyReview,
@@ -11,7 +11,7 @@ import {
   type AppData,
 } from '../src/core/progress';
 import { initSchedule } from '../src/core/schedule';
-import { applyPuzzleStat, emptyTactics } from '../src/core/tactics';
+import { applyPuzzleStat, emptyTactics, newOwnStat } from '../src/core/tactics';
 
 const fixtures = import.meta.glob<string>('./fixtures/*.json', { eager: true, query: '?raw', import: 'default' });
 const fixture = (name: string) => fixtures[`./fixtures/${name}`] ?? '';
@@ -44,6 +44,7 @@ function sample(): AppData {
     puzzles: {
       '0000D': applyPuzzleStat(undefined, '0000D', { errors: 0, hints: 0 }, NOW),
       cfxZa: applyPuzzleStat(undefined, 'cfxZa', { errors: 2, hints: 1 }, NOW),
+      own0123abcd: applyPuzzleStat(newOwnStat('own0123abcd', NOW), 'own0123abcd', { errors: 1, hints: 0 }, NOW),
     },
     own: {
       own0123abcd: {
@@ -55,6 +56,7 @@ function sample(): AppData {
         addedAt: NOW,
       },
     },
+    ownRemoved: ['own0000beef'],
     days: {
       '2026-11-14': {
         ...applyActivity(applyActivity(emptyDay('2026-11-14'), 'puzzle', true, 1, NOW), 'trapStep', false, 1, NOW),
@@ -89,6 +91,7 @@ describe('progress file', () => {
     expect(parsed).toEqual({
       ok: true,
       data,
+      format: BACKUP_FORMAT,
       exportedAt: new Date(NOW).toISOString(),
       appVersion: '0.4.0',
     });
@@ -178,6 +181,61 @@ describe('progress file', () => {
     );
     expect(parsed.ok && parsed.data.own).toEqual({});
     expect(parsed.ok && parsed.data.settings.remindersOn).toBe(true);
+  });
+
+  it('reads a file of the first M8a previews: no list of removed exercises', () => {
+    const parsed = parseBackup(fileWith((file) => delete file.data.ownRemoved));
+    expect(parsed.ok && parsed.data.ownRemoved).toEqual([]);
+    expect(parsed.ok && Object.keys(parsed.data.own)).toEqual(['own0123abcd']);
+  });
+
+  it('drops the record of an exercise that is not in the file', () => {
+    const parsed = parseBackup(
+      fileWith((file) => (file.data.puzzles.own99999999 = { ...file.data.puzzles.own0123abcd, id: 'own99999999' })),
+    );
+    expect(parsed.ok && Object.keys(parsed.data.puzzles).sort()).toEqual(['0000D', 'cfxZa', 'own0123abcd']);
+  });
+
+  it('a puzzle id that is a word of the language is only an id', () => {
+    const parsed = parseBackup(
+      fileWith((file) => (file.data.puzzles.constructor = { ...file.data.puzzles.cfxZa, id: 'constructor' })),
+    );
+    expect(parsed.ok && Object.keys(importResult(parsed, sample()).puzzles)).toContain('constructor');
+    expect(parsed.ok && Object.hasOwn(parsed.data.own, 'constructor')).toBe(false);
+  });
+
+  it('a file of an older build does not remove the exercises from own games', () => {
+    // M7 exports a database that M8a wrote to: the puzzle records are there, the exercises are not.
+    const current = sample();
+    const older = parseBackup(
+      fileWith((file) => {
+        file.format = 5;
+        delete file.data.own;
+        delete file.data.ownRemoved;
+        file.data.puzzles.own0123abcd.attempts = 7;
+        file.data.puzzles.own99999999 = { ...file.data.puzzles.own0123abcd, id: 'own99999999' };
+      }),
+    );
+    if (!older.ok) throw new Error('not read');
+    const result = importResult(older, current);
+    expect(result.own).toEqual(current.own);
+    expect(result.ownRemoved).toEqual(['own0000beef']);
+    // Its newer record is used; a record without an exercise is not.
+    expect(result.puzzles.own0123abcd?.attempts).toBe(7);
+    expect(result.puzzles.own99999999).toBeUndefined();
+    // A real M7 file knows nothing about the exercise: its card on the device stays.
+    const m7 = parseBackup(fixture('backup-format-5.json'));
+    if (!m7.ok) throw new Error('not read');
+    expect(importResult(m7, current).puzzles.own0123abcd).toEqual(current.puzzles.own0123abcd);
+    // On a device without exercises the file is taken as it is, without the leftovers.
+    expect(Object.keys(importResult(older, emptyData()).puzzles)).not.toContain('own0123abcd');
+  });
+
+  it('a file of this format replaces the exercises too', () => {
+    const file = parseBackup(fileWith((raw) => (raw.data.own = {})));
+    if (!file.ok) throw new Error('not read');
+    expect(importResult(file, sample())).toBe(file.data);
+    expect(file.data.own).toEqual({});
   });
 
   it('opens a bot level above this ladder at its top level', () => {
@@ -292,6 +350,10 @@ describe('progress file', () => {
       (file) => (file.data.own['own0123abcd'].moves = 'e2e5 e7e5'),
       (file) => (file.data.own['own0123abcd'].fen = 'x'),
       (file) => (file.data.own['own0123abcd'].played = '<b>'),
+      // Takes the king.
+      (file) => Object.assign(file.data.own['own0123abcd'], { fen: '4k3/p7/8/8/8/8/4R3/4K3 w - - 0 1', moves: 'e2e8 a7a6' }),
+      (file) => (file.data.ownRemoved = ['constructor']),
+      (file) => (file.data.ownRemoved = 'own0000beef'),
       (file) => (file.data.own['own0123abcd'].loss = -5),
       (file) => (file.data.own['bad id'] = { ...file.data.own['own0123abcd'], id: 'bad id' }),
     ];
@@ -342,4 +404,19 @@ describe('files written by the real builds of M5, M6 and M7', () => {
       expect(again.ok && again.data).toEqual(data);
     });
   }
+});
+
+// Exported by the M8a build on 2026-12-20 after importing two made-up games: one exercise
+// solved, the other one taken out.
+describe('a file written by the real build of M8a', () => {
+  it('opens with its exercises', () => {
+    const text = fixture('backup-format-6.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 6, appVersion: '0.9.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    const [id] = Object.keys(parsed.data.own);
+    expect(parsed.data.own[id ?? '']?.played).toBe('Nc6');
+    expect(parsed.data.puzzles[id ?? '']).toMatchObject({ attempts: 1, clean: 1 });
+    expect(parsed.data.ownRemoved).toHaveLength(1);
+  });
 });
