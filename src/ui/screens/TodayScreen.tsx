@@ -2,7 +2,7 @@ import { allTraps } from '../../content/traps';
 import { backupHintDue, recentDays, sessionProgress, streakState, MAX_FREEZES } from '../../core/daily';
 import { DAY_MS, dayKey, weekdayOfKey } from '../../core/days';
 import { trapStatus } from '../../core/progress';
-import { currentLevel } from '../../core/tactics';
+import { currentLevel, solvedPuzzles } from '../../core/tactics';
 import { TOP_LEVEL } from '../../../shared/puzzle-types.ts';
 import { fmt, plural, t } from '../../i18n';
 import { isNativeApp } from '../../platform/native';
@@ -29,7 +29,7 @@ export function TodayScreen() {
 
   const traps = allTraps();
   const mastered = traps.filter((trap) => trapStatus(data.traps[trap.id]) === 'mastered').length;
-  const solved = Object.values(data.puzzles).filter((puzzle) => puzzle.clean > 0).length;
+  const solved = solvedPuzzles(data.puzzles);
   const showBackupHint = backupHintDue(data.settings, data.days, now);
 
   return (

@@ -526,8 +526,8 @@ resources.
   the file or pastes the text. The API and its terms were never checked (an open point since
   the roadmap), and a file needs neither.
 - **Nothing personal is kept.** The names in the PGN are used on the import screen only, to
-  ask which side the player had (the name that plays in every game is offered), and are gone
-  when the run ends. An exercise is a position, two moves, the move that was played, the
+  ask which side the player had, and are gone when the run starts.
+  An exercise is a position, two moves, the move that was played, the
   size of the loss and the time it was added: no names, dates, sites or links. An e2e test
   searches the progress file, IndexedDB and localStorage for the names of its made-up game.
   The tests use invented games only; no real game is in the repository.
@@ -545,7 +545,7 @@ resources.
   so importing a game twice adds nothing.
 - **The solution comes from a short search** and can be wrong now and then. The screen says
   so, and every exercise can be removed. A deeper check of each kept position is possible
-  later (it costs seconds per exercise).
+  later (it costs seconds per exercise). Done on 2026-12-20, see the independent review below.
 - **Twenty games per run**, so the phone is not busy for minutes; the run can be repeated.
 - **Storage.** IndexedDB version 4 adds the store `own`; progress file format 6 carries the
   exercises, each checked on import by playing it through. The export screen now says that
@@ -583,6 +583,28 @@ The owner's step 13: no notification came, no permission dialog was seen.
   what the switch does (the Android dialog right away), "Не надо" closes it. The answer is
   remembered in `localStorage` on the device, not in the progress file: losing it only
   shows the offer once more. No dialog before the first met norm, as before.
+
+## Independent review of M8a (2026-12-20)
+
+Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decisions made there:
+- **Analysed games are not remembered.** The app could skip them only by storing a trace of
+  every game. Instead the run goes through the file 20 games at a time while it is open, the
+  newest first, and a position that is known already is not added twice. Dates are read for
+  this order and dropped with the names.
+- **Who the player is** is chosen in advance only when one name is in more than half of at
+  least two games and more often than any other. A wrong guess is silent: the exercises would
+  be made of the opponent's mistakes.
+- **Two searches.** 30,000 nodes find a candidate; 400,000 nodes (6 seconds at most) must give
+  the same best move with the same margins. On 40 bot games: 51 exercises before, 3 of them
+  wrong or nearly equal at 1M nodes; 36 now, none. About 0.8 s per candidate on the desktop.
+- **A progress file without exercises does not remove them.** Files of format 5 and older do
+  not know them, also when M7 saved the file from a database that has them. A file of format 6
+  replaces them like everything else, and the screen says how many would go.
+- **Removed exercises** are kept as a list of ids (hashes) in the settings store and, as the
+  field `ownRemoved`, in the progress file. The field is optional, so format 6 stays:
+  M8a was never released. "Удалить все" clears the list: a fresh start.
+- **Reviews in a session:** at most two, and one of each kind when both a failed puzzle and
+  an own exercise are due.
 
 ## Known open points
 

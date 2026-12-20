@@ -30,6 +30,8 @@ export interface Candidate {
 export interface AnalyseOptions {
   nodes: number;
   multipv: number;
+  /** The longest time in milliseconds, where the engine has a limit (the app). */
+  movetime?: number;
 }
 
 /** Asks the engine for its best moves in a position, best first. */

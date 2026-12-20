@@ -23,10 +23,13 @@ import { TrapListScreen } from './ui/screens/TrapListScreen';
 import { TrapScreen } from './ui/screens/TrapScreen';
 
 function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(location.hash));
+  const [first] = useState(location.hash);
+  const [route, setRoute] = useState(() => parseRoute(first));
   useEffect(() => {
     const onHashChange = () => setRoute(parseRoute(location.hash));
     window.addEventListener('hashchange', onHashChange);
+    // The address may have changed between the first render and this effect.
+    if (location.hash !== first) onHashChange();
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   return route;
