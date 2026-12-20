@@ -198,13 +198,16 @@ test('stopping or leaving keeps what was found, and the run can go on', async ({
   await playMove(page, 'f3f7', 'white');
   await page.getByRole('button', { name: 'Убрать это упражнение' }).tap();
   await expect(page.getByText('Упражнений пока нет.')).toBeVisible();
+  // A reload in the same instant would cut the write off.
+  await expect.poll(() => ownExercises(page)).toHaveLength(0);
   await page.reload();
   await page.goto('./#/games');
   await page.getByLabel('Выбрать файл').setInputFiles(pgnFile(chesscomGame({ white: 'me', black: 'rival-9', moves: MISSED_MATE, result: '*' })));
   await page.getByRole('radio', { name: 'me' }).tap();
   await expect(find).toBeEnabled({ timeout: 30_000 });
   await find.tap();
-  await expect(page.getByText('Партий просмотрено: 1. Новых упражнений: 0. Убраны вами раньше: 1.')).toBeVisible({ timeout: 60_000 });
+  // The text of the whole screen: a failure then says what was there instead.
+  await expect(page.locator('main')).toContainText('Партий просмотрено: 1. Новых упражнений: 0. Убраны вами раньше: 1.', { timeout: 60_000 });
 });
 
 test('an engine that dies in the middle loses nothing that was found', async ({ page }) => {
