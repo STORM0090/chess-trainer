@@ -6,7 +6,7 @@ import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { TEST_CLOCK } from '../../build-info';
 import { replaceData, setClockShift, updateSettings, useStore } from '../../storage/store';
-import { downloadFile } from '../download';
+import { isNativeApp, saveTextFile } from '../../platform/native';
 
 const DATE_AND_TIME = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' });
 
@@ -37,13 +37,14 @@ export function DataScreen() {
   const fileInput = useRef<HTMLInputElement>(null);
   const shift = data.settings.clockShiftDays;
 
-  const exportFile = () => {
+  const exportFile = async () => {
     // The real time, not the test clock: the file says when it was actually made.
     const now = Date.now();
     const name = backupFileName(now);
     // The file itself already says that it was saved now.
     const saved = { ...data, settings: { ...data.settings, lastBackupAt: now, backupSnoozedUntil: null } };
-    downloadFile(name, JSON.stringify(makeBackup(saved, now, __APP_VERSION__), null, 2), 'application/json');
+    const done = await saveTextFile(name, JSON.stringify(makeBackup(saved, now, __APP_VERSION__), null, 2), 'application/json');
+    if (!done) return;
     updateSettings({ lastBackupAt: now, backupSnoozedUntil: null });
     setExported(name);
   };
@@ -89,12 +90,12 @@ export function DataScreen() {
       <section class="panel">
         <h2 class="panel-title">{t.data.exportTitle}</h2>
         <p class="hint-text">{t.data.exportHelp}</p>
-        <button type="button" class="button button-primary" onClick={exportFile}>
+        <button type="button" class="button button-primary" onClick={() => void exportFile()}>
           {t.data.exportButton}
         </button>
         {exported && (
           <p class="verdict verdict-ok" role="status">
-            {fmt(t.data.exported, { name: exported })}
+            {fmt(isNativeApp() ? t.data.shared : t.data.exported, { name: exported })}
           </p>
         )}
       </section>
@@ -106,7 +107,10 @@ export function DataScreen() {
           ref={fileInput}
           class="visually-hidden"
           type="file"
-          accept="application/json,.json"
+          // In the installed app the system picker greys out files whose type is not listed,
+          // and a file that came through a messenger is often typed as plain text or as
+          // "unknown". The content is checked after reading anyway.
+          accept={isNativeApp() ? undefined : 'application/json,.json'}
           aria-label={t.data.importButton}
           onChange={(event) => void readFile(event.currentTarget.files?.[0])}
         />

@@ -1,6 +1,6 @@
 {
   "name": "chess-trainer",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Learn chess opening traps and basic tactics in five minutes a day.",
   "license": "GPL-3.0-or-later",
@@ -10,10 +10,11 @@
   },
   "scripts": {
     "copy-engine": "node scripts/copy-engine.mjs",
+    "licenses": "node scripts/licenses.ts",
     "icons": "node scripts/make-icons.mjs",
-    "predev": "npm run copy-engine",
+    "predev": "npm run copy-engine && npm run licenses",
     "dev": "vite",
-    "prebuild": "npm run copy-engine",
+    "prebuild": "npm run copy-engine && npm run licenses",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json && tsc --noEmit -p tsconfig.e2e.json",
@@ -29,6 +30,11 @@
     "bot:calibrate": "node scripts/bot-calibrate.ts"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/share": "8.0.3",
     "@lichess-org/chessground": "10.5.0",
     "chess.js": "1.4.0",
     "idb": "8.0.4",
@@ -36,6 +42,7 @@
     "ts-fsrs": "6.0.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.2",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
     "stockfish": "19.0.1",
