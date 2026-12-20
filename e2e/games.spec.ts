@@ -204,7 +204,8 @@ test('stopping or leaving keeps what was found, and the run can go on', async ({
   await page.getByRole('radio', { name: 'me' }).tap();
   await expect(find).toBeEnabled({ timeout: 30_000 });
   await find.tap();
-  await expect(page.getByText('Партий просмотрено: 1. Новых упражнений: 0. Убраны вами раньше: 1.')).toBeVisible({ timeout: 60_000 });
+  // The text of the whole screen: a failure then says what was there instead.
+  await expect(page.locator('main')).toContainText('Партий просмотрено: 1. Новых упражнений: 0. Убраны вами раньше: 1.', { timeout: 60_000 });
 });
 
 test('an engine that dies in the middle loses nothing that was found', async ({ page }) => {
