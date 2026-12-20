@@ -15,30 +15,21 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M4 puzzles, entry test, batch 1 texts | `m4` | merged into `main`, `v0.5.0-m4` (2026-11-27) |
 | M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | merged into `main`, `v0.6.0-m5` (2026-11-27) |
 | M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
-| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | owner's pass: ok, step 13 passed on 2026-12-19 with the third APK; step 16 open; not merged |
+| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | merged into `main`, `v0.8.0-m7` (2026-12-20) |
 | M8a exercises from own games (PGN) | `m8a` | built, CI green; the independent review was never finished |
 | M8b batch 5 texts | `m8b` | texts in the trap files (`af71039`), not reviewed |
 | M8c basic mates, pawn endgames | none | on hold until the owner decides |
 
 ## Next
 
-Step 1 of the path is done (2026-11-17): own database per preview, read-only mode for a newer
-database, database name and version in the diagnostics, the test clock in previews only (fix on
-`m4`, merged forward to `m8b`); fixtures of formats 3 to 5 from the real builds (on `m7`);
-`npm audit` recorded.
+Steps 1 to 3 of the path (`docs/PLAN.md`) are done: the storage fix, the owner's pass, `m4` to
+`m7` in `main`. The site root serves M7. Open from step 3: the owner has not yet said whether
+the root opens the real M3 progress (diagnostics: `chess-trainer`, version 3).
 
-The owner's pass (2026-11-27): steps 1 to 12, 14, 15 ok; step 13 (notifications) failed.
-Fixed on `m7` (reminder state and plugin errors in the diagnostics, an offer after a met
-norm), merged forward; step 13 to be repeated with the next debug APK. Step 16 pending.
-`m4` to `m6` merged into `main` on the owner's word (2026-11-27, tags `v0.5.0-m4` to
-`v0.7.0-m6`; batches 2 and 3 merged before the owner's read-through). Next: the owner checks
-that the site root opens the real M3 progress; step 13 again with the new debug APK (`m7`);
-step 16; then `m7` into `main`.
+Next, on the owner's word: step 4, M8a. The independent review (fresh context, only the diff
+from `m7` to `m8a`), then the owner imports a real chess.com export (`docs/QA/M8a.md`).
 
-2026-12-19: step 13 failed again with the second APK. The real cause was in the app (`await` on
-the Capacitor plugin proxy never ended, see `docs/DECISIONS.md`), fixed on `m7` and merged
-forward. Step 13 passed the same day with the third APK. Next: step 16 (a reminder in the
-morning), then `m7` into `main` on the owner's word.
+Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8b`).
 
 ## Log
 
@@ -49,6 +40,9 @@ morning), then `m7` into `main` on the owner's word.
   approved; `docs/DECISIONS.md` shortened (M1b to M3 in `docs/archive/`).
 - 2026-11-27: the owner's pass on the M7 preview; notifications fixed on `m7`; `m4` to `m6`
   merged into `main`.
+- 2026-12-19: step 13 failed again; the real cause was `await` on the Capacitor plugin proxy
+  (`docs/DECISIONS.md`, "Reminders after the owner's pass"). Fixed on `m7`, passed the same day.
+- 2026-12-20: the morning reminder came (step 16). `m7` merged into `main`.
 
 ## Working notes
 

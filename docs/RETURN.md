@@ -2,8 +2,8 @@
 
 Written for the owner, on the last branch of the chain. Built from 2026-11-14 to 2026-11-17
 while the owner was away. **On 2026-11-27 `m4` to `m6` were merged into `main`** (tags
-`v0.5.0-m4`, `v0.6.0-m5`, `v0.7.0-m6`); the site root serves M6. `m7` and later are on stage
-branches with their own previews.
+`v0.5.0-m4`, `v0.6.0-m5`, `v0.7.0-m6`), on 2026-12-20 `m7` (`v0.8.0-m7`); the site root serves
+M7. `m8a` and `m8b` are on stage branches with their own previews.
 
 What was done, in one line each:
 
