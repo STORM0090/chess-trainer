@@ -16,7 +16,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | merged into `main`, `v0.6.0-m5` (2026-11-27) |
 | M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
 | M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | merged into `main`, `v0.8.0-m7` (2026-12-20) |
-| M8a exercises from own games (PGN) | `m8a` | built, CI green; the independent review was never finished |
+| M8a exercises from own games (PGN) | `m8a` | independent review done, all 16 findings fixed (2026-12-20); waits for a real chess.com file |
 | M8b batch 5 texts | `m8b` | texts in the trap files (`af71039`), not reviewed |
 | M8c basic mates, pawn endgames | none | on hold until the owner decides |
 
@@ -26,8 +26,9 @@ Steps 1 to 3 of the path (`docs/PLAN.md`) are done: the storage fix, the owner's
 `m7` in `main`. The site root serves M7. Open from step 3: the owner has not yet said whether
 the root opens the real M3 progress (diagnostics: `chess-trainer`, version 3).
 
-Next, on the owner's word: step 4, M8a. The independent review (fresh context, only the diff
-from `m7` to `m8a`), then the owner imports a real chess.com export (`docs/QA/M8a.md`).
+Step 4, M8a: the independent review is done and its findings are fixed. Next, the owner: save a
+progress file from the root, load it into the `m8a` preview, import a real chess.com export there
+(`docs/QA/M8a.md`, also A14 to A17). `m8a` goes into `main` only on the owner's word.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8b`).
 
@@ -43,6 +44,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8
 - 2026-12-19: step 13 failed again; the real cause was `await` on the Capacitor plugin proxy
   (`docs/DECISIONS.md`, "Reminders after the owner's pass"). Fixed on `m7`, passed the same day.
 - 2026-12-20: the morning reminder came (step 16). `m7` merged into `main`.
+  Independent review of M8a: 16 findings, all fixed on `m8a` and merged into `m8b`.
 
 ## Working notes
 
