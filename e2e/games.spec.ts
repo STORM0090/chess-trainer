@@ -198,6 +198,8 @@ test('stopping or leaving keeps what was found, and the run can go on', async ({
   await playMove(page, 'f3f7', 'white');
   await page.getByRole('button', { name: 'Убрать это упражнение' }).tap();
   await expect(page.getByText('Упражнений пока нет.')).toBeVisible();
+  // A reload in the same instant would cut the write off.
+  await expect.poll(() => ownExercises(page)).toHaveLength(0);
   await page.reload();
   await page.goto('./#/games');
   await page.getByLabel('Выбрать файл').setInputFiles(pgnFile(chesscomGame({ white: 'me', black: 'rival-9', moves: MISSED_MATE, result: '*' })));
