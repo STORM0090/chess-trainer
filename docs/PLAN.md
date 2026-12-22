@@ -17,7 +17,7 @@ project; `docs/DECISIONS.md` keeps the reasons. Every stage has its own branch, 
 | M6 (built; waits for the owner's pass) | Bot ladder of 13 levels (Stockfish lite plus a layer of beginner-like mistakes, calibrated by self-play), trap practice against the bot, ШВУ checklist, game review; explanations, batch 3 | `docs/QA/M6.md`: games at several levels; watch heat and battery | large |
 | M7 (built; nothing installed on a device yet) | Capacitor project, debug APK in GitHub Actions, prepared signed release, local notifications, files through the share sheet, full license texts; explanations, batch 4 | `docs/QA/M7.md`: install, move the progress over, get a notification the next morning | medium |
 | M8a (merged into `main`, 2026-12-22) | Exercises from the owner's own games (PGN, on the device only) | `docs/QA/M8a.md`: import a real chess.com export | medium |
-| M8b (batch 5 texts only) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
+| M8b (batch 5 texts only; merged into `main`, 2026-12-22) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
 | M8c (on hold until the owner decides, after about two weeks of use) | Basic mates and simple pawn endgames against the engine | to be written | large |
 
 Dependencies that need the owner's approval when their stage starts: `@playwright/test` (M2,

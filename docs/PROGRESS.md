@@ -17,7 +17,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
 | M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | merged into `main`, `v0.8.0-m7` (2026-12-20) |
 | M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
-| M8b batch 5 texts | `m8b` | reviewed by a fresh context, corrected (`115e3af`); waits for the owner's read-through |
+| M8b batch 5 texts | `m8b` | merged into `main` (2026-12-22), no tag: the version is still 0.9.0 |
 | M8c basic mates, pawn endgames | none | on hold until the owner decides |
 
 ## Next
@@ -27,15 +27,15 @@ Steps 1 to 3 of the path (`docs/PLAN.md`) are done: the storage fix, the owner's
 the root opens the real M3 progress (diagnostics: `chess-trainer`, version 4 since M8a).
 
 Step 4, M8a, is done: reviewed, fixed, passed with the owner's real chess.com files, in `main`. The
-site root serves M8a. Two points for own games wait in `docs/PENDING.md` (opponents with one game
+site root serves M8a and M8b. Two points for own games wait in `docs/PENDING.md` (opponents with one game
 in the choice of the name; bullet games).
 
-Now: step 5, M8b (batch 5). The review by a fresh context is done and its findings are fixed; the
-owner reads `docs/explanations/batch-5.md` and the two corrected "idea" sentences (see
-`docs/PENDING.md`); merge only after the owner's "ok". Then step 6, the release APK (the owner's
-key and secrets).
+Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by the owner, in
+`main`.
 
-Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8b`).
+Next, on the owner's word: step 6, the release APK (the owner's key and secrets).
+
+Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
 ## Log
 
@@ -53,6 +53,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8
 - 2026-12-22: the owner's pass of M8a with real files (emulator and phone). `m8a` merged into
   `main`. Independent review of batch 5: texts 2, 11 and 15 reworded, source marks of 13 and 14
   corrected; the "idea" sentences of `owen-greco-mate` and `magnus-smith-trap` corrected.
+  The owner read the texts and the two sentences; `m8b` merged into `main`.
 
 ## Working notes
 

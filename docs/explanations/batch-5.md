@@ -1,7 +1,7 @@
 # Explanations, batch 5: stage 5 without the Marshall Trap (5 traps, 17 lines)
 
-Status: **written in autonomous mode on 2026-11-17, reviewed by a fresh context on 2026-12-22;
-waits for the owner's read-through.** The texts are in the trap files (two commits: the batch
+Status: **written in autonomous mode on 2026-11-17, reviewed by a fresh context and approved by
+the owner on 2026-12-22.** The texts are in the trap files (two commits: the batch
 and the corrections after the review).
 
 The rules are those of [batch 1](batch-1.md): one or two sentences for the main line, a

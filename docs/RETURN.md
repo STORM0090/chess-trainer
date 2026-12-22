@@ -116,7 +116,7 @@ merging, or on `main` after it:
 | 2 (stage 1) | `be21101` (texts 1, 9 after the review), `f6fbf1d` |
 | 3 (stage 2) | `5535d6b` (texts after the review), `3c08b88` |
 | 4 (stages 3, 4) | `17672c3` (texts 7, 9, 10, 15 after the review), `41ebd07` |
-| 5 (stage 5, on `m8b`) | `115e3af` (texts 2, 11, 13, 14, 15 after the review), `af71039` |
+| 5 (stage 5) | `115e3af` (texts 2, 11, 13, 14, 15 after the review), `af71039` |
 
 **Rolling back the APK part only:** the web app does not depend on it. Reverting the merge of
 `m7` removes the Capacitor packages, `android/`, the two workflows and notifications;
@@ -135,7 +135,7 @@ Everything is also in `docs/PENDING.md`; the reasons are in `docs/DECISIONS.md`.
 
 **Texts to read** (all with the facts they rest on): `docs/explanations/batch-1.md` (texts
 1, 6, 13 changed after a review: only f3 or f6 opens the diagonal), `batch-2.md`,
-`batch-3.md`, `batch-4.md`, `batch-5.md` (on `m8b`).
+`batch-3.md`, `batch-4.md`, `batch-5.md` (read by the owner on 2026-12-22).
 
 **Decisions taken in your absence, worth a look** (defaults you gave are not repeated):
 
