@@ -119,14 +119,13 @@ target square; one row of moves with badges; explanation with two buttons; "back
 
 ### Time and stability
 
-- Approved: 100,000 nodes per position, one line; 400,000 for a mistake before it is shown; a
-  time limit per search for a slow or hot phone. **Proposed after the check below, waits for the
-  owner: 200,000 nodes in one pass, no second search.**
-- Measured on the desktop with the bundled engine: 61 positions in 11.3 s at 100,000 nodes,
-  without the second search. Expected on the S24: 15 to 30 s for a game of 40 moves; an estimate
-  from the M8a pass (16 games in 62 s), not a measurement.
+- **200,000 nodes per position, one line, one pass, no second search** (owner, 2026-12-22, after
+  the check below); a time limit per search for a slow or hot phone.
+- Measured on the desktop with the bundled engine: 61 positions in 23.1 s at 200,000 nodes, so
+  about 31 s for a game of 40 moves. The S24 is not measured yet.
 - "Диагностика" shows for the last review: positions, seconds, nodes per second, the longest
-  search. In memory only, without anything about the game. Limit: 30 s for 40 moves; over it, fewer nodes.
+  search. In memory only, without anything about the game. Limit: 30 s for 40 moves; over it, back to
+  100,000 nodes.
 - **Stability on real games (2026-12-22): all 22 games of the owner's three files**, 1,213 moves
   of both sides, read on the owner's machine only. The files stay outside the project; no game,
   name, move or path goes into the repository, the tests or the documents, only the counts.
