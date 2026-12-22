@@ -18,7 +18,8 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | merged into `main`, `v0.8.0-m7` (2026-12-20) |
 | M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
 | M8b batch 5 texts | `m8b` | merged into `main` (2026-12-22), no tag: the version is still 0.9.0 |
-| M8c basic mates, pawn endgames | none | on hold until the owner decides |
+| M9 game review | none | plan approved (2026-12-22), no code; after the release APK |
+| M8c basic mates, pawn endgames | none | on hold; after M9 |
 
 ## Next
 
@@ -33,7 +34,9 @@ in the choice of the name; bullet games).
 Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by the owner, in
 `main`.
 
-Next, on the owner's word: step 6, the release APK (the owner's key and secrets).
+Next, on the owner's word: step 6, the release APK (the owner's key and secrets). Then step 7, M9
+(game review): the plan is in `docs/PLAN.md`, section "M9". Open before its code: the stability
+check of the badges on three real games, local only; the owner gives the path.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
@@ -54,6 +57,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
   `main`. Independent review of batch 5: texts 2, 11 and 15 reworded, source marks of 13 and 14
   corrected; the "idea" sentences of `owen-greco-mate` and `magnus-smith-trap` corrected.
   The owner read the texts and the two sentences; `m8b` merged into `main`.
+  Plan of M9 (game review) approved with two changes; order: release APK, M9, M8c.
 
 ## Working notes
 
