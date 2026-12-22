@@ -31,6 +31,13 @@ Things that only the owner decides or checks. Nothing here was done on the owner
 - Batch 4 (stages 3 and 4, 25 lines): in the trap files as one commit ("content:
   explanation texts of batch 4...").
 
+- Batch 5 (stage 5, 17 lines): on `m8b` only, reviewed by a fresh context on 2026-12-22 and
+  corrected (end of `docs/explanations/batch-5.md`). Not merged before the owner's "ok".
+- **To decide: two "idea" sentences at the top of the trap page** (already in `main`, not part
+  of batch 5) do not match the lines. `owen-greco-mate`: "Чёрные берут ладью", but in the main
+  line Black takes only the pawn g2. `magnus-smith-trap`: "Пешка e5 вынуждает взятие", but Black
+  can decline with 8...Ng4, a line of the same trap.
+
 ## Own games (M8a), from the owner's pass of 2026-12-22
 
 - **To do: the choice of the name should not offer opponents with a single game.** In a real
