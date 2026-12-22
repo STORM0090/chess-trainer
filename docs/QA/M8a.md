@@ -3,15 +3,17 @@
 Preview URL: https://storm0090.github.io/chess-trainer/preview/m8a/
 Debug APK: Actions, "Android debug APK", the latest run on branch `m8a`.
 
-Built in autonomous mode; not checked on a device, and **not tried on a real chess.com
-export** (the tests use made-up games; real games are personal data and stay with you).
+Built in autonomous mode; passed by the owner with real chess.com files on 2026-12-22. The tests
+use made-up games: real games are personal data and stay with the owner.
 
 ## Results
 
 | Check | Status | Date | Notes |
 | --- | --- | --- | --- |
-| Samsung S24 Ultra (section A) | Pending | | |
-| Windows (section B) | Pending | | The easiest place to download PGN from chess.com. |
+| Android emulator (section A) | Passed | 2026-12-22 | The owner's pass: A2 to A17. A13 (offline) only in part. |
+| Real chess.com files | Passed | 2026-12-22 | 22 games, in the emulator: all read, the right name chosen, 23 exercises, no duplicates when a file is imported again, no errors in the console. In all 23 the best move is the one full Stockfish gives. |
+| Samsung S24 Ultra, Chrome, the preview | Passed | 2026-12-22 | 3, 3 and 16 games in 17, 13 and 62 seconds (about 4 seconds a game). The phone did not get warm, the screen stayed on. |
+| Windows (section B) | Not reported | | |
 
 "Ещё", "Диагностика" must show "Версия" 0.9.0 and "Сборка" `m8a @`.
 
@@ -46,8 +48,8 @@ starts was ignored, and the old screen stayed.
 Also checked with the real builds of M7 and M8a on one database: M8a, M7 (read-only, saves a
 file), back into M8a: exercises, cards and removed ids come back unchanged.
 
-**Not checked:** a real chess.com file; the phone (time, heat, memory, the screen staying on,
-the file picker). The fixes themselves were not reviewed by a second fresh context.
+**Not checked:** the import without a network from start to end (A13); a file with hundreds of
+games on the phone; the APK. The fixes themselves were not reviewed by a second fresh context.
 
 ## A. Samsung S24 Ultra
 
