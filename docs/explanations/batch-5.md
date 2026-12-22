@@ -1,21 +1,22 @@
 # Explanations, batch 5: stage 5 without the Marshall Trap (5 traps, 17 lines)
 
-Status: **written in autonomous mode on 2026-11-17; waits for the owner's read-through.** The
-texts are in the trap files (one commit, so the batch can be reverted as a whole).
+Status: **written in autonomous mode on 2026-11-17, reviewed by a fresh context on 2026-12-22;
+waits for the owner's read-through.** The texts are in the trap files (two commits: the batch
+and the corrections after the review).
 
 The rules are those of [batch 1](batch-1.md): one or two sentences for the main line, a
 phrase for the others; "по доске" checked with chess.js, "по оценке движка" from the stored
 verify result; no numbers; "большой перевес" from +2.0, "лучше" from +0.5, "примерно равно"
 between -0.5 and +0.5, "у вас хуже" down to -2.0, "у соперника большой перевес" below. The
-facts are in [batch-5-facts.txt](batch-5-facts.txt). Three claims that the facts script does
-not print were checked with chess.js directly; the "Checked" column says which.
+facts are in [batch-5-facts.txt](batch-5-facts.txt). Claims that the facts script does not
+print were checked with chess.js directly (texts 1, 2, 3 and 13, see the "Checked" column).
 
 ## 1. Каро-Канн: спёртый мат на d6 (`caro-kann-smothered`), вы играете белыми
 
 | # | Line | Text | Source | Checked |
 | --- | --- | --- | --- | --- |
 | 1 | Main: 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2 Ngf6?? 6.Nd6# | Ход Ngf6 не защищает от шаха конём с d6, и это мат. Пешка e7 не может взять коня, потому что закрывает короля от ферзя e2, а все поля вокруг короля заняты своими фигурами и пешками. | по доске | 6.Nd6 is checkmate: d7, d8, e7, f7, f8 are blocked by Black's own pieces and pawns. The knight d6 is attacked by the pawn e7. Checked with chess.js directly: the pawn e7 has no legal move, and without it the king e8 would be attacked by the queen e2. |
-| 2 | 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2 Ndf6 | Правильно пойти другим конём, с d7: у короля освобождается поле d7, мата нет, позиция примерно равна. | по доске; по оценке движка | After 5...Ndf6 the square d7 is empty and no white piece attacks it (chess.js directly). Engine: +0.24. |
+| 2 | 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2 Ndf6 | Правильно пойти другим конём, с d7: теперь поле d6 защищает ферзь d8, и на шах с d6 чёрные просто заберут вашего коня. Мата нет, позиция примерно равна. | по доске; по оценке движка | Checked with chess.js directly: after 5...Ndf6 6.Nd6+ Black has 2 legal moves (Qxd6, Kd7); the queen d8 attacks d6, and after 6...Qxd6 no white piece attacks d6. Engine: +0.24. |
 
 ## 2. Будапештский гамбит: ловушка Кинингера (`budapest-kieninger`), вы играете чёрными
 
@@ -39,18 +40,32 @@ not print were checked with chess.js directly; the "Checked" column says which.
 
 | # | Line | Text | Source | Checked |
 | --- | --- | --- | --- | --- |
-| 11 | Main: 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.d3 Bc5 6.Bg5? Nxe4 7.Bxd8?? Bxf2+ 8.Ke2 Bg4# | Слон g5 напал на коня f6, но конь берёт e4 и подставляет ферзя. Если белые его берут, слон бьёт f2 с шахом, у короля один ход, и второй слон ставит мат с g4. | по доске | 6...Nxe4; 7.Bxd8 captures the queen. After 7...Bxf2+ White has 1 legal move (Ke2). 8...Bg4 is checkmate: d2, f2 covered by the knight e4, e1, e3 by the bishop f2, f3 by the bishop g4; d1, d3, f1 blocked. |
+| 11 | Main: 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.d3 Bc5 6.Bg5? Nxe4 7.Bxd8?? Bxf2+ 8.Ke2 Bg4# | Слон g5 напал на коня f6, но конь берёт e4 и подставляет ферзя. Если белые берут ферзя, ваш слон бьёт f2 с шахом, у короля один ход, и второй слон ставит мат с g4. | по доске | 6...Nxe4; 7.Bxd8 captures the queen. After 7...Bxf2+ White has 1 legal move (Ke2). 8...Bg4 is checkmate: d2, f2 covered by the knight e4, e1, e3 by the bishop f2, f3 by the bishop g4; d1, d3, f1 blocked. |
 | 12 | 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.d3 Bc5 6.Bg5? Nxe4 7.Be3 Bxe3 8.fxe3 Qh4+ | Белые не берут ферзя, а закрываются слоном e3: после размена слонов ферзь даёт шах с h4, и по оценке у вас большой перевес. | по доске; по оценке движка | 7...Bxe3 8.fxe3; 8...Qh4+ is check. Material at the end: 0. Engine: +6.04. |
-| 13 | 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.e5 Ne4 6.d3?? Bc5 7.dxe4 Bxf2+ 8.Ke2 Bg4+ | Белые гонят коня пешками и забирают его, но слон бьёт f2 с шахом, а второй слон даёт шах с g4: королю остаётся только взять на f2, и ферзь d1 пропадает без защиты. | по доске; по оценке движка | 7...Bxf2+ and 8...Bg4+ are checks. Checked with chess.js directly: after 8...Bg4+ White has 1 legal move (Kxf2), and then the queen d1 is attacked by the queen d8 and the bishop g4 and defended by nobody. Engine: +7.48. |
-| 14 | 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.d3 Bc5 6.Be2 h5 7.h3 | Белые спокойно выводят слона на e2: ловушки нет, лишняя пешка у них, и по оценке у соперника большой перевес. | по оценке движка | Material at the end: -1. Engine: -2.51. |
+| 13 | 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.e5 Ne4 6.d3?? Bc5 7.dxe4 Bxf2+ 8.Ke2 Bg4+ | Белые гонят коня пешками и забирают его, но слон бьёт f2 с шахом, а второй слон даёт шах с g4: королю остаётся только взять на f2, и ферзь d1 пропадает без защиты. | по доске | 7...Bxf2+ and 8...Bg4+ are checks. Checked with chess.js directly: after 8...Bg4+ White has 1 legal move (Kxf2), and then the queen d1 is attacked by the queen d8 and the bishop g4 and defended by nobody. Engine: +7.48. |
+| 14 | 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.d3 Bc5 6.Be2 h5 7.h3 | Белые спокойно выводят слона на e2: ловушки нет, лишняя пешка у них, и по оценке у соперника большой перевес. | по доске; по оценке движка | Material at the end: -1. Engine: -2.51. |
 
 ## 5. Защита Оуэна: мат Греко (`owen-greco-mate`), вы играете белыми
 
 | # | Line | Text | Source | Checked |
 | --- | --- | --- | --- | --- |
-| 15 | Main: 1.e4 b6 2.d4 Bb7 3.Bd3 f5? 4.exf5 Bxg2 5.Qh5+ g6 6.fxg6 Nf6?? 7.gxh7+ Nxh5 8.Bg6# | Чёрные забрали пешку g2, но открыли своего короля: шах с h5, и после g6 пешка берёт на g6. Конь f6 нападает на ферзя, а пешка бьёт h7 и открывает шах от ферзя; конь забирает ферзя, и слон ставит мат на g6. | по доске | 5.Qh5+ leaves 1 legal move (g6). 6...Nf6 attacks the queen h5. 7.gxh7+ is check from the queen h5; Black has 1 legal move (Nxh5). 8.Bg6 is checkmate: f7 covered by the bishop; d7, d8, e7, f8 blocked. |
+| 15 | Main: 1.e4 b6 2.d4 Bb7 3.Bd3 f5? 4.exf5 Bxg2 5.Qh5+ g6 6.fxg6 Nf6?? 7.gxh7+ Nxh5 8.Bg6# | Ход f5 открыл чёрного короля: ферзь даёт шах с h5, и после g6 ваша пешка берёт на g6. Конь f6 нападает на ферзя, но пешка бьёт h7 и открывает шах от ферзя: у чёрных один ход — взять ферзя, и слон ставит мат на g6. | по доске | 3...f5 empties f7 on the diagonal h5-e8. 5.Qh5+ leaves 1 legal move (g6). 6...Nf6 attacks the queen h5. 7.gxh7+ is check from the queen h5; Black has 1 legal move (Nxh5). 8.Bg6 is checkmate: f7 covered by the bishop; d7, d8, e7, f8 blocked. |
 | 16 | 1.e4 b6 2.d4 Bb7 3.Bd3 f5? 4.exf5 Bxg2 5.Qh5+ g6 6.fxg6 Bg7 7.gxh7+ Kf8 8.Nf3 | Слон уходит на g7 и освобождает королю поле f8: мата нет, но пешка h7 нападает на коня g8, и по оценке у вас большой перевес. | по доске; по оценке движка | 7.gxh7+ attacks the knight g8; Black has 1 legal move (Kf8). Material at the end: +2. Engine: +4.22. |
 | 17 | 1.e4 b6 2.d4 Bb7 3.Bd3 e6 | Чёрные не двигают пешку f и играют e6: ловушки нет, по оценке у вас лучше. | по оценке движка | Engine: +0.94. |
+
+## Independent review (2026-12-22)
+
+Every line replays as legal, every mate is a mate, and the evaluation words match the stored
+numbers. Changed after the review, each claim checked again with chess.js:
+
+- Text 2 gave a secondary reason (the free square d7). The main one: the queen d8 now guards
+  d6, so the check on d6 only loses the knight.
+- Text 11: "его" could be read as the knight, and after 7.dxe4 there is no mate. Now "берут
+  ферзя", and "ваш слон", because the first bishop in the text is White's.
+- Text 15 read as if taking on g2 had opened the king. It was f5. The text now also says
+  whose pawn takes on g6 and that taking the queen is the only move.
+- Source marks: text 13 makes no claim about the evaluation (only "по доске" now); text 14
+  names the extra pawn ("по доске" added).
 
 ## Notes for the read-through
 
