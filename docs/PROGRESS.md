@@ -16,19 +16,22 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | merged into `main`, `v0.6.0-m5` (2026-11-27) |
 | M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
 | M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | merged into `main`, `v0.8.0-m7` (2026-12-20) |
-| M8a exercises from own games (PGN) | `m8a` | independent review done, all 16 findings fixed (2026-12-20); waits for a real chess.com file |
+| M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
 | M8b batch 5 texts | `m8b` | texts in the trap files (`af71039`), not reviewed |
 | M8c basic mates, pawn endgames | none | on hold until the owner decides |
 
 ## Next
 
 Steps 1 to 3 of the path (`docs/PLAN.md`) are done: the storage fix, the owner's pass, `m4` to
-`m7` in `main`. The site root serves M7. Open from step 3: the owner has not yet said whether
-the root opens the real M3 progress (diagnostics: `chess-trainer`, version 3).
+`m7` in `main`. Open from step 3: the owner has not yet said whether
+the root opens the real M3 progress (diagnostics: `chess-trainer`, version 4 since M8a).
 
-Step 4, M8a: the independent review is done and its findings are fixed. Next, the owner: save a
-progress file from the root, load it into the `m8a` preview, import a real chess.com export there
-(`docs/QA/M8a.md`, also A14 to A17). `m8a` goes into `main` only on the owner's word.
+Step 4, M8a, is done: reviewed, fixed, passed with the owner's real chess.com files, in `main`. The
+site root serves M8a. Two points for own games wait in `docs/PENDING.md` (opponents with one game
+in the choice of the name; bullet games).
+
+Next, on the owner's word: step 5, M8b (batch 5): review of the texts by a fresh context, the owner
+reads them, merge. Then step 6, the release APK (the owner's key and secrets).
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8b`).
 
@@ -45,6 +48,8 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8
   (`docs/DECISIONS.md`, "Reminders after the owner's pass"). Fixed on `m7`, passed the same day.
 - 2026-12-20: the morning reminder came (step 16). `m7` merged into `main`.
   Independent review of M8a: 16 findings, all fixed on `m8a` and merged into `m8b`.
+- 2026-12-22: the owner's pass of M8a with real files (emulator and phone). `m8a` merged into
+  `main`.
 
 ## Working notes
 
