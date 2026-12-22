@@ -52,6 +52,24 @@ export function duePuzzleIds(stats: Record<string, PuzzleStat>, now: number): st
     .map((stat) => stat.id);
 }
 
+/** Exercises from the player's own games share the puzzle records; their ids tell them apart. */
+export function isOwnId(id: string): boolean {
+  return /^own[0-9a-f]{8}$/.test(id);
+}
+
+/** Puzzles solved cleanly at least once. Exercises from own games are not puzzles of the set. */
+export function solvedPuzzles(stats: Record<string, PuzzleStat>): number {
+  return Object.values(stats).filter((stat) => stat.clean > 0 && !isOwnId(stat.id)).length;
+}
+
+/**
+ * The record of an exercise that has just been made from the player's own game: the move
+ * was missed in a real game, so it is due at once and then follows the FSRS schedule.
+ */
+export function newOwnStat(id: string, now: number): PuzzleStat {
+  return { id, attempts: 0, clean: 0, lastAt: now, lastClean: false, card: startCard(id, 'again', now), dueAt: now };
+}
+
 /**
  * A record written before puzzles had FSRS cards (the M4 build, progress file format 2).
  * A puzzle that was failed last time gets a card as if it had been failed under the new

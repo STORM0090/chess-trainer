@@ -727,6 +727,39 @@ Fixed on `m7`:
 Not covered by this review: `scripts/licenses.ts` and a privacy sweep of the Android
 resources.
 
+## Exercises from the owner's games (M8a, 2026-11-16/17, autonomous mode)
+
+- **No network, no chess.com API.** The owner downloads PGN from chess.com by hand and opens
+  the file or pastes the text. The API and its terms were never checked (an open point since
+  the roadmap), and a file needs neither.
+- **Nothing personal is kept.** The names in the PGN are used on the import screen only, to
+  ask which side the player had, and are gone when the run starts.
+  An exercise is a position, two moves, the move that was played, the
+  size of the loss and the time it was added: no names, dates, sites or links. An e2e test
+  searches the progress file, IndexedDB and localStorage for the names of its made-up game.
+  The tests use invented games only; no real game is in the repository.
+- **What becomes an exercise.** The engine (the bundled lite build, 30,000 nodes, two lines)
+  looks at every move of the player after the first. A position is taken when the played
+  move gave up at least 1.5 pawns, the best move is at least 1.2 pawns better than the
+  second best (so there is one answer), the player was not already lost by more than 3
+  pawns, and the second-best move did not win by more than 5 anyway. Developer's numbers;
+  the checklist asks the owner whether the exercises feel right.
+- **An exercise is a puzzle of one move** that starts with the opponent's move from the game,
+  so it runs through the same drill, hints and review cards as the Lichess puzzles. It is
+  due at once (the move was missed in a real game) and then follows FSRS. Up to two come up
+  in the daily session as "Позиция из вашей партии."; "Мои партии" has its own practice.
+- **The same position is one exercise**: the id is a hash of the position and the best move,
+  so importing a game twice adds nothing.
+- **The solution comes from a short search** and can be wrong now and then. The screen says
+  so, and every exercise can be removed. A deeper check of each kept position is possible
+  later (it costs seconds per exercise). Done on 2026-12-20, see the independent review below.
+- **Twenty games per run**, so the phone is not busy for minutes; the run can be repeated.
+- **Storage.** IndexedDB version 4 adds the store `own`; progress file format 6 carries the
+  exercises, each checked on import by playing it through. The export screen now says that
+  the file holds positions from the owner's games.
+- **Not done:** fetching games from chess.com, the opening or date of a position, longer
+  solutions (several moves), a statistic of which kinds of mistakes repeat.
+
 ## Reminders after the owner's pass (M7, 2026-11-27)
 
 The owner's step 13: no notification came, no permission dialog was seen.
@@ -757,6 +790,28 @@ The owner's step 13: no notification came, no permission dialog was seen.
   what the switch does (the Android dialog right away), "Не надо" closes it. The answer is
   remembered in `localStorage` on the device, not in the progress file: losing it only
   shows the offer once more. No dialog before the first met norm, as before.
+
+## Independent review of M8a (2026-12-20)
+
+Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decisions made there:
+- **Analysed games are not remembered.** The app could skip them only by storing a trace of
+  every game. Instead the run goes through the file 20 games at a time while it is open, the
+  newest first, and a position that is known already is not added twice. Dates are read for
+  this order and dropped with the names.
+- **Who the player is** is chosen in advance only when one name is in more than half of at
+  least two games and more often than any other. A wrong guess is silent: the exercises would
+  be made of the opponent's mistakes.
+- **Two searches.** 30,000 nodes find a candidate; 400,000 nodes (6 seconds at most) must give
+  the same best move with the same margins. On 40 bot games: 51 exercises before, 3 of them
+  wrong or nearly equal at 1M nodes; 36 now, none. About 0.8 s per candidate on the desktop.
+- **A progress file without exercises does not remove them.** Files of format 5 and older do
+  not know them, also when M7 saved the file from a database that has them. A file of format 6
+  replaces them like everything else, and the screen says how many would go.
+- **Removed exercises** are kept as a list of ids (hashes) in the settings store and, as the
+  field `ownRemoved`, in the progress file. The field is optional, so format 6 stays:
+  M8a was never released. "Удалить все" clears the list: a fresh start.
+- **Reviews in a session:** at most two, and one of each kind when both a failed puzzle and
+  an own exercise are due.
 
 ## Known open points
 

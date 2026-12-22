@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
-import { backupFileName, makeBackup, parseBackup, type BackupProblem } from '../../core/backup';
+import { backupFileName, importResult, makeBackup, parseBackup, type BackupProblem } from '../../core/backup';
 import { trapStatus, type AppData } from '../../core/progress';
+import { solvedPuzzles } from '../../core/tactics';
 import { TOP_LEVEL } from '../../../shared/puzzle-types.ts';
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
@@ -17,15 +18,30 @@ function withProgress(data: AppData): number {
 function puzzleSummary(data: AppData): string {
   const { level } = data.tactics;
   return fmt(t.data.puzzleSummary, {
-    solved: Object.values(data.puzzles).filter((puzzle) => puzzle.clean > 0).length,
+    solved: solvedPuzzles(data.puzzles),
     level: level === null ? t.data.noLevel : `${level + 1} / ${TOP_LEVEL + 1}`,
   });
+}
+
+/** Nothing to say for a player who never imported a game. */
+function ownSummary(data: AppData): string {
+  const n = Object.keys(data.own).length;
+  return n === 0 ? '' : fmt(t.data.ownSummary, { n });
+}
+
+/** What the import does to the exercises on this device, when there are any. */
+function ownChange(file: { data: AppData; format: number }, current: AppData): string {
+  const n = Object.keys(current.own).length;
+  if (n === 0) return '';
+  if (importResult(file, current).own === current.own) return fmt(t.data.ownKept, { n });
+  const lost = Object.keys(current.own).filter((id) => !Object.hasOwn(file.data.own, id)).length;
+  return lost === 0 ? '' : fmt(t.data.ownLost, { n: lost });
 }
 
 type ImportState =
   | { step: 'idle' }
   | { step: 'problem'; problem: BackupProblem }
-  | { step: 'found'; data: AppData; exportedAt: string }
+  | { step: 'found'; data: AppData; format: number; exportedAt: string }
   | { step: 'done' }
   | { step: 'failed' };
 
@@ -54,15 +70,15 @@ export function DataScreen() {
     const parsed = parseBackup(await file.text());
     setIncoming(
       parsed.ok
-        ? { step: 'found', data: parsed.data, exportedAt: parsed.exportedAt }
+        ? { step: 'found', data: parsed.data, format: parsed.format, exportedAt: parsed.exportedAt }
         : { step: 'problem', problem: parsed.problem },
     );
     // The same file can be chosen again after a failed try.
     if (fileInput.current) fileInput.current.value = '';
   };
 
-  const confirmImport = async (found: AppData) => {
-    setIncoming({ step: (await replaceData(found)) ? 'done' : 'failed' });
+  const confirmImport = async (found: { data: AppData; format: number }) => {
+    setIncoming({ step: (await replaceData(importResult(found, data))) ? 'done' : 'failed' });
   };
 
   const exportedDate = (iso: string): string => {
@@ -84,7 +100,9 @@ export function DataScreen() {
             games: data.games.length,
           })}
         </p>
-        <p>{puzzleSummary(data)}</p>
+        <p>
+          {puzzleSummary(data)} {ownSummary(data)}
+        </p>
       </section>
 
       <section class="panel">
@@ -129,10 +147,11 @@ export function DataScreen() {
                   traps: withProgress(incoming.data),
                   games: incoming.data.games.length,
                 })}{' '}
-                {puzzleSummary(incoming.data)}
+                {puzzleSummary(incoming.data)} {ownSummary(incoming.data)}
               </p>
+              {ownChange(incoming, data) !== '' && <p class="verdict">{ownChange(incoming, data)}</p>}
               <div class="panel-actions">
-                <button type="button" class="button button-primary" onClick={() => void confirmImport(incoming.data)}>
+                <button type="button" class="button button-primary" onClick={() => void confirmImport(incoming)}>
                   {t.data.importConfirm}
                 </button>
                 <button type="button" class="button" onClick={() => setIncoming({ step: 'idle' })}>

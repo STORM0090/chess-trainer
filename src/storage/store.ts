@@ -28,8 +28,10 @@ import {
   type Settings,
   type TrapProgress,
 } from '../core/progress';
+import { MAX_OWN, type OwnExercise } from '../core/own-games';
 import type { Grade } from '../core/schedule';
 import {
+  newOwnStat,
   applyPuzzleStat,
   applyPuzzleToLevel,
   applyTest,
@@ -281,6 +283,57 @@ export function recordReview(id: string, grade: Grade): void {
   const after = applyReview(before, grade, now);
   if (after === before) return;
   saveTrapRun(id, after, dayWith('review', grade === 'good', now));
+}
+
+export interface AddedExercises {
+  added: number;
+  /** In the list already: left as they are, with their history. */
+  known: number;
+  /** Taken out by the player earlier: they stay out. */
+  removed: number;
+  /** Did not fit: the list is full. */
+  refused: number;
+}
+
+/** Adds exercises made from the player's own games. */
+export function addOwnExercises(exercises: OwnExercise[]): AddedExercises {
+  const now = appNow();
+  const unique = [...new Map(exercises.map((exercise) => [exercise.id, exercise])).values()];
+  const removed = unique.filter(({ id }) => state.data.ownRemoved.includes(id)).length;
+  const known = unique.filter(({ id }) => state.data.own[id] !== undefined).length;
+  const wanted = unique.filter(({ id }) => state.data.own[id] === undefined && !state.data.ownRemoved.includes(id));
+  const fresh = wanted.slice(0, Math.max(0, MAX_OWN - Object.keys(state.data.own).length));
+  const result = { added: fresh.length, known, removed, refused: wanted.length - fresh.length };
+  if (fresh.length === 0) return result;
+  const stats = fresh.map((exercise) => newOwnStat(exercise.id, now));
+  const own = { ...state.data.own };
+  const puzzles = { ...state.data.puzzles };
+  for (const exercise of fresh) own[exercise.id] = exercise;
+  for (const stat of stats) puzzles[stat.id] = stat;
+  setData({ ...state.data, own, puzzles });
+  persist(() => db.saveOwn(fresh, stats));
+  return result;
+}
+
+/** Takes one exercise out for good: importing the same game again does not bring it back. */
+export function removeOwnExercise(id: string): void {
+  removeOwn([id], [...state.data.ownRemoved.filter((other) => other !== id), id].slice(-MAX_OWN));
+}
+
+/** Removes all exercises from own games. A fresh start: the same games can be imported again. */
+export function clearOwnExercises(): void {
+  removeOwn(Object.keys(state.data.own), []);
+}
+
+function removeOwn(ids: string[], ownRemoved: string[]): void {
+  const own = { ...state.data.own };
+  const puzzles = { ...state.data.puzzles };
+  for (const id of ids) {
+    delete own[id];
+    delete puzzles[id];
+  }
+  setData({ ...state.data, own, puzzles, ownRemoved });
+  persist(() => db.deleteOwn(ids, ownRemoved));
 }
 
 /**

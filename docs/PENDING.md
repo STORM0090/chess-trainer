@@ -31,6 +31,15 @@ Things that only the owner decides or checks. Nothing here was done on the owner
 - Batch 4 (stages 3 and 4, 25 lines): in the trap files as one commit ("content:
   explanation texts of batch 4...").
 
+## Own games (M8a), from the owner's pass of 2026-12-22
+
+- **To do: the choice of the name should not offer opponents with a single game.** In a real
+  file nearly every opponent plays once, so the list is noise. With one game, or when nobody
+  plays twice, the names still have to be offered.
+- **To decide: are bullet games (one minute) taken?** 6 of the owner's 23 exercises come from
+  them. For: the mistakes are real. Against: they are made by the clock, not by not seeing.
+  The time control is in the file (`TimeControl`), so they can be left out, or asked about.
+
 ## The APK
 
 - **The signing key and the four GitHub secrets**: only the owner, step by step in

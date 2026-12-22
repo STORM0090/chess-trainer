@@ -6,7 +6,7 @@ import { engineScriptUrl } from './engine-files';
 import { UciEngine } from './uci-client';
 
 /**
- * No search may take longer than this, whatever the node count: on a slow or hot phone the
+ * No search of the bot may take longer than this, whatever the node count: on a slow or hot phone the
  * engine stops early and the bot plays a little weaker instead of making the player wait.
  */
 export const MOVE_TIME_LIMIT_MS = 1500;
@@ -47,11 +47,11 @@ function discard(uci: UciEngine): void {
   });
 }
 
-export const browserAnalyse: Analyse = (fen, { nodes, multipv }) => {
+export const browserAnalyse: Analyse = (fen, { nodes, multipv, movetime = MOVE_TIME_LIMIT_MS }) => {
   const run = queue.then(async () => {
     const uci = await engine();
     try {
-      const lines = await uci.lines(fen, { nodes, movetime: MOVE_TIME_LIMIT_MS }, multipv);
+      const lines = await uci.lines(fen, { nodes, movetime }, multipv);
       return parseCandidates(lines);
     } catch (error) {
       discard(uci);
