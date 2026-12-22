@@ -33,10 +33,10 @@ Things that only the owner decides or checks. Nothing here was done on the owner
 
 - Batch 5 (stage 5, 17 lines): on `m8b` only, reviewed by a fresh context on 2026-12-22 and
   corrected (end of `docs/explanations/batch-5.md`). Not merged before the owner's "ok".
-- **To decide: two "idea" sentences at the top of the trap page** (already in `main`, not part
-  of batch 5) do not match the lines. `owen-greco-mate`: "Чёрные берут ладью", but in the main
-  line Black takes only the pawn g2. `magnus-smith-trap`: "Пешка e5 вынуждает взятие", but Black
-  can decline with 8...Ng4, a line of the same trap.
+- Two "idea" sentences at the top of the trap page, corrected on `m8b` on 2026-12-22 at the
+  owner's request, to be read together with batch 5: `owen-greco-mate` (said that Black takes the
+  rook and that the pawn opens the bishop) and `magnus-smith-trap` (said that 8.e5 forces a
+  capture). `main` still has the old ones.
 
 ## Own games (M8a), from the owner's pass of 2026-12-22
 

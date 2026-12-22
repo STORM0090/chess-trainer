@@ -31,7 +31,9 @@ site root serves M8a. Two points for own games wait in `docs/PENDING.md` (oppone
 in the choice of the name; bullet games).
 
 Now: step 5, M8b (batch 5). The review by a fresh context is done and its findings are fixed; the
-owner reads `docs/explanations/batch-5.md`; merge only after the owner's "ok". Then step 6, the release APK (the owner's key and secrets).
+owner reads `docs/explanations/batch-5.md` and the two corrected "idea" sentences (see
+`docs/PENDING.md`); merge only after the owner's "ok". Then step 6, the release APK (the owner's
+key and secrets).
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8b`).
 
@@ -50,7 +52,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and 5 (on `m8
   Independent review of M8a: 16 findings, all fixed on `m8a` and merged into `m8b`.
 - 2026-12-22: the owner's pass of M8a with real files (emulator and phone). `m8a` merged into
   `main`. Independent review of batch 5: texts 2, 11 and 15 reworded, source marks of 13 and 14
-  corrected.
+  corrected; the "idea" sentences of `owen-greco-mate` and `magnus-smith-trap` corrected.
 
 ## Working notes
 

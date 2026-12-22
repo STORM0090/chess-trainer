@@ -12,8 +12,8 @@
   "order": 3,
   "stageReason": "Needs the Open Sicilian with 6.Bc4 as White; eight setup moves.",
   "idea": {
-    "ru": "Пешка e5 вынуждает взятие, слон жертвуется на f7 и отвлекает короля от ферзя.",
-    "en": "The e5-pawn forces a capture, and the bishop sacrifice on f7 pulls the king away from the queen."
+    "ru": "Если чёрные берут пешку e5, слон жертвуется на f7 с шахом и отвлекает короля от ферзя.",
+    "en": "If Black takes the e5-pawn, the bishop sacrifice on f7 comes with check and pulls the king away from the queen."
   },
   "sacrifice": "minor",
   "prerequisites": [

@@ -12,8 +12,8 @@
   "order": 5,
   "stageReason": "Only against Owen's Defence; rook and queen are given up before the mate.",
   "idea": {
-    "ru": "Чёрные берут ладью и гонят ферзя, а пешка с шахом открывает слона, который матует на g6.",
-    "en": "Black wins the rook and chases the queen, but a pawn check opens the bishop, which mates on g6."
+    "ru": "Чёрные берут пешку g2 и нападают на ферзя, но белая пешка бьёт h7: шах открывается от ферзя, а слон матует с освободившегося поля g6.",
+    "en": "Black takes the g2-pawn and attacks the queen, but the white pawn takes on h7: this opens a check from the queen and frees g6, where the bishop mates."
   },
   "sacrifice": "queen",
   "prerequisites": [
