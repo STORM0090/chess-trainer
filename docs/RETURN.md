@@ -1,8 +1,9 @@
 # Back from autonomous mode: what is here and how to check it
 
-Written for the owner, on the last branch of the chain. Built from 2026-11-14 to 2026-11-16
-while the owner was away. **Nothing is merged into `main` and no tag was set**; the site root
-still serves M3. Everything below is on stage branches with their own previews.
+Written for the owner, on the last branch of the chain. Built from 2026-11-14 to 2026-11-17
+while the owner was away. **On 2026-11-27 `m4` to `m6` were merged into `main`** (tags
+`v0.5.0-m4`, `v0.6.0-m5`, `v0.7.0-m6`), on 2026-12-20 `m7` (`v0.8.0-m7`); the site root serves
+M7. `m8a` and `m8b` are on stage branches with their own previews.
 
 What was done, in one line each:
 
@@ -16,9 +17,11 @@ What was done, in one line each:
   short game review; batch 3.
 - **M7**: the Android app: a debug APK built in GitHub Actions, a prepared signed release,
   local notifications, files through the share sheet, the full license texts; batch 4.
-- **M8** (own games, mates, endgames, principles; batches 5 to 7): **not started**. Depth
-  went first, as you asked: every stage above was reviewed by an independent context and its
-  findings were fixed before the next one.
+- **M8a** (exercises from your own games, PGN): built on `m8a`, CI green, preview published.
+  Its independent review was started but never finished (no section in `docs/DECISIONS.md`).
+- **M8b**: only the batch 5 texts (stage 5) on `m8b`, waiting for your read-through. Basic
+  mates, endgames, opening principles and batches 6 and 7 are not started.
+- M4 to M7 were reviewed by an independent context and the findings were fixed.
 
 ## 1. Stages
 
@@ -28,6 +31,8 @@ What was done, in one line each:
 | M5 | `m5` | https://storm0090.github.io/chess-trainer/preview/m5/ | Home screen, session, streak and freezes, norm, settings, `.ics`, FSRS for failed puzzles, one new trap a day, backup hint, size budget, offline e2e; batch 2 | CI green, plus a test that walks every day of 2026 in nine time zones | The calendar file in Samsung Calendar; the home screen on the real display |
 | M6 | `m6` | https://storm0090.github.io/chess-trainer/preview/m6/ | Bot policy, calibration, 13 levels, games, trap practice, ШВУ checklist, game review; batch 3 | CI green; 1,320 + 480 calibration games on the bundled engine | Heat and battery during games; whether level 1 feels right |
 | M7 | `m7` | https://storm0090.github.io/chess-trainer/preview/m7/ (web part) | Capacitor 8 project, debug APK workflow, release workflow (idle without a key), notifications, export through the share sheet, license texts; batch 4 | CI green; the debug APK builds in 2 minutes (5.5 MB) | **Everything about the APK**: install, notifications, Doze, reboot, the share sheet, the file picker |
+| M8a | `m8a` | https://storm0090.github.io/chess-trainer/preview/m8a/ | "Мои партии": PGN import, exercises from your mistakes, practice, up to two in the session; IndexedDB 4, file format 6 | CI green, 220 unit tests | A real chess.com export: `docs/QA/M8a.md` |
+| M8b | `m8b` | https://storm0090.github.io/chess-trainer/preview/m8b/ | Batch 5 texts only | CI green | The texts: `docs/explanations/batch-5.md` |
 
 The checklists are `docs/QA/M4.md` to `docs/QA/M7.md`; the scenario below covers their most
 important steps in one go.
@@ -36,6 +41,14 @@ important steps in one go.
 
 Use the **M7 preview** (it contains M4 to M6) in Samsung Internet or Chrome, then the APK.
 About 40 minutes. Write a word next to every step that does not match.
+
+**Storage (fixed on 2026-11-17).** Until then all previews and the site root shared one
+database, and a newer preview made older builds open with empty progress. Now every preview
+has its own database, so the M7 preview starts empty and your M3 progress in the site root is
+not touched. A build that meets a newer database shows the progress read-only with a notice
+and a way to save the file. Before step 1, open "Ещё", "Данные", "Диагностика": "База данных"
+must say `chess-trainer@preview/m7`, "Версия базы" `3 (эта сборка знает 3)`. The test clock
+("На день вперёд", step 8) exists in previews only.
 
 | # | Step | Expected |
 | --- | --- | --- |
@@ -51,7 +64,7 @@ About 40 minutes. Write a word next to every step that does not match.
 | 10 | "Ещё", "Настройки": "3 упражнения", time two minutes ahead, "Добавить в календарь". | A file `chess-trainer-reminder.ics`; opening it should offer the calendar. Please note what Samsung does. |
 | 11 | "Ещё", "Данные", "Сохранить файл"; then "Вернуть как на устройстве". | A progress file in Downloads (you need it for the APK). |
 | 12 | Install the debug APK (`docs/QA/M7.md`, A2), open it, load the progress file. | Same data as in the browser. (A debug APK of a later run cannot be installed over it: uninstall first, after saving a progress file.) |
-| 13 | In the APK: "Настройки", switch on "Напоминать каждый день" with a time two minutes ahead; allow notifications; leave the app. | One notification "Chess Trainer" at the time. If a line said it may come up to an hour late, try "Разрешить точное время" first. |
+| 13 | In the APK, **on a day the norm is not met yet** (the file of step 12 carries today's session): "Настройки", switch on "Напоминать каждый день" with a time two minutes ahead; allow notifications; leave the app. | The Android dialog when switching on; the panel names the nearest reminder; one notification "Chess Trainer" at the time. If a line said it may come up to an hour late, try "Разрешить точное время" first. If nothing comes: "Диагностика", section "Напоминания" (failed in two APKs, a mistake in the code, fixed on 2026-12-19, see `docs/QA/M7.md`). |
 | 14 | In the APK: "Сохранить файл" in "Данные". | The share sheet with the JSON file. |
 | 15 | Play three bot games in a row at level 8 or more. | Note how warm the phone gets and how much battery went. |
 | 16 | Tomorrow morning: did a reminder come (APK)? Did the calendar event fire (browser)? | Please note the time it arrived. |
@@ -103,6 +116,7 @@ merging, or on `main` after it:
 | 2 (stage 1) | `be21101` (texts 1, 9 after the review), `f6fbf1d` |
 | 3 (stage 2) | `5535d6b` (texts after the review), `3c08b88` |
 | 4 (stages 3, 4) | `17672c3` (texts 7, 9, 10, 15 after the review), `41ebd07` |
+| 5 (stage 5) | `115e3af` (texts 2, 11, 13, 14, 15 after the review), `af71039` |
 
 **Rolling back the APK part only:** the web app does not depend on it. Reverting the merge of
 `m7` removes the Capacitor packages, `android/`, the two workflows and notifications;
@@ -121,7 +135,7 @@ Everything is also in `docs/PENDING.md`; the reasons are in `docs/DECISIONS.md`.
 
 **Texts to read** (all with the facts they rest on): `docs/explanations/batch-1.md` (texts
 1, 6, 13 changed after a review: only f3 or f6 opens the diagonal), `batch-2.md`,
-`batch-3.md`, `batch-4.md`.
+`batch-3.md`, `batch-4.md`, `batch-5.md` (read by the owner on 2026-12-22).
 
 **Decisions taken in your absence, worth a look** (defaults you gave are not repeated):
 

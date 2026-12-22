@@ -1,46 +1,66 @@
-# Progress in autonomous mode
+# Progress
 
-The owner is away from 2026-11-14 for about two days or longer and cannot answer. Work goes
-on stage after stage (rules: `docs/PLAN.md`, "Autonomous mode"). **After a limit reset or a new
-session, start here.** Things only the owner may decide are in `docs/PENDING.md`.
+**Start here after a limit reset or a new session.** The path is in `docs/PLAN.md`, "Path after
+the return"; things only the owner decides are in `docs/PENDING.md`; the hand-over of the
+autonomous mode is `docs/RETURN.md`.
 
-Branches follow each other: `m5` from `m4`, `m6` from `m5`, and so on. Nothing is merged into
-`main`, no tags.
+Since 2026-11-17 the work is step by step again: every stage ends with a stop and the owner's
+"ok", `main` only after the owner's checklist. Branches build on each other (`m5` from `m4`,
+and so on); a fix goes on the earliest branch with the problem and is merged forward.
 
 ## State
 
 | Stage | Branch | State |
 | --- | --- | --- |
-| M4 puzzles, entry test, batch 1 texts | `m4` | done: CI green, preview published; phone checklist waits for the owner |
-| M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | done: reviewed, findings fixed, CI green |
-| M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | done: reviewed, findings fixed |
-| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | done: reviewed, findings fixed; debug APK builds in CI; `docs/RETURN.md` written |
-| M8a exercises from own games (PGN) | `m8a` | built and tested; independent review running; then push |
-| M8b... basic mates, endgames, opening principles; batches 5-7 | not created | not started |
-| `docs/RETURN.md` | last branch | written on `m7`; update when an M8 part is finished |
+| M4 puzzles, entry test, batch 1 texts | `m4` | merged into `main`, `v0.5.0-m4` (2026-11-27) |
+| M5 daily session, streak, settings, `.ics`, FSRS for puzzles, batch 2 | `m5` | merged into `main`, `v0.6.0-m5` (2026-11-27) |
+| M6 bot ladder, trap practice, ШВУ checklist, batch 3 | `m6` | merged into `main`, `v0.7.0-m6` (2026-11-27) |
+| M7 Capacitor, APK workflows, notifications, license texts, batch 4 | `m7` | merged into `main`, `v0.8.0-m7` (2026-12-20) |
+| M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
+| M8b batch 5 texts | `m8b` | merged into `main` (2026-12-22), no tag: the version is still 0.9.0 |
+| M8c basic mates, pawn endgames | none | on hold until the owner decides |
+
+## Next
+
+Steps 1 to 3 of the path (`docs/PLAN.md`) are done: the storage fix, the owner's pass, `m4` to
+`m7` in `main`. Open from step 3: the owner has not yet said whether
+the root opens the real M3 progress (diagnostics: `chess-trainer`, version 4 since M8a).
+
+Step 4, M8a, is done: reviewed, fixed, passed with the owner's real chess.com files, in `main`. The
+site root serves M8a and M8b. Two points for own games wait in `docs/PENDING.md` (opponents with one game
+in the choice of the name; bullet games).
+
+Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by the owner, in
+`main`.
+
+Next, on the owner's word: step 6, the release APK (the owner's key and secrets).
+
+Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
 ## Log
 
-- 2026-11-14: autonomous mode started. Plan revised, this file and `docs/PENDING.md` created.
-- 2026-11-14: M4 closed. Batch 1 texts edited as the owner asked, written into the trap files
-  and shown under the lines. "большой перевес" from +2.0 in the whole app.
-
-- 2026-11-14: M5 built on `m5`: daily log, streak, session, FSRS for puzzles, settings,
-  `.ics`, format 3, size check, offline and migration e2e, batch 2 texts.
-
-- 2026-11-15: independent review of M4 and M5 (on Opus: the Fable limit ran out until
-  2026-11-20). Findings fixed on `m5`, texts of batch 1 on `m4`; merged forward.
-- 2026-11-15: M6 on `m6`: bot policy, calibration (1,320 + 480 games), 13 levels, games,
-  trap practice, ШВУ checklist, game review, format 4.
-
-- 2026-11-15: usage limit reached. Next: the rest of M6 (see the table), then M7.
-
-- 2026-11-16/17: independent review of M7, findings fixed on `m7`. `docs/RETURN.md` written.
-  M8a built on `m8a`.
+- 2026-11-14 to 2026-11-17: autonomous mode, M4 to M8a and batch 5 (details in
+  `docs/RETURN.md` and `docs/archive/PLAN-autonomous-mode.md`).
+- 2026-11-17: the owner is back. `m8a` and `m8b` pushed. Check of the state: all previews and
+  the site root share one IndexedDB database (the decision said otherwise). Path revised and
+  approved; `docs/DECISIONS.md` shortened (M1b to M3 in `docs/archive/`).
+- 2026-11-27: the owner's pass on the M7 preview; notifications fixed on `m7`; `m4` to `m6`
+  merged into `main`.
+- 2026-12-19: step 13 failed again; the real cause was `await` on the Capacitor plugin proxy
+  (`docs/DECISIONS.md`, "Reminders after the owner's pass"). Fixed on `m7`, passed the same day.
+- 2026-12-20: the morning reminder came (step 16). `m7` merged into `main`.
+  Independent review of M8a: 16 findings, all fixed on `m8a` and merged into `m8b`.
+- 2026-12-22: the owner's pass of M8a with real files (emulator and phone). `m8a` merged into
+  `main`. Independent review of batch 5: texts 2, 11 and 15 reworded, source marks of 13 and 14
+  corrected; the "idea" sentences of `owen-greco-mate` and `magnus-smith-trap` corrected.
+  The owner read the texts and the two sentences; `m8b` merged into `main`.
 
 ## Working notes
 
 - Every stage closes with: typecheck, unit tests, e2e (phone screen, offline), `verify:check`,
-  `check:privacy`, size budget, an independent review by a fresh context, a QA file.
+  `check:privacy`, size budget, a QA file. An independent review by a fresh context only for
+  logic where a mistake is silent or costly: streak and FSRS, data migrations, notifications,
+  the bot, trap texts.
 - Explanation texts: `docs/explanations/batch-N.md` is the reviewed text;
   `npm run explain:apply` copies it into the trap files; one commit per batch.
+- Engine runs: only changed positions, with the FEN cache.

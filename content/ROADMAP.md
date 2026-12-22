@@ -387,7 +387,7 @@ The stage of a trap is the `stage` field of its file and its place inside the st
 
 - **Side:** White · **Kind:** trap · **Repertoire:** branch · **Reliability:** solid · **Status:** verified
 - **Start:** 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 Nc6 6.Bc4 g6?! 7.Nxc6 bxc6 8.e5
-- **Idea:** The e5-pawn forces a capture, and the bishop sacrifice on f7 pulls the king away from the queen.
+- **Idea:** If Black takes the e5-pawn, the bishop sacrifice on f7 comes with check and pulls the king away from the queen.
 - **Correct line:** 8...dxe5?? 9.Bxf7+ Kxf7 10.Qxd8 (+8.2)
 - **If the opponent deviates:** 6...e6 (sound, +0.3); 8...Ng4 9.Bf4 (decline, +0.5)
 - **Note:** Needs the Open Sicilian with 6.Bc4 as White. Wikipedia quotes Edward Winter: the name is probably a misnomer.
@@ -407,7 +407,7 @@ The stage of a trap is the `stage` field of its file and its place inside the st
 
 - **Side:** White · **Kind:** trap · **Repertoire:** branch · **Reliability:** solid · **Status:** verified
 - **Start:** 1.e4 b6 2.d4 Bb7 3.Bd3
-- **Idea:** Black wins the rook and chases the queen, but a pawn check opens the bishop, which mates on g6.
+- **Idea:** Black takes the g2-pawn and attacks the queen, but the white pawn takes on h7: this opens a check from the queen and frees g6, where the bishop mates.
 - **Correct line:** 3...f5? 4.exf5 Bxg2 5.Qh5+ g6 6.fxg6 Nf6?? 7.gxh7+ Nxh5 8.Bg6# (checkmate)
 - **If the opponent deviates:** 3...e6 (sound, +0.9); 6...Bg7 7.gxh7+ Kf8 8.Nf3 (decline, +4.2)
 - **Note:** Wikipedia: the line was given by Greco in the 17th century.
