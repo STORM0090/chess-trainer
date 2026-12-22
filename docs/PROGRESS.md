@@ -35,8 +35,9 @@ Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by 
 `main`.
 
 Next, on the owner's word: step 6, the release APK (the owner's key and secrets). Then step 7, M9
-(game review): the plan is in `docs/PLAN.md`, section "M9". Open before its code: the stability
-check of the badges on three real games, local only; the owner gives the path.
+(game review): the plan is in `docs/PLAN.md`, section "M9". The stability check of the
+badges on the owner's 22 real games is done (local only); open: the owner decides on 200,000 nodes
+in one pass instead of two passes.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 

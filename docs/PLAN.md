@@ -77,8 +77,8 @@ move; the first rule that fits wins:
 | Book | The position after the move is in the opening book |
 | Best | The move is the engine's first choice |
 
-- **"Gives up material"**: play the engine's line after the move to a quiet position (no capture
-  or check pending). If the mover's material balance there is lower than before the move, the
+- **"Gives up material"**: play the engine's line after the move, at most 8 half-moves, to its last
+  quiet position (no capture or check pending). If the mover's material balance there is lower than before the move, the
   move gives up material and gets the ordinary ??, ? or ?!. Not winning something is not giving
   it up. A move after which the player is worse is also an ordinary mistake, never a missed win.
 - **Mates** (as lila judges them). A forced mate is lost: ?! when the evaluation is still above
@@ -119,21 +119,35 @@ target square; one row of moves with badges; explanation with two buttons; "back
 
 ### Time and stability
 
-- 100,000 nodes per position, one line; 400,000 for a mistake before it is shown; a time limit
-  per search for a slow or hot phone.
+- Approved: 100,000 nodes per position, one line; 400,000 for a mistake before it is shown; a
+  time limit per search for a slow or hot phone. **Proposed after the check below, waits for the
+  owner: 200,000 nodes in one pass, no second search.**
 - Measured on the desktop with the bundled engine: 61 positions in 11.3 s at 100,000 nodes,
   without the second search. Expected on the S24: 15 to 30 s for a game of 40 moves; an estimate
   from the M8a pass (16 games in 62 s), not a measurement.
 - "Диагностика" shows for the last review: positions, seconds, nodes per second, the longest
   search. In memory only, without anything about the game. Limit: 30 s for 40 moves; over it, fewer nodes.
-- Stability against 1,000,000 nodes, 10 artificial games (600 moves, only 17 mistakes): at
-  100,000 nodes 98.3% of the mistake badges are the same, no false or missed ? and ??; at 30,000
-  nodes 2 false and 1 missed. The first choice is the same in only 70% of positions, so "best"
-  is the least certain badge.
-- **Before the node count is fixed: the same check on three real games of the owner**, on the
-  owner's machine only. The files stay outside the project; no game, name, move or path goes
-  into the repository, the tests or the documents, only the counts.
-  Not done yet: the path to the files is missing.
+- **Stability on real games (2026-12-22): all 22 games of the owner's three files**, 1,213 moves
+  of both sides, read on the owner's machine only. The files stay outside the project; no game,
+  name, move or path goes into the repository, the tests or the documents, only the counts.
+  Compared with a search of 1,000,000 nodes, which marks 389 moves (150 ?!, 61 ?, 157 ??,
+  11 missed wins, 10 missed mates). "Serious" is every badge but ?!:
+
+  | Search | Same badge | Serious, but no badge in the long search | No badge, but serious in the long search | Nodes per game on average |
+  | --- | --- | --- | --- | --- |
+  | 50,000 | 85.0% | 10 | 6 | 2.8 million |
+  | 100,000 | 86.8% | 7 | 8 | 5.6 million |
+  | 200,000 | 89.2% | 4 | 3 | 11.2 million |
+  | 100,000, then 400,000 for every marked move | 91.1% | 1 | 8 | 16 million |
+
+  Most differences are one step at a threshold (at 100,000 nodes 138 of 160 are between no badge,
+  ?!, ? and ??). The second search costs more than the first pass, because real games have about
+  18 marked moves each, and it cannot find what the first pass missed.
+- An earlier check on 10 artificial games gave 98.3%; it had only 17 mistakes and was too kind.
+- "Best": the same moves get the badge in 269 of 333 cases at 100,000 nodes; of the other 64, 63
+  lose less than 5 points, so a wrong "best" is still a good move.
+- The material rule was tried with the first and the last quiet position of the line: 5 of 1,213
+  badges differ. The last one is taken: it also sees a fork that wins a piece two moves later.
 
 ### Storage
 
