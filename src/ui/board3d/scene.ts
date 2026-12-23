@@ -235,7 +235,11 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
 
   return {
     ready() {
-      while (asked[0]?.ready()) asked.shift()?.check();
+      while (asked[0]?.ready()) {
+        // One that is refused stays in the list: there will be no picture.
+        asked[0].check();
+        asked.shift();
+      }
       return asked.length === 0;
     },
 

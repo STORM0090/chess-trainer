@@ -380,8 +380,14 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   );
 
   const add = async (name: Figure['shape'], shape: Shape, look?: Look): Promise<void> => {
-    await scene?.shape(name, shape, look);
+    // Known before it is made: when the chip loses everything meanwhile, it is made anew with the rest.
     shapes.set(name, look ? { shape, look } : { shape });
+    try {
+      await scene?.shape(name, shape, look);
+    } catch (error) {
+      shapes.delete(name);
+      throw error;
+    }
   };
   /** Lets the page breathe between two shapes: each of them takes a moment to make. */
   const pause = (): Promise<void> => new Promise((done) => setTimeout(done, 0));

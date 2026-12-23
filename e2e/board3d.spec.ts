@@ -282,6 +282,45 @@ test('a 3D board that does not load leaves the usual one, and can be asked for a
   await expectSeen(page, 'e5', 'black', 'black piece', { height: 0.3 });
 });
 
+/** The graphics chip refuses every shader that has this text in it. */
+async function refuse(page: Page, text: string): Promise<void> {
+  await page.addInitScript((wanted) => {
+    const { shaderSource } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.shaderSource = function (shader, source) {
+      shaderSource.call(this, shader, source.includes(wanted) ? 'broken' : source);
+    };
+  }, text);
+}
+
+for (const [season, what, text] of [
+  ['summer', 'the board', 'uniform sampler2D letters'],
+  ['winter', 'the snow', 'uniform sampler2D heights'],
+] as const) {
+  test.describe(`in ${season}`, () => {
+    test.use({ season });
+
+    test(`a graphics chip that refuses ${what}: the usual board stays`, async ({ page }) => {
+      await refuse(page, text);
+      await startGame(page);
+      await button(page).tap();
+      await expect(page.getByText(/^3D-доска не показывается/)).toBeVisible({ timeout: 20_000 });
+      await expect(canvasOf(page)).toHaveCount(0);
+      await playMove(page, 'e7e5', 'black');
+      await expect(page.locator('.movelist-item')).toHaveCount(3);
+    });
+  });
+}
+
+test('a graphics chip that refuses the counter of StormTrack: the knight stands without it', async ({ page }) => {
+  await refuse(page, 'uniform sampler2D digits');
+  await startGame(page);
+  await open3D(page);
+  await expectSeen(page, 'g8', 'black', 'black piece', { height: 0.35 });
+  await move3D(page, 'g8f6', 'black');
+  await expect(page.locator('.movelist-item')).toHaveCount(3);
+  await expectSeen(page, 'f6', 'black', 'black piece', { height: 0.35 });
+});
+
 test('a graphics chip that gives up: the 3D board comes back with it, or the usual board takes its place', async ({ page }) => {
   await startGame(page);
   await open3D(page);
