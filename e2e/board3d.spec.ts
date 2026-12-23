@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, playMove, watchForErrors, type Side } from './helpers.ts';
+import { expectNoSidewaysScroll, playMove, scriptedBot, watchForErrors, type Side } from './helpers.ts';
 import { HOME, LIMITS, project, viewOf, type Camera } from '../src/ui/board3d/camera.ts';
 import { spotOf } from '../src/ui/board3d/men.ts';
 
@@ -104,28 +104,6 @@ async function fingers(page: Page, ways: { from: [number, number]; to: [number, 
   await touch('touchStart', 0);
   for (let i = 1; i <= 8; i++) await touch('touchMove', i / 8);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-
-/** An engine that answers with these moves, one after another. */
-async function scriptedBot(page: Page, moves: string[]): Promise<void> {
-  await page.addInitScript((list) => {
-    // The bot plays what the engine finds best, and does not look around.
-    Math.random = () => 0.999;
-    class Scripted {
-      onmessage: ((event: { data: string }) => void) | null = null;
-      postMessage(text: unknown) {
-        const say = (data: string) => setTimeout(() => this.onmessage?.({ data }));
-        if (text === 'uci') say('id name Scripted\nuciok');
-        if (text === 'isready') say('readyok');
-        if (typeof text === 'string' && text.startsWith('go ')) {
-          const move = list.shift();
-          say(`info depth 1 multipv 1 nodes 1 score cp 0 pv ${move}\nbestmove ${move}`);
-        }
-      }
-      terminate() {}
-    }
-    window.Worker = Scripted as unknown as typeof Worker;
-  }, moves);
 }
 
 /** The names of what a colour can be, and the colour, so that a failed test says what was seen. */

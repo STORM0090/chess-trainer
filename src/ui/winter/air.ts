@@ -39,7 +39,8 @@ function drawDot(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = 32;
   canvas.height = 32;
-  const context = canvas.getContext('2d');
+  // It stays in the memory of the page, so it is still there when the graphics chip has lost its own.
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) return canvas;
   const blot = (x: number, y: number, radius: number, rgb: string, alpha: number) => {
     const dot = context.createRadialGradient(x, y, 0, x, y, radius);

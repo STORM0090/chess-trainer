@@ -9,7 +9,7 @@ import { PIECES, shapeOf, type Piece } from '../piece3d/pieces.ts';
 import type { Look } from '../piece3d/renderer.ts';
 import type { Shape } from '../piece3d/shape.ts';
 import { STILL } from '../piece3d/spin.ts';
-import { watchSize } from '../piece3d/watch-size.ts';
+import { watchSize } from '../watch-size.ts';
 import { between, HOME, kept, pinched, project, rayAt, sameView, turned, viewOf, type Camera } from './camera.ts';
 import { changed, gone, isMoving, menOf, poseOf, sameMen, settled, spotOf, type Man } from './men.ts';
 import { outlineOf, sightOf, tapOn, type Outline } from './pick.ts';

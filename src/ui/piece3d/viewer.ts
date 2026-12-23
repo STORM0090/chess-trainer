@@ -5,7 +5,7 @@ import { shapeOf, type Piece } from './pieces.ts';
 import { createRenderer, type Colour, type Look, type Renderer } from './renderer.ts';
 import type { Shape } from './shape.ts';
 import { follow, glide, greeting, isStill, pushed, release, STILL, type Spin, type Touch } from './spin.ts';
-import { watchSize } from './watch-size.ts';
+import { watchSize } from '../watch-size.ts';
 
 export interface Viewer {
   /** With a number the piece stands on its StormTrack counter. */

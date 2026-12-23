@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, playMove, watchForErrors } from './helpers.ts';
+import { expectNoSidewaysScroll, playMove, scriptedBot, watchForErrors, type Side } from './helpers.ts';
 
 test.use({ season: 'winter' });
 
@@ -7,6 +7,14 @@ declare global {
   interface Window {
     /** Lengths in seconds of the sounds that were started. */
     sounds: number[];
+    /** How often the app asked for the speaker. */
+    wakes: number;
+    /** The most snow in the air over a square that was watched, and since then. */
+    air: number;
+    /** What happened to the snow on the pieces: the square, and whether there was snow after it. */
+    dressed: [square: string, snowy: boolean][];
+    /** Pictures in the memory of the page. */
+    pictures: number;
   }
 }
 
@@ -16,6 +24,12 @@ const LENGTH = { move: 0.2, crunch: 0.24, bells: 2.9 };
 async function listen(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.sounds = [];
+    window.wakes = 0;
+    const { resume } = AudioContext.prototype;
+    AudioContext.prototype.resume = function () {
+      window.wakes++;
+      return resume.call(this);
+    };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       window.sounds.push(Math.round((this.buffer?.duration ?? 0) * 100) / 100);
@@ -32,22 +46,56 @@ async function startGame(page: Page): Promise<void> {
     Math.random = () => 0;
   });
   await page.goto('./#/play/trap/fools-mate');
-  await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход', { timeout: 30_000 });
+  await myMove(page);
+}
+const myMove = (page: Page) => expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход', { timeout: 30_000 });
+
+/** Plays White's moves against a bot that answers with Black's. */
+async function playWhite(page: Page, moves: string[]): Promise<void> {
+  for (const move of moves) {
+    const before = await page.locator('.movelist-item').count();
+    await playMove(page, move, 'white');
+    await expect(page.locator('.movelist-item')).toHaveCount(before + 2);
+  }
 }
 
-/**
- * How solid the snow on the ground is in the middle and in the corner of a square, on the board as
- * Black sees it: 0 is bare wood, 255 is snow.
- */
-const groundAt = (page: Page, square: string) =>
-  page.locator('.snow-ground').evaluate((node, name) => {
+/** The left upper corner of a square, in parts of the board as this side sees it. */
+function cornerOf(square: string, side: Side): [number, number] {
+  const [column, row] = [square.charCodeAt(0) - 97, 8 - Number(square[1])];
+  return side === 'white' ? [column / 8, row / 8] : [(7 - column) / 8, (7 - row) / 8];
+}
+
+/** Red, green, blue and how solid it is: the snow on the ground at a place of a square, from 0 to 1. */
+const snowAt = (page: Page, square: string, side: Side, x: number, y: number) =>
+  page.locator('.snow-ground').evaluate(
+    (node, [left, top]) => {
+      const canvas = node as HTMLCanvasElement;
+      const pixel = canvas.getContext('2d')?.getImageData(Math.round(left * canvas.width), Math.round(top * canvas.width), 1, 1).data;
+      return [...(pixel ?? [])] as [red: number, green: number, blue: number, solid: number];
+    },
+    cornerOf(square, side).map((corner, i) => corner + (i === 0 ? x : y) / 8) as [number, number],
+  );
+
+/** How solid the snow on the ground is in the middle and in the corner of a square: 0 is bare wood, 255 is snow. */
+async function groundAt(page: Page, square: string, side: Side = 'black') {
+  return { middle: (await snowAt(page, square, side, 0.5, 0.5))[3], corner: (await snowAt(page, square, side, 0.06, 0.06))[3] };
+}
+
+/** Watches the air over a square from now on: `window.air` is the most snow that was seen there. */
+const watchAir = (page: Page, square: string, side: Side) =>
+  page.locator('.snow-air').evaluate((node, [left, top]) => {
     const canvas = node as HTMLCanvasElement;
-    const size = canvas.width / 8;
-    const left = (7 - (name.charCodeAt(0) - 97)) * size;
-    const top = (Number(name[1]) - 1) * size;
-    const solid = (x: number, y: number) => canvas.getContext('2d')?.getImageData(Math.round(left + x * size), Math.round(top + y * size), 1, 1).data[3];
-    return { middle: solid(0.5, 0.5), corner: solid(0.06, 0.06) };
-  }, square);
+    window.air = 0;
+    const look = () => {
+      const size = canvas.width;
+      const data = canvas.getContext('2d')?.getImageData(left * size, top * size, size / 8, size / 8).data ?? [];
+      let sum = 0;
+      for (let i = 3; i < data.length; i += 4) sum += data[i] ?? 0;
+      window.air = Math.max(window.air, sum);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, cornerOf(square, side));
 
 /** The squares on which a piece has snow. */
 const snowyPieces = (page: Page) =>
@@ -65,6 +113,13 @@ const flakes = (page: Page) =>
     const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
     return data.reduce((sum, value, index) => (sum * 31 + value * (index % 977)) % 1_000_003, 7);
   });
+
+/** Waits until the flakes move: the app has seen that the board is in sight, and the time until the bells counts. */
+async function inSight(page: Page): Promise<void> {
+  await expect(page.locator('.snow-air')).toBeVisible();
+  const before = await flakes(page);
+  await expect.poll(() => flakes(page)).not.toBe(before);
+}
 
 const hide = (page: Page, hidden: boolean) =>
   page.evaluate((value) => {
@@ -85,7 +140,12 @@ test('a game against the bot begins under snow; a piece shakes it off and treads
   expect(await groundAt(page, 'e5')).toEqual({ middle: 255, corner: 255 });
   await sounds(page);
 
+  // The flakes of this test are all in one corner: what is over e7 fell off the pawn.
+  await watchAir(page, 'e7', 'black');
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.air)).toBe(0);
   await playMove(page, 'e7e5', 'black');
+  await expect.poll(() => page.evaluate(() => window.air), 'crumbs of snow').toBeGreaterThan(0);
   await expect(page.locator('.movelist-item')).toHaveCount(3);
   // e5, and g4 as the bot's answer: each with a knock and a crunch.
   await expect.poll(async () => (await snowyPieces(page)).length).toBe(29);
@@ -94,6 +154,134 @@ test('a game against the bot begins under snow; a piece shakes it off and treads
   expect(await sounds(page)).toEqual([LENGTH.move, LENGTH.crunch, LENGTH.move, LENGTH.crunch]);
   await expectNoSidewaysScroll(page);
   expect(problems, 'errors in the browser console').toEqual([]);
+});
+
+test('snow comes back to a square and a piece without a blink, also when the graphics chip lost its memory', async ({ page }) => {
+  await scriptedBot(page, ['e7e5', 'g8f6', 'b8c6', 'f8c5', 'd7d6', 'c8e6', 'd8d7', 'e8g8', 'a7a6', 'h7h6', 'a8b8']);
+  await page.goto('./#/play');
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  await myMove(page);
+  await playWhite(page, ['e2e4']);
+  await expect.poll(async () => (await snowyPieces(page)).length).toBe(30);
+  await page.locator('.board').evaluate((board) => {
+    window.dressed = [];
+    new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        const piece = target as HTMLElement & { cgKey: string };
+        window.dressed.push([piece.cgKey, piece.style.getPropertyValue('--snow') !== '']);
+      }
+    }).observe(board, { subtree: true, attributeFilter: ['style'] });
+  });
+  await playWhite(page, ['g1f3', 'b1c3', 'f1c4', 'd2d3']);
+  expect(await groundAt(page, 'e2', 'white'), 'five moves after the pawn left').toEqual({ middle: 0, corner: 255 });
+  await playWhite(page, ['c1e3', 'd1d2', 'e1g1']);
+  expect(await groundAt(page, 'e2', 'white'), 'eight moves after it').toEqual({ middle: 255, corner: 255 });
+  expect(await snowyPieces(page)).not.toContain('e4');
+  await playWhite(page, ['h2h3', 'a2a3', 'a1b1']);
+  await expect.poll(() => snowyPieces(page)).toEqual(expect.arrayContaining(['e4', 'e5']));
+  // Five steps of snow, and once there is some, it does not go away in between.
+  const pawn = (await page.evaluate(() => window.dressed)).filter(([square]) => square === 'e4').map(([, snowy]) => snowy);
+  const first = pawn.indexOf(true);
+  expect(pawn.slice(first).length, 'steps of the snow on e4').toBeGreaterThanOrEqual(3);
+  expect(pawn.slice(first)).not.toContain(false);
+
+  // What a graphics chip does that lost its memory: the picture is empty, then this event comes.
+  const look = async () => Promise.all(['e2', 'a1', 'd5', 'c4'].map((square) => groundAt(page, square, 'white')));
+  const before = await look();
+  await page.locator('.snow-ground').evaluate((node) => {
+    const canvas = node as HTMLCanvasElement;
+    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.dispatchEvent(new Event('contextrestored'));
+  });
+  await expect.poll(look).toEqual(before);
+});
+
+test('no flake falls over the choice of a promotion', async ({ page }) => {
+  await page.goto('./#/board');
+  await inSight(page);
+  for (const move of ['a2a4', 'b7b5', 'a4b5', 'a7a6', 'b5a6', 'c8b7', 'a6b7', 'b8c6', 'b7a8']) await playMove(page, move, 'white');
+  // It covers most of the board: with flakes over it, no two pictures would be the same. Its round
+  // corners are left out, the board is seen there.
+  const { x = 0, y = 0, width = 0, height = 0 } = (await page.locator('.dialog').boundingBox()) ?? {};
+  const look = () => page.screenshot({ clip: { x: x + 20, y: y + 20, width: width - 40, height: height - 40 } });
+  const before = await look();
+  const flying = await flakes(page);
+  await page.waitForTimeout(500);
+  expect(await flakes(page), 'the flakes under it fall on').not.toBe(flying);
+  expect((await look()).equals(before), 'nothing moves over it').toBe(true);
+});
+
+test('a piece that a promotion would take keeps its snow until it is taken', async ({ page }) => {
+  await scriptedBot(page, ['b7b5', 'a7a6', 'c8b7', 'b8c6']);
+  await page.goto('./#/play');
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  await myMove(page);
+  await playWhite(page, ['a2a4', 'a4b5', 'b5a6', 'a6b7']);
+  await expect.poll(() => snowyPieces(page)).toContain('a8');
+  await playMove(page, 'b7a8', 'white');
+  await page.getByRole('button', { name: 'Отмена' }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => snowyPieces(page)).toContain('a8');
+  await playMove(page, 'b7a8', 'white');
+  await page.getByRole('button', { name: 'Ферзь' }).tap();
+  await expect.poll(() => snowyPieces(page)).not.toContain('a8');
+});
+
+test('a style that comes late brings its own snow', async ({ page }) => {
+  await startGame(page);
+  const [red, , blue] = await snowAt(page, 'e5', 'black', 0.5, 0.5);
+  expect(blue, 'the snow of the classic board is a little blue').toBeGreaterThan(red);
+  await page.goto('./#/more');
+  await page.getByRole('link', { name: /Оформление/ }).tap();
+  await page.getByRole('radiogroup', { name: 'Готовый стиль', exact: true }).getByRole('radio', { name: 'Ретро', exact: true }).tap();
+  let send = () => {};
+  const asked = new Promise<void>((done) => (send = done));
+  await page.route(/\/retro-[^/]*\.css$/, async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await page.goto('./#/play/trap/fools-mate');
+  await page.reload();
+  await myMove(page);
+  await expect.poll(async () => (await snowyPieces(page)).length).toBe(31);
+  const pictures = () => page.locator('.board cg-board piece').evaluateAll((list) => list.map((piece) => (piece as HTMLElement).style.getPropertyValue('--snow')).filter(Boolean));
+  const classic = new Set(await pictures());
+  send();
+  // The snow of the retro board is a little green.
+  await expect.poll(async () => { const [r, , b] = await snowAt(page, 'e5', 'black', 0.5, 0.5); return b < r; }).toBe(true);
+  await expect.poll(async () => (await pictures()).filter((one) => !classic.has(one)).length, 'pieces with snow of their new outline').toBe(31);
+});
+
+test('a window that gets another size keeps its snow and lets the old pictures go', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { createObjectURL, revokeObjectURL } = URL;
+    window.pictures = 0;
+    URL.createObjectURL = (blob: Blob) => (window.pictures++, createObjectURL.call(URL, blob));
+    URL.revokeObjectURL = (address) => (window.pictures--, revokeObjectURL.call(URL, address));
+  });
+  await startGame(page);
+  await expect.poll(async () => (await snowyPieces(page)).length).toBe(31);
+  const first = await page.evaluate(() => window.pictures);
+  /** How many pieces have snow that was drawn for this width of a square. */
+  const drawnFor = (width: number) =>
+    page.locator('.board cg-board piece').evaluateAll(
+      async (list, wanted) => {
+        const widths = list.map(async (piece) => {
+          const picture = new Image();
+          picture.src = /url\("(.*)"\)/.exec((piece as HTMLElement).style.getPropertyValue('--snow'))?.[1] ?? '';
+          await picture.decode().catch(() => undefined);
+          return picture.naturalWidth === wanted;
+        });
+        return (await Promise.all(widths)).filter(Boolean).length;
+      },
+      width,
+    );
+  for (const width of [376, 352, 336, 320]) {
+    await page.setViewportSize({ width, height: 824 });
+    await expect.poll(() => drawnFor((width / 8) * 3)).toBe(31);
+    expect(await groundAt(page, 'e5')).toEqual({ middle: 255, corner: 255 });
+  }
+  expect(await page.evaluate(() => window.pictures), 'pictures of two sizes at most').toBeLessThanOrEqual(2 * first);
 });
 
 test('on the other boards snow only falls, and stops with the page', async ({ page }) => {
@@ -169,10 +357,51 @@ test('bells ring once in one to three minutes of time with a board, unless they 
   expect(await sounds(page)).toEqual([]);
   await page.getByText('Бубенцы').first().tap();
   await page.goto('./#/board');
-  await expect(page.locator('.snow-air')).toBeVisible();
+  await inSight(page);
   await page.clock.fastForward(181_000);
   await page.clock.fastForward(181_000);
   expect(await sounds(page), 'switched off').toEqual([]);
+});
+
+test('the time until the bells goes on with the next board, and stands still without one', async ({ page }) => {
+  // Half way between one and three minutes.
+  await page.addInitScript(() => (Math.random = () => 0.5));
+  await listen(page);
+  await page.clock.install();
+  await page.goto('./#/board');
+  await expect(page.locator('.snow-air')).toBeVisible();
+  await playMove(page, 'e2e4', 'white');
+  await expect.poll(() => sounds(page)).toEqual([LENGTH.move]);
+  await page.clock.fastForward(60_000);
+  await page.goto('./#/settings');
+  await expect(page.getByLabel('Бубенцы', { exact: true })).toBeVisible();
+  await page.clock.fastForward(300_000);
+  await page.goto('./#/board');
+  await inSight(page);
+  await page.clock.fastForward(35_000);
+  expect(await sounds(page), 'a minute and a half with a board').toEqual([]);
+  await page.clock.fastForward(30_000);
+  await expect.poll(() => sounds(page), 'two minutes').toEqual([LENGTH.bells]);
+});
+
+test('with the sounds switched off the winter is silent too', async ({ page }) => {
+  await listen(page);
+  await page.clock.install();
+  await startGame(page);
+  await page.goto('./#/settings');
+  await page.getByText('Звуки ходов', { exact: true }).tap();
+  await expect(page.getByLabel('Звуки ходов', { exact: true })).not.toBeChecked();
+  await expect(page.getByLabel('Бубенцы', { exact: true })).toBeChecked();
+  await sounds(page);
+  await page.evaluate(() => (window.wakes = 0));
+  await page.goto('./#/play/trap/fools-mate');
+  await myMove(page);
+  await playMove(page, 'e7e5', 'black');
+  await expect.poll(async () => (await snowyPieces(page)).length).toBe(29);
+  await page.clock.fastForward(181_000);
+  await page.clock.fastForward(181_000);
+  expect(await sounds(page), 'no crunch and no bells').toEqual([]);
+  expect(await page.evaluate(() => window.wakes), 'nobody asked for the speaker').toBe(0);
 });
 
 test.describe('out of season', () => {

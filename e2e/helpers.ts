@@ -87,6 +87,28 @@ export async function solvePuzzle(page: Page, puzzles: Map<string, PuzzleRow>, h
   return id;
 }
 
+/** An engine that answers with these moves, one after another. */
+export async function scriptedBot(page: Page, moves: string[]): Promise<void> {
+  await page.addInitScript((list) => {
+    // The bot plays what the engine finds best, and does not look around.
+    Math.random = () => 0.999;
+    class Scripted {
+      onmessage: ((event: { data: string }) => void) | null = null;
+      postMessage(text: unknown) {
+        const say = (data: string) => setTimeout(() => this.onmessage?.({ data }));
+        if (text === 'uci') say('id name Scripted\nuciok');
+        if (text === 'isready') say('readyok');
+        if (typeof text === 'string' && text.startsWith('go ')) {
+          const move = list.shift();
+          say(`info depth 1 multipv 1 nodes 1 score cp 0 pv ${move}\nbestmove ${move}`);
+        }
+      }
+      terminate() {}
+    }
+    window.Worker = Scripted as unknown as typeof Worker;
+  }, moves);
+}
+
 /** Moves the app's test clock one day forward ("Данные" screen) and comes back to `hash`. */
 export async function nextDay(page: Page, hash = '#/'): Promise<void> {
   await page.goto('./#/data');
