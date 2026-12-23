@@ -23,8 +23,8 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M9 game review | `m9` | passed on the S24, merged into `main`, `v0.11.0` (2026-12-23); iPad and Windows not checked |
 | Start of the engine: causes, second start | `m9a` | passed on the S24, merged into `main` after `m9`, `v0.11.0` (2026-12-23); iPad not checked |
 | Two faults found by the tests after the merge: buttons that jumped when the engine got ready; a report that stayed "8 из 9" | `m9b` | fixed and tested, merged into `main` on the owner's word, `v0.11.0` (2026-12-23) |
-| Traps T1: eight new traps, new lines of Scholar's Mate | `traps-1` | built (2026-12-23); **waits for the owner: read `docs/explanations/batch-8.md`, then `docs/QA/T1.md`; into `main` only on the word "вливай"** |
-| M11 clocks | none | plan approved (2026-12-23); no code; the next stage here, after T1 |
+| Traps T1: eight new traps, new lines of Scholar's Mate | `traps-1` | read and passed on the S24, merged into `main` (2026-12-23) **without a release: the APK comes with M11** (owner); iPad not checked |
+| M11 clocks, take-back, hints, premove | `m11` | in work since 2026-12-23, from `main` with T1 |
 | M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here** |
 | Traps T2 | none | plan approved; after the owner has read T1. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
@@ -51,10 +51,9 @@ run. Both were fixed on `m9b` and are in `main`. The tag `v0.11.0` follows a gre
 0.11.0 over 0.10.0; then T1, then M11** (the owner's order of 2026-12-23; `docs/PLAN.md`, "Stages after the first release"). The time of a review on the S24 (step A4 of `docs/QA/M9.md`) was not
 reported; if it is ever over 30 s for 40 moves: 100,000 nodes, `REVIEW_NODES` in `src/core/review.ts`.
 
-Step 8, T1, is built on `traps-1` from `main` (0.11.0). No merge and no release until the owner writes "вливай"
-(message of 2026-12-23). The owner's check of the APK 0.11.0 is not waited for.
+Step 8, T1, is in `main` (2026-12-23), no tag: the traps go into the APK together with M11. Step 9: M11 on `m11`.
 
-Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and of batch 8 (`traps-1`).
+Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
 ## Log
 

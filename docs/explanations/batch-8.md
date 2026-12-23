@@ -1,7 +1,7 @@
 # Explanations, batch 8: the eight traps of T1 and new lines of Scholar's Mate (10 files, 74 lines)
 
-Status: **written on 2026-12-23, waiting for the owner to read them.** The texts are in the trap
-files on the branch `traps-1` only. Numbers 6 and 7 stay reserved for the deferred batches.
+Status: **written, reviewed by a fresh context and approved by the owner on 2026-12-23.** The texts are
+in the trap files. Numbers 6 and 7 stay reserved for the deferred batches.
 
 The rules are those of [batch 1](batch-1.md): one or two sentences for the main line, a phrase
 for the others; "по доске" checked with chess.js, "по оценке движка" from the stored verify
