@@ -637,6 +637,9 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
 
 ## Known open points
 
+- **The engine did not answer once in CI** (2026-12-23, run 51253829200): both files were loaded in 12 ms, then
+  30 seconds of silence, and the button of "Мои партии" stayed grey. Not repeated in 628 starts in Chromium
+  under load; the code is older than M10. In the app the screen offers a retry after 30 seconds.
 - **Two open tabs overwrite each other's settings** (found in the review of M10, older than it): each tab
   writes the whole settings record. A sound switched off in one tab can come back after a bot game in
   the other. Fix: read, merge and write in one transaction.

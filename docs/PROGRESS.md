@@ -19,8 +19,8 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
 | M8b batch 5 texts | `m8b` | merged into `main` (2026-12-22), no tag: the version is still 0.9.0 |
 | Release APK | tag `v0.9.0` | published and installed on the S24 (2026-12-23) |
-| M10 sounds, vibration, drag | `m10` | built (2026-12-23); waits for the owner's checklist `docs/QA/M10.md` |
-| M9 game review | none | plan and additions approved (2026-12-23); no code; next after M10 |
+| M10 sounds, vibration, drag | `m10` | built; first pass by the owner on 2026-12-23, the changes asked for are in (calmer sounds, volume, smaller circle); waits for "Second pass" in `docs/QA/M10.md` |
+| M9 game review | none | plan approved; "!!", "!" and the badge sounds added and measured (2026-12-23); no code; next after M10 |
 | M11 clocks, M12 styles, M13 StormTrack, traps T1 and T2 | none | plan approved with six corrections (2026-12-23); no code |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 

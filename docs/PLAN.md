@@ -77,6 +77,8 @@ move; the first rule that fits wins:
 | Missed win | The evaluation was +3.0 or more and is now about equal (Win% 45 to 60), **and the move itself gives up no material** (owner, 2026-12-22) |
 | Blunder ??, mistake ?, inaccuracy ?! | The move loses at least 15, 10, 5 points of Win%, or the mate rules below |
 | Book | The position after the move is in the opening book |
+| Brilliant !! | The engine's first choice with a real sacrifice, see below (owner, 2026-12-23) |
+| Great ! | The engine's first choice, and the only good move, see below (owner, 2026-12-23) |
 | Best | The move is the engine's first choice |
 
 - **"Gives up material"**: play the engine's line after the move, at most 8 half-moves, to its last
@@ -86,11 +88,30 @@ move; the first rule that fits wins:
 - **Mates** (as lila judges them). A forced mate is lost: ?! when the evaluation is still above
   +10, ? above +7, otherwise ??. A mate against the mover is allowed: ?! when it was below -10
   before the move, ? below -7, otherwise ??. A slower mate is no mistake.
-- The engine's first choice is never a mistake. The only legal move gets no badge. No
-  "brilliant" badge.
+- The engine's first choice is never a mistake. The only legal move gets no badge.
 - **Checked in the sources on 2026-12-22** (lila `modules/tree/src/main/Advice.scala`,
   scalachess `eval.scala`): lila has 0.1, 0.2, 0.3 on a scale from -1 to +1, which is 5, 10, 15
   points of Win%. lila is AGPL: only the numbers are used, the code is our own.
+- **"!!", all of these:**
+  1. The engine's first choice, and there was another legal move.
+  2. The opponent can take something, and after all exchanges on that square the player is at least
+     2 points down against the position before the move (a piece for a pawn, a rook for a piece,
+     the queen). What the move itself took is counted.
+  3. **Real**: the opponent takes, the player answers with the engine's move, and is still 2 points
+     down, or it is mate. If the answer wins the material back, it was a trade.
+  4. After the move the player stands at least equal (Win% 50 or more).
+  5. It was needed: without this move the position was not won anyway (Win% of the second-best move
+     below 90, about +6).
+  6. The second-best move does not lose the same material: a piece that was lost in any case is not
+     a sacrifice.
+- **"!", all of these:**
+  1. The engine's first choice, and there was another legal move.
+  2. Every other move is at least a mistake: the second-best loses 10 or more points of Win%.
+  3. After the move the player is not worse than slightly (Win% 45 or more).
+  4. Not an obvious move: neither taking back what was just taken, nor simply winning undefended
+     material.
+- Both are for the two sides, like all badges. The line under the board says why: "Жертва коня:
+  позиция не хуже", "Единственный хороший ход: остальные заметно хуже", each confirmed by the search.
 - The badges are drawn for this app; no set is copied. Shape and sign tell them apart, not only
   the colour.
 
@@ -145,6 +166,30 @@ target square; one row of moves with badges; explanation with two buttons; "back
   ?!, ? and ??). The second search costs more than the first pass, because real games have about
   18 marked moves each, and it cannot find what the first pass missed.
 - An earlier check on 10 artificial games gave 98.3%; it had only 17 mistakes and was too kind.
+- **"!!" and "!" on the same 22 games (2026-12-23)**, 1,213 moves of both sides, 606 of the player; read
+  on the owner's machine only, numbers only:
+
+  | | Both sides | The player | Games with it |
+  | --- | --- | --- | --- |
+  | !! | 0 | 0 | 0 |
+  | ! | 13 | 8 | 9 of 22 |
+  | "!" without rule 4 (obvious moves) | 49 | 21 | 19 of 22 |
+
+  - "!!": 291 moves were the engine's first choice; 4 of them offered material and only 2 were real, both
+    in positions that were won in any case (the second-best move won too).
+    **So "!!" will be very rare: none in these 22 games.** That is honest.
+  - The rule itself works: on known positions it marks Légal's Nxe5, Morphy's Qb8+ in the Opera game,
+    Nxf7 of the Fried Liver, Bxf7+ of the Modern trap and Nxf7 of the Tennison, and not a plain exchange, a
+    trade of queens, a recapture or a smothered mate without a sacrifice. Not marked: 5...Qxg3+ of From's
+    Gambit, because 5...Bxg3+ mates as fast.
+  - "!" agrees with a search of 1,000,000 nodes in 12 of 14 cases (one extra, one missed). At most 4 in one game,
+    none in more than half of the games.
+- **What they cost: 2 to 6% more time**, measured on one engine: a game of 33 half-moves 12.6 s and 0.4 s more,
+  50 half-moves 17.8 and 0.4, 82 half-moves 22.8 and 1.4. A second search of 100,000 nodes, without the best move,
+  runs only where a badge is still possible: 80 of 1,235 positions, at most 9 in a game. The check of an accepted sacrifice was
+  needed 4 times.
+- Not done: two lines in every search. It costs no extra time, but the first choice then agrees with the long
+  search in 77% of the positions instead of 83%, so all other badges get worse.
 - "Best": the same moves get the badge in 269 of 333 cases at 100,000 nodes; of the other 64, 63
   lose less than 5 points, so a wrong "best" is still a good move.
 - The material rule was tried with the first and the last quiet position of the line: 5 of 1,213
@@ -152,7 +197,7 @@ target square; one row of moves with badges; explanation with two buttons; "back
 
 ### Storage
 
-Nothing is stored: IndexedDB stays at version 4, the progress file at format 6. The review lives
+Nothing is stored: IndexedDB stays at version 4, the progress file at format 7 (M10). The review lives
 in memory while the app is open. The opponent's name is seen only in the list of games; an e2e
 test looks for the names in IndexedDB, localStorage and the progress file.
 
@@ -258,9 +303,30 @@ page; no late sound; the file from v0.9.0 loads.
 
 - After a game with the bot the button **"Разобрать"** opens the same review. It replaces the
   present short review (three mistakes at 20,000 nodes). Taken-back moves are not in it.
-- **A sound for each of the seven badges**: best, book, ?!, ?, ??, missed mate, missed win. It plays
-  when a move is opened step by step, not when jumping through the game, and obeys the switch.
-- Checklist, in addition: review a won, a lost and a resigned bot game; tell the badges apart by ear.
+- **Each of the nine badges has a calm sound of its own** (owner, 2026-12-23), made like the sounds of M10:
+  soft attack, nothing sharp, as loud as a check, and following the same switch and volume. They are told apart
+  by the number of notes and the direction, not by loudness:
+
+  | Badge | Sound |
+  | --- | --- |
+  | !! | four notes up, the last one rings on |
+  | ! | two notes up, a wide step |
+  | Best | one clear note |
+  | Book | two dull taps, like closing a book |
+  | ?! | one low note |
+  | ? | two notes down, a small step |
+  | ?? | three notes down, the last one low and long |
+  | Missed mate | the first two notes of the mate sound, then a low one: the melody breaks off |
+  | Missed win | up and back down to the first note |
+
+- **When it plays:** on opening a move with "forward" (the knock of the move first, the badge about
+  0.15 s later) **and on "Следующая ошибка"** (the badge only: the board jumps, so there is no knock). Not when
+  going back or tapping a move far away in the list. A new badge cuts off the one before, so fast stepping
+  is not a jumble.
+- The list "Послушать звуки" gets the nine sounds under a heading of their own.
+- Checklist, in addition: review a won, a lost and a resigned bot game; tell the nine badges apart
+  by ear with closed eyes; are they still pleasant after a whole game; "Следующая ошибка" sounds every time;
+  every "!" makes sense; a game with a known sacrifice (Légal's mate) gets its "!!".
 
 ### M11: clocks
 
