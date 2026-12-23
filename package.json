@@ -28,7 +28,8 @@
     "explain:apply": "node scripts/explain-apply.ts",
     "build:puzzles": "node scripts/build-puzzles.ts",
     "build:openings": "node scripts/build-openings.ts",
-    "bot:calibrate": "node scripts/bot-calibrate.ts"
+    "bot:calibrate": "node scripts/bot-calibrate.ts",
+    "count:traps": "node scripts/count-traps.ts"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",
