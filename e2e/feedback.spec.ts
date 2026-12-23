@@ -165,7 +165,9 @@ test('a dragged piece grows above the finger, lights the target and glides back'
   await expect(page.locator('.moves')).toContainText('h5');
 
   // Not a legal square: no move, no sound, and the piece is on its way home.
-  await expect.poll(() => heard(page), { message: 'both moves' }).toHaveLength(2);
+  // Counted without taking them out: the two may come in different polls.
+  await expect.poll(() => page.evaluate(() => window.heard.length), { message: 'both moves' }).toBe(2);
+  await heard(page);
   await drag('g1', ['g2', 'g4', 'g5']);
   // Every painted frame from letting go to the end of the way back.
   await page.evaluate(() => {
