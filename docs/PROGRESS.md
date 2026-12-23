@@ -21,6 +21,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | Release APK | tag `v0.9.0` | published and installed on the S24 (2026-12-23) |
 | M10 sounds, vibration, drag | `m10` | passed on the S24 in the second pass, merged into `main`, `v0.10.0` (2026-12-23), installed over 0.9.0 with the progress kept; iPad and Windows not checked |
 | M9 game review | `m9` | built, tested, reviewed by a fresh context (2026-12-23); **waits for the owner's pass, `docs/QA/M9.md`**; not in `main` |
+| Start of the engine: causes, second start | `m9a` (from `main`) | built and tested (2026-12-23); **waits for the owner, `docs/QA/M9a.md`**; goes into `main` before the release 0.11.0 |
 | M11 clocks, M12 styles, M13 StormTrack, traps T1 and T2 | none | plan approved with six corrections (2026-12-23); no code |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 

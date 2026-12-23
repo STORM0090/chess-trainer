@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { chesscomFile, chesscomGame, MISSED_MATE } from '../tests/fixtures/chesscom.ts';
 import { databaseName, expectNoSidewaysScroll, playMove, watchForErrors } from './helpers.ts';
 

@@ -2,10 +2,11 @@
 // One engine for the whole app, started on first use and kept, so a game does not reload 1.9 MB for every move.
 
 import { parseCandidates, type Analyse } from '../../shared/bot/policy.ts';
-import { engineScriptUrl } from './engine-files';
-import { UciEngine, type SearchLimit } from './uci-client';
+import type { SearchLimit, UciEngine } from './uci-client';
 import { parseBestMove, parseInfo } from './uci';
 import type { Evaluation, Search, SearchOptions } from '../core/review';
+import { startEngine } from './start';
+import { noteTrouble } from './trouble';
 
 /**
  * No search of the bot may take longer than this, whatever the node count: on a slow or hot phone the
@@ -19,11 +20,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 function engine(): Promise<UciEngine> {
   if (!starting) {
-    const attempt = (async () => {
-      const uci = new UciEngine(engineScriptUrl());
-      await uci.init();
-      return uci;
-    })();
+    const attempt = startEngine().then(({ engine: uci }) => uci);
     starting = attempt;
     // A failed start (offline before the engine was ever cached) can be tried again later.
     attempt.catch(() => {
@@ -58,6 +55,7 @@ function runSearch(fen: string, limit: SearchLimit, multipv: number): Promise<{ 
       const output = await uci.lines(fen, limit, multipv);
       return { output, milliseconds: performance.now() - started };
     } catch (error) {
+      noteTrouble('search', uci.stage, error instanceof Error ? error.message : String(error));
       discard(uci);
       throw error;
     }

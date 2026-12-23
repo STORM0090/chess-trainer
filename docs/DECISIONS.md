@@ -27,6 +27,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Reminders after the owner's pass (M7) | Step 13 failed: facts, diagnostics, offer after a met norm |
 | Sounds, vibration, drag (M10) | Synthesised sounds, when they play, drag, lazy screens, size check, format 7 |
 | Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
+| Start of the engine | The wrapper worker, second start, the log of bad starts |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -665,11 +666,34 @@ The rules and their measurements are in `docs/PLAN.md`, "M9"; here only what was
   text, 29 of them had "Есть ход лучше." before; 10 "!" instead of 13.
 - The short review after a bot game (`findMistakes`, three mistakes at 20,000 nodes) is removed with its tests.
 
+## Start of the engine (branch `m9a`, 2026-12-23)
+
+Asked for by the owner after the second silent start in CI; to be merged before the release 0.11.0.
+
+- **Our own worker around the engine** (`src/engine/engine-worker.js`). When the `.wasm` file does not load, the
+  error stays in the worker as an unhandled rejection and `worker.onerror` never fires. The wrapper catches
+  `unhandledrejection` and `error` and sends the cause to the page, during a search too. The engine's files are not changed.
+- **It cannot get stuck in the CacheFirst cache.** The build puts a hash into its name and it lies in
+  `assets/`, so it is in the precache. `engine/` keeps its two files and its cache name. Checked: 0.10.0
+  updated to this build and then offline, with the engine cached by 0.10.0.
+- **The address of the `.wasm` file is the worker's name, not a "#..."**: a worker whose script comes from
+  the service worker loses the fragment. The wrapper then loaded itself without end; the offline test found it.
+- **Rules of a start** (`src/engine/start.ts`), each used once: an error starts the engine again at once; ten seconds of
+  silence start a second engine, the first to answer stays, the other is ended. After 20 more silent seconds, or a
+  second error, the start fails as before. An error late from the first engine starts no third one.
+- **A download in progress is not silence** (own decision): the engine reports the bytes through a port.
+  A second download would only slow down the first on a poor connection.
+- **The log of bad starts** (`src/engine/trouble.ts`): counts and the last three causes in "Диагностика", in
+  `localStorage` with the database name in its key, because the case is rare. Each cause has the stage the start had
+  reached: for silence it is the only trace. Failed searches are counted as well. Nothing about games.
+- **In the tests** every spec imports `test` from `e2e/test.ts`; it prints each "[engine]" line, also when the
+  test passes. A spec that imports from `@playwright/test` prints nothing.
+
 ## Known open points
 
-- **The engine did not answer once in CI** (2026-12-23, run 51253829200): both files were loaded in 12 ms, then
-  30 seconds of silence, and the button of "Мои партии" stayed grey. Not repeated in 628 starts in Chromium
-  under load; the code is older than M10. In the app the screen offers a retry after 30 seconds.
+- **The engine did not answer twice in CI** (2026-12-23, runs 51253829200 and 51317702862): both files were loaded
+  in milliseconds, then 30 seconds of silence. Cause unknown; not repeated in 628 and 102 starts in Chromium. Since
+  `m9a` a second engine takes over and the log names the stage: look for "[engine]" in the log of the smoke test.
 - **Two open tabs overwrite each other's settings** (found in the review of M10, older than it): each tab
   writes the whole settings record. A sound switched off in one tab can come back after a bot game in
   the other. Fix: read, merge and write in one transaction.
