@@ -80,6 +80,8 @@ move; the first rule that fits wins:
 | Brilliant !! | The engine's first choice with a real sacrifice, see below (owner, 2026-12-23) |
 | Great ! | The engine's first choice, and the only good move, see below (owner, 2026-12-23) |
 | Best | The move is the engine's first choice |
+| Excellent | The move loses less than 2 points of Win% (owner, 2026-12-23) |
+| Good | The move loses 2 to 5 points (owner, 2026-12-23) |
 
 - **"Gives up material"**: play the engine's line after the move, at most 8 half-moves, to its last
   quiet position (no capture or check pending). If the mover's material balance there is lower than before the move, the
@@ -88,7 +90,9 @@ move; the first rule that fits wins:
 - **Mates** (as lila judges them). A forced mate is lost: ?! when the evaluation is still above
   +10, ? above +7, otherwise ??. A mate against the mover is allowed: ?! when it was below -10
   before the move, ? below -7, otherwise ??. A slower mate is no mistake.
-- The engine's first choice is never a mistake. The only legal move gets no badge.
+- The engine's first choice is never a mistake. The only legal move gets no badge; every other move
+  gets exactly one, so there are eleven badges and no gap between them.
+- **No "!?" (difficult)** (owner, 2026-12-23).
 - **Checked in the sources on 2026-12-22** (lila `modules/tree/src/main/Advice.scala`,
   scalachess `eval.scala`): lila has 0.1, 0.2, 0.3 on a scale from -1 to +1, which is 5, 10, 15
   points of Win%. lila is AGPL: only the numbers are used, the code is our own.
@@ -112,8 +116,41 @@ move; the first rule that fits wins:
      material.
 - Both are for the two sides, like all badges. The line under the board says why: "Жертва коня:
   позиция не хуже", "Единственный хороший ход: остальные заметно хуже", each confirmed by the search.
-- The badges are drawn for this app; no set is copied. Shape and sign tell them apart, not only
-  the colour.
+- The badges are drawn for this app; no set is copied, chess.com's neither. Shape and sign tell them
+  apart, not only the colour: a star "!!", a hexagon "!", a target for best, two chevrons for excellent and one
+  for good, a bookmark for the book, a diamond "?!", a triangle "?", an octagon "??", a shield with # for a
+  missed mate and with a falling arrow for a missed win.
+
+![Badges, the game report and the review; the numbers are invented](mockups/m9-report.png)
+
+### Game report ("Отчёт о партии"), owner, 2026-12-23
+
+- It opens before the review, for a game from the PGN and for a game with the bot.
+- On top the accuracy of both sides; below one row per badge: the player's number, badge and name, the opponent's
+  number. Only "Вы" and "Соперник", no names.
+- **A tap on a number opens the review at the first such move** of that side, with the board turned as before.
+  Zeros are grey and cannot be tapped. "Смотреть партию" starts from the first move; "back" returns to the report.
+- Rows with 0 on both sides are left out. Every one of the 22 games has at least one, the median game three, so the
+  list is at most 10 rows of 48 px there. On a small screen the list scrolls and the button stays in place.
+- The numbers grow while the engine works, and the game can already be opened. The accuracy appears at the end:
+  before that it would jump.
+- The only legal move has no badge, so the numbers may add up to less than the moves of the game.
+
+### Accuracy in percent (owner, 2026-12-23)
+
+The open formula of Lichess, read on 2026-12-23 in lila `AccuracyPercent.scala` and scalalib `Maths.scala`. lila is
+AGPL: only the formula is used, the code is our own.
+
+1. Win% of every position as above, with the evaluation limited to ±10 pawns and a mate counted as ±10.
+2. Accuracy of a move that loses d points: 103.1668 * exp(-0.043544 * d) - 3.1669 + 1, between 0 and 100; a move that
+   loses nothing has 100.
+3. Weight of a move: the standard deviation of Win% in a sliding window around it, between 0.5 and 12. The window is
+   a tenth of the game's half-moves, between 2 and 8 positions. Moves in a sharp phase count more.
+4. Accuracy of a side: the mean of the weighted mean and the harmonic mean of its moves.
+
+- Book moves and only moves count, as at Lichess. With fewer than two half-moves "нет данных" is shown.
+- **It is not the number of chess.com**, whose formula is not open: the same game shows another percentage there.
+  The page says "по формуле Lichess".
 
 ### Opening book
 
@@ -190,6 +227,19 @@ target square; one row of moves with badges; explanation with two buttons; "back
   needed 4 times.
 - Not done: two lines in every search. It costs no extra time, but the first choice then agrees with the long
   search in 77% of the positions instead of 83%, so all other badges get worse.
+- **All eleven badges on the 22 games (2026-12-23)**, numbers only, from the searches already made:
+
+  | | !! | ! | Best | Excellent | Good | Book | ?! | ? | ?? | Missed mate | Missed win | No badge |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Player, 606 moves | 0 | 8 | 114 | 153 | 70 | 37 | 81 | 33 | 74 | 10 | 6 | 20 |
+  | Opponents, 607 moves | 0 | 5 | 135 | 159 | 71 | 36 | 71 | 34 | 78 | 2 | 7 | 9 |
+
+  - Against 1,000,000 nodes 80% of the badges are the same (89% before "excellent" and "good" existed): the new
+    differences are mostly between best, excellent and good, so the finer badges are less certain.
+  - "Excellent" and "good" need no search of their own.
+- **Accuracy on the 22 games**: the player 23 to 77%, median 58; opponents 29 to 98%, median 56. Against
+  1,000,000 nodes the mean difference is 1.0 point, the largest 5, within 3 points in 42 of 44 cases, and the same side is ahead
+  in all 22 games. The trial code gives the expected value in all 15 examples of Lichess's own test. No extra searches.
 - "Best": the same moves get the badge in 269 of 333 cases at 100,000 nodes; of the other 64, 63
   lose less than 5 points, so a wrong "best" is still a good move.
 - The material rule was tried with the first and the last quiet position of the line: 5 of 1,213
@@ -217,8 +267,12 @@ test looks for the names in IndexedDB, localStorage and the progress file.
 10. Save the progress file and search it for the names: not there.
 11. Dark theme; then iPad and Windows.
 
+12. Report: the numbers of both sides, a tap on five different numbers opens the right move, a grey zero does nothing.
+13. Accuracy: the side that played better has the higher number; one game compared with the analysis on Lichess, a few
+    points of difference are normal.
+
 Not in M9: stored reviews, opening names (the book has them in English), an evaluation graph,
-accuracy in percent.
+the badge "!?".
 
 ## Stages after the first release (approved by the owner on 2026-12-23)
 
@@ -263,12 +317,12 @@ file, as now.
 | --- | --- | --- |
 | v0.9.0 (measured) | 814 | 117.8 |
 | M10, more screens loaded on demand (measured) | +17 | -7.2 |
-| M9 review and opening book | +67 | 0 (loaded with the screen) |
+| M9 review, report and opening book | +71 | 0 (loaded with the screen) |
 | M11 clocks | +12 | +2 |
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
 | 16 traps | +39 | +11 |
-| **Estimate** | **about 1,145 of 1,200** | **about 125 of 130** |
+| **Estimate** | **about 1,149 of 1,200** | **about 125 of 130** |
 
 It fits without raising the budget. The narrow place is the start-up scripts. The plan first said
 109.6 kB: `check:size` missed imports written without a space by the minifier, so two files were not
@@ -303,7 +357,7 @@ page; no late sound; the file from v0.9.0 loads.
 
 - After a game with the bot the button **"Разобрать"** opens the same review. It replaces the
   present short review (three mistakes at 20,000 nodes). Taken-back moves are not in it.
-- **Each of the nine badges has a calm sound of its own** (owner, 2026-12-23), made like the sounds of M10:
+- **Seven badges have a calm sound of their own** (owner, 2026-12-23), made like the sounds of M10:
   soft attack, nothing sharp, as loud as a check, and following the same switch and volume. They are told apart
   by the number of notes and the direction, not by loudness:
 
@@ -311,20 +365,22 @@ page; no late sound; the file from v0.9.0 loads.
   | --- | --- |
   | !! | four notes up, the last one rings on |
   | ! | two notes up, a wide step |
-  | Best | one clear note |
-  | Book | two dull taps, like closing a book |
   | ?! | one low note |
   | ? | two notes down, a small step |
   | ?? | three notes down, the last one low and long |
   | Missed mate | the first two notes of the mate sound, then a low one: the melody breaks off |
   | Missed win | up and back down to the first note |
 
+  Best, excellent, good and book have none: there the ordinary sound of the move is enough, so that it does not
+  get tiresome. In the 22 games 409 of 1,213 moves, every third, would have a sound of its own.
+
 - **When it plays:** on opening a move with "forward" (the knock of the move first, the badge about
-  0.15 s later) **and on "Следующая ошибка"** (the badge only: the board jumps, so there is no knock). Not when
+  0.15 s later) **and on "Следующая ошибка"** (the badge only: the board jumps, so there is no knock). A tap on a
+  number of the report is the same jump: the badge sound, or the sound of the move for the four quiet badges. Not when
   going back or tapping a move far away in the list. A new badge cuts off the one before, so fast stepping
   is not a jumble.
-- The list "Послушать звуки" gets the nine sounds under a heading of their own.
-- Checklist, in addition: review a won, a lost and a resigned bot game; tell the nine badges apart
+- The list "Послушать звуки" gets the seven sounds under a heading of their own.
+- Checklist, in addition: review a won, a lost and a resigned bot game; tell the seven sounds apart
   by ear with closed eyes; are they still pleasant after a whole game; "Следующая ошибка" sounds every time;
   every "!" makes sense; a game with a known sacrifice (Légal's mate) gets its "!!".
 
