@@ -152,6 +152,8 @@ body {
 }
 
 .board {
+  /* The layers of a board, up to the snow in the air, stay among themselves: a dialog is above all of them. */
+  isolation: isolate;
   width: var(--board-size);
   height: var(--board-size);
   touch-action: none;

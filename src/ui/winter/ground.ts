@@ -1,6 +1,7 @@
 // The snow on the squares. A square is drawn when its snow changes and then left alone.
 
 import { heightAt, smooth } from './field';
+import { later } from './jobs';
 
 export type Rgb = readonly [number, number, number];
 
@@ -81,4 +82,35 @@ export function drawSnow(context: CanvasRenderingContext2D, size: number, column
     }
   }
   context.putImageData(picture, column * size, row * size);
+}
+
+/** Boards on which all the snow lies, by size and colours, the latest last. */
+const whites = new Map<string, { canvas: HTMLCanvasElement; ready: boolean }>();
+const WHITES_KEPT = 2;
+/** Called whenever such a board is finished. */
+export const whiteReady = new Set<() => void>();
+
+/**
+ * A board on which all the snow lies: every game begins with it, and squares come back to it. When
+ * there is none yet, it is drawn, and `whiteReady` tells.
+ */
+export function whiteBoard(size: number, tints: Tints): HTMLCanvasElement | undefined {
+  const key = [size, tints.light, tints.dark, tints.shade].join('|');
+  const known = whites.get(key);
+  if (known) return known.ready ? known.canvas : undefined;
+  const canvas = document.createElement('canvas');
+  canvas.width = 8 * size;
+  canvas.height = 8 * size;
+  // It stays in the memory of the page, so it is still there when the graphics chip has lost its own.
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return undefined;
+  const white = { canvas, ready: false };
+  whites.set(key, white);
+  for (const old of [...whites.keys()].slice(0, -WHITES_KEPT)) whites.delete(old);
+  for (let square = 0; square < 64; square++) later(() => drawSnow(context, size, square % 8, Math.floor(square / 8), 1, tints));
+  later(() => {
+    white.ready = true;
+    for (const tell of whiteReady) tell();
+  });
+  return undefined;
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Snow } from '../../core/snow';
 import { snowsAt } from '../../core/winter';
 import { appNow, useStore } from '../../storage/store';
+import { loadPart } from '../load-part';
 import type { Cover } from '../winter/cover';
 
 export function useSnows(): boolean {
@@ -20,7 +21,7 @@ export function useCover(board: RefObject<HTMLElement | null>, snow: Snow | unde
   useEffect(() => {
     if (!snows) return;
     let alive = true;
-    import('../winter/cover').then(
+    loadPart(() => import('../winter/cover')).then(
       ({ coverBoard }) => {
         if (!alive || !board.current) return;
         cover.current = coverBoard(board.current);
