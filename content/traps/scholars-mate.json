@@ -98,6 +98,85 @@
       }
     },
     {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Qh5 Bc5?? 3.Qxe5+ Ne7 4.Qxc5",
+      "explanation": {
+        "ru": "Чёрные вывели слона и не защитили e5: ферзь берёт пешку с шахом и нападает на слона c5. Чёрные закрылись от шаха конём, и ферзь забирает слона.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 734,
+        "best": "d7d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Qh5 Bc5?? 3.Qxe5+ Qe7 4.Qxg7",
+      "explanation": {
+        "ru": "Чёрные закрылись ферзём, и он защищает слона c5. Берите пешку g7: ферзь нападает на ладью h8, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 495,
+        "best": "e7f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "mate",
+      "moves": "1.e4 e5 2.Qh5 d6 3.Bc4 Nf6?? 4.Qxf7#",
+      "explanation": {
+        "ru": "Пешка d6 защитила e5, но не f7. Конь напал на ферзя, а f7 по-прежнему защищает только король: ферзь ставит там мат.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmate",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Bc5 3.Qh5 g6?? 4.Qxe5+ Ne7 5.Qxh8+",
+      "explanation": {
+        "ru": "Ферзь нападает и на f7, и на e5. Ход g6 закрыл его от f7, но не от e5: ферзь берёт пешку с шахом и забирает ладью h8.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "mate": 10,
+        "best": "e7g8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "mate",
+      "moves": "1.e4 e5 2.Bc4 Bc5 3.Qh5 Nf6?? 4.Qxf7#",
+      "explanation": {
+        "ru": "Слон чёрных стоит на c5, а удар по f7 тот же: конь напал на ферзя и не защитил f7, мат.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmate",
+        "ok": true
+      }
+    },
+    {
       "tag": "decline",
       "expect": "eval",
       "moves": "1.e4 e5 2.Qh5 Nf6 3.Qxe5+ Be7",
@@ -145,6 +224,40 @@
       "result": {
         "cp": -3,
         "best": "d2d3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Bc4 Bc5 3.Qh5 Qe7 4.Nf3",
+      "explanation": {
+        "ru": "Чёрный ферзь с e7 защищает сразу f7 и e5: мата нет, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -22,
+        "best": "b8c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Bc5 3.Qh5 Nh6 4.d4",
+      "explanation": {
+        "ru": "Конь с h6 защитил f7: мата нет. Но ход d4 нападает на слона c5 и открывает вашего слона c1, который смотрит на коня h6. По оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 640,
+        "best": "c5e7",
         "ok": true
       }
     }

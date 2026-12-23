@@ -88,18 +88,6 @@
     ]
   },
   {
-    "name": "Tennison Gambit traps",
-    "side": "white",
-    "repertoire": "branch",
-    "note": "Against the Scandinavian with 2.Nf3. Wikipedia: theoretically unsound.",
-    "sources": [
-      {
-        "label": "Wikipedia: Tennison Gambit (revision 1358052164)",
-        "url": "https://en.wikipedia.org/w/index.php?title=Tennison_Gambit&oldid=1358052164"
-      }
-    ]
-  },
-  {
     "name": "Peruvian Immortal (Canal)",
     "side": "white",
     "repertoire": "outside",

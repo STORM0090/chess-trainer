@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "id": "center-game-nd4",
+  "kind": "trap",
+  "title": {
+    "ru": "Центральный дебют: конь без отступления",
+    "en": "Centre Game: a knight with no way back"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 7,
+  "stageReason": "A quiet pawn move traps the knight; a second move-two choice next to 2.Nf3.",
+  "idea": {
+    "ru": "Конь прыгнул на d4, пешка c3 нападает на него, и отступить ему некуда.",
+    "en": "The knight jumped to d4, the pawn on c3 attacks it, and it has no safe square."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "hangingPiece"
+  ],
+  "batch": 2,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3 Nb5 5.Bxb5",
+      "explanation": {
+        "ru": "Пешка c3 нападает на коня, а отступить ему некуда: все поля для него под ударом белых. С b5 его забирает слон.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 703,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3 Bc5 5.cxd4 Bxd4 6.Nf3",
+      "explanation": {
+        "ru": "Чёрные защищают коня слоном: пешка всё равно берёт коня. Слон отыгрывает пешку и сразу попадает под удар вашего коня с f3: вы выиграли коня за пешку.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 718,
+        "best": "d4b6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3 Nf6 5.cxd4",
+      "explanation": {
+        "ru": "Чёрные бросают коня d4 и нападают на e4: пешка c3 забирает коня.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 659,
+        "best": "f6e4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3 Qh4 5.Nd2",
+      "explanation": {
+        "ru": "Ферзь с h4 напал на пешку e4. Сначала защитите её конём с d2: коню d4 всё равно некуда уйти, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 686,
+        "best": "f8c5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Bb4+? 4.c3 Bc5 5.dxc6",
+      "explanation": {
+        "ru": "Шах слоном не спасает коня c6: ход c3 закрывает короля и нападает на слона. Слон уходит, а пешка d5 берёт коня.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 510,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Nce7 4.Nf3",
+      "explanation": {
+        "ru": "Конь отступает на e7: ловушки нет. Ваш конь выходит на f3 и нападает на пешку e5, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 79,
+        "best": "e7g6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Nb4 4.a3 Na6 5.Nc3",
+      "explanation": {
+        "ru": "Конь прыгает на b4, но пешка a3 гонит его на край доски: по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 103,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.d4 exd4 3.Nf3",
+      "explanation": {
+        "ru": "Чёрные берут на d4, и гнать пешкой d5 некого: ловушки нет. Конь с f3 нападает на пешку d4, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -8,
+        "best": "f8b4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.d4 Nc6 3.d5 Na5 4.b4? Bxb4+",
+      "explanation": {
+        "ru": "Так нельзя: пешка b4 напала на коня a5, но сама стоит без защиты. Слон берёт её с шахом, по оценке у вас хуже.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -119,
+        "best": "b1d2",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Center Game (revision 1382026511)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Center_Game&oldid=1382026511"
+    },
+    {
+      "label": "Lichess opening name: Center Game (C20)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. Wikipedia names 2...Nc6 3.d5 as common; the punishment of 3...Nd4 is engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 2,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": -8,
+    "reliability": "risky",
+    "problems": []
+  }
+}

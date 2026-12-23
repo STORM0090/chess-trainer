@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "id": "italian-ng5",
+  "kind": "trap",
+  "title": {
+    "ru": "Итальянская партия: конь под боем ферзя",
+    "en": "Italian Game: the knight en prise to the queen"
+  },
+  "side": "black",
+  "repertoire": "core",
+  "stage": 1,
+  "order": 6,
+  "stageReason": "A capture, then two more captures by the same queen; the point is to notice.",
+  "idea": {
+    "ru": "Пока ваш конь не вышел на f6, поле g5 простреливает ферзь d8. Если слон c1 ещё закрыт пешкой d2, коня на g5 можно просто забрать.",
+    "en": "Until your knight comes to f6, the queen on d8 looks at g5: while the d2-pawn still shuts in the bishop on c1, a knight that lands there can simply be taken."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "hangingPiece"
+  ],
+  "batch": 2,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.d4 Qxg2 6.Rf1 Qxe4+",
+      "explanation": {
+        "ru": "Конь на g5 целит в f7, но поле g5 простреливает ваш ферзь: он просто забирает коня. Потом ферзь берёт пешку g2 с нападением на ладью и пешку e4 с шахом.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 931,
+        "best": "d1e2",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.d3 Qxg2",
+      "explanation": {
+        "ru": "Ход d3 открыл слона c1, и он нападает на вашего ферзя. Ферзь уходит с пользой: берёт пешку g2 и нападает на ладью h1.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 841,
+        "best": "h1f1",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.O-O Qd8",
+      "explanation": {
+        "ru": "Белые рокировались, и король защищает g2. Ферзь возвращается домой: у вас лишний конь.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 616,
+        "best": "b2b4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.Bxf7+ Kxf7 6.Qf3+ Qf6",
+      "explanation": {
+        "ru": "Белые отдают ещё и слона ради шахов: король берёт его, а от шаха с f3 закрывается ферзь. У вас две лишние фигуры за пешку.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 947,
+        "best": "f3f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 d6 4.Ng5? Qxg5 5.d4 Qxg2",
+      "explanation": {
+        "ru": "С пешкой на d6 всё так же: ферзь забирает коня g5, а потом пешку g2 с нападением на ладью.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 957,
+        "best": "h1f1",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6",
+      "explanation": {
+        "ru": "Белые рокируют, и брать пока нечего. Вы выводите коня на f6, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -24,
+        "best": "d2d3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6",
+      "explanation": {
+        "ru": "Белые играют d3, вы выводите коня. Запомните: с этого хода ваш конь закрывает ферзю поле g5. Позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -27,
+        "best": "c2c3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.d4 exd4?? 6.Bxg5",
+      "explanation": {
+        "ru": "Так нельзя: ход d4 открыл слона c1, и ваш ферзь g5 под ударом. Сначала уведите ферзя, например на g2.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -757,
+        "best": "c6e5",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Italian Game (revision 1391931703)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Italian_Game&oldid=1391931703"
+    },
+    {
+      "label": "Lichess opening name: Italian Game: Giuoco Piano (C50)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "Not a trick but a blunder check; it is here because it is common. The title is a description, not an established name. The punishments are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 3,
+    "firstBlowMove": "capture",
+    "worstCorrectPlayCp": -27,
+    "reliability": "solid",
+    "problems": []
+  }
+}

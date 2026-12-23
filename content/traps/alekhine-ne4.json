@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "id": "alekhine-ne4",
+  "kind": "trap",
+  "title": {
+    "ru": "Защита Алехина: конь ушёл на e4",
+    "en": "Alekhine's Defence: the knight goes to e4"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 10,
+  "stageReason": "Quiet pawn moves chase the knight until it has no square; a reply to 1...Nf6.",
+  "idea": {
+    "ru": "Пешки гонят коня ходами d3, d4 и f3, пока у него не кончатся поля.",
+    "en": "The pawns chase the knight with d3, d4 and f3 until it runs out of squares."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "hangingPiece"
+  ],
+  "batch": 2,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 Nf6 2.e5 Ne4?! 3.d3 Nc5 4.d4 Ne4? 5.f3 Ng5 6.Bxg5",
+      "explanation": {
+        "ru": "Пешка d4 гонит коня с c5, и он возвращается на e4. Теперь на него нападает пешка f3, а все поля для отхода под ударом белых: с g5 коня забирает слон.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 769,
+        "best": "d7d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 Nf6 2.e5 Ne4?! 3.d3 Nc5 4.d4 Ne4? 5.f3 e6 6.fxe4 Qh4+ 7.Ke2 Qxe4+ 8.Be3",
+      "explanation": {
+        "ru": "Чёрные отдают коня ради шахов ферзём: король отходит на e2, от второго шаха закрывается слон. По оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 617,
+        "best": "c7c5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 Nf6 2.e5 Ne4?! 3.d3 Ng5? 4.Bxg5",
+      "explanation": {
+        "ru": "Ход d3 открыл дорогу слону c1: он забирает коня g5.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 679,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 Nf6 2.e5 Ne4?! 3.d3 Nxf2? 4.Kxf2",
+      "explanation": {
+        "ru": "Конь берёт на f2 и нападает на ферзя и ладью, но сам стоит без защиты: король его забирает.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 394,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 Nf6 2.e5 Ne4?! 3.d3 Nc5 4.d4 d6? 5.dxc5",
+      "explanation": {
+        "ru": "Чёрные напали на e5 и забыли о коне c5: пешка d4 его забирает.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 673,
+        "best": "d6d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 Nf6 2.e5 Ng4? 3.Qxg4",
+      "explanation": {
+        "ru": "Конь прыгает на g4 под удар ферзя d1: берите его.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 652,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "eval",
+      "moves": "1.e4 Nf6 2.e5 Ne4?! 3.d3 Nc5 4.d4 Ne6 5.d5 Nc5 6.Nf3",
+      "explanation": {
+        "ru": "Конь отходит на e6, и вы снова гоните его пешкой. Выиграть коня не получилось, но по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 151,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 Nf6 2.e5 Nd5 3.d4 d6 4.Nf3",
+      "explanation": {
+        "ru": "Правильно отходить на d5: ловушки нет. Пешку e5 вы защищаете пешкой d4 и конём, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 58,
+        "best": "d6e5",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Alekhine's Defence (revision 1389591201)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Alekhine's_Defence&oldid=1389591201"
+    },
+    {
+      "label": "Lichess opening name: Alekhine Defense: Mokele Mbembe (B02)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "Wikipedia: 2...Ne4 is very dubious; Watson and Schiller call it the Mokele Mbembe and analyse 3.d4. The engine rates 3.d4 a little higher than 3.d3, which is taken here because it sets the trap; the lines are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 4,
+    "blowMoves": 2,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": 58,
+    "reliability": "solid",
+    "problems": []
+  }
+}

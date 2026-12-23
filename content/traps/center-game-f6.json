@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "id": "center-game-f6",
+  "kind": "trap",
+  "title": {
+    "ru": "Центральный дебют: пешка f6 открыла короля",
+    "en": "Centre Game: the pawn on f6 exposed the king"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 9,
+  "stageReason": "Three forcing moves, the same pattern as the Damiano Defence without a sacrifice.",
+  "idea": {
+    "ru": "Ход f6 открыл короля: шах с h5, ферзь берёт e5 с шахом и забирает ладью.",
+    "en": "The move f6 exposed the king: a check from h5, the queen takes on e5 with check and collects the rook."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "fork"
+  ],
+  "batch": 2,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ g6 5.Qxe5+ Qe7 6.Qxh8",
+      "explanation": {
+        "ru": "Ход f6 открыл короля: когда чёрные взяли на e5, ферзь даёт шах с h5. Если чёрные закроются пешкой g6, ферзь возьмёт на e5 с шахом, нападёт на ладью h8 и следующим ходом заберёт её.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 787,
+        "best": "d7d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "mate",
+      "moves": "1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ Ke7 5.Qxe5+ Kf7 6.Bc4+ Kg6 7.Qf5#",
+      "explanation": {
+        "ru": "Король выходит на e7. Два шаха, ферзём на e5 и слоном с c4, гонят его на g6, и ферзь ставит мат с f5 под защитой пешки e4.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmate",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ Ke7 5.Qxe5+ Kf7 6.Bc4+ d5 7.Bxd5+",
+      "explanation": {
+        "ru": "Чёрные закрылись от слона пешкой d5: слон берёт её с шахом, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 1001,
+        "best": "d8d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ g6 5.Qxe5+ Be7 6.Qxh8",
+      "explanation": {
+        "ru": "Чёрные закрылись слоном: ладья h8 всё равно без защиты, и ферзь её забирает.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 1018,
+        "best": "e7f8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.d4 f6 3.dxe5 Nc6 4.Nf3",
+      "explanation": {
+        "ru": "Чёрные не берут на e5 сразу, а нападают на эту пешку ещё и конём. Вы защищаете её своим конём, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 174,
+        "best": "f6e5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.d4 f6 3.dxe5 Bb4+ 4.c3 Bc5",
+      "explanation": {
+        "ru": "Чёрные дают шах слоном: пешка c3 закрывает короля и прогоняет слона. У вас лишняя пешка и по оценке большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 205,
+        "best": "b2b4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.d4 exd4 3.Nf3",
+      "explanation": {
+        "ru": "Чёрные берут на d4, а не защищают e5: ловушки нет. Конь с f3 нападает на пешку d4, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -8,
+        "best": "f8b4",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Center Game (revision 1382026511)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Center_Game&oldid=1382026511"
+    },
+    {
+      "label": "Lichess opening name: Center Game (C20)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. The punishments are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 3,
+    "firstBlowMove": "check",
+    "worstCorrectPlayCp": -8,
+    "reliability": "risky",
+    "problems": []
+  }
+}

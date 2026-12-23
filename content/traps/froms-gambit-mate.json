@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "id": "froms-gambit-mate",
+  "kind": "trap",
+  "title": {
+    "ru": "Гамбит Фрома: мат слоном на g3",
+    "en": "From's Gambit: the bishop mates on g3"
+  },
+  "side": "black",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 12,
+  "stageReason": "Three forcing moves with a queen sacrifice; a reply to 1.f4.",
+  "idea": {
+    "ru": "Ферзь отдаёт себя на g3: пешка h2 берёт его, сама остаётся на g3 без защиты, и слон бьёт её с матом.",
+    "en": "The queen gives itself up on g3, the h2-pawn leaves its post, and the bishop mates."
+  },
+  "sacrifice": "queen",
+  "prerequisites": [
+    "mateIn2",
+    "deflection"
+  ],
+  "batch": 2,
+  "rare": true,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "mate",
+      "moves": "1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.Nc3?? Qh4+ 5.g3 Qxg3+ 6.hxg3 Bxg3#",
+      "explanation": {
+        "ru": "На шах с h4 у белых один ответ, g3. Ферзь берёт эту пешку, и пешка h2 обязана взять ферзя. Слон ставит мат с g3: поле f2 бьёт он сам, остальные заняты белыми фигурами.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmate",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.d4? Qh4+ 5.g3 Bxg3+ 6.hxg3 Qxh1",
+      "explanation": {
+        "ru": "После d4 жертва ферзя на g3 мата не даёт: король уйдёт на d2. Поэтому на g3 с шахом бьёт слон, и если пешка h2 возьмёт его, ферзь заберёт ладью h1.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 354,
+        "best": "e1f2",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "mate",
+      "moves": "1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.d4? Qh4+ 5.g3 Bxg3+ 6.Kd2 Qxd4#",
+      "explanation": {
+        "ru": "Белые не берут слона, а уводят короля на d2: ферзь берёт пешку d4 с матом.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmate",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.e4? Qh4+ 5.Ke2 Qxe4+",
+      "explanation": {
+        "ru": "После e4 король уходит от шаха на e2. Ферзь берёт пешку e4 с новым шахом, по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 946,
+        "best": "e2f2",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.Nf3 Nf6",
+      "explanation": {
+        "ru": "Белые отвечают правильно: их конь с f3 держит поле h4, и шаха нет. Лишняя пешка у белых, по оценке у вас хуже.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -55,
+        "best": "g2g3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.f4 e5 2.fxe5 d6 3.Nf3 dxe5 4.Nxe5 Bd6",
+      "explanation": {
+        "ru": "Белые не берут на d6, а выводят коня. Ваш слон нападает на коня e5: лишняя пешка у белых, но позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -44,
+        "best": "e5f3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.Nf3 Qh4+?? 5.Nxh4",
+      "explanation": {
+        "ru": "Так нельзя: когда белый конь стоит на f3, он забирает ферзя h4.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -893,
+        "best": "g7g5",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Bird's Opening, From's Gambit (revision 1382028236)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Bird's_Opening&oldid=1382028236"
+    },
+    {
+      "label": "Lichess opening name: Bird Opening: From's Gambit (A02)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "Named after Martin Severin From (Wikipedia), which gives the mating line and says that White must play 4.Nf3. The other punishments are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 3,
+    "firstBlowMove": "check",
+    "worstCorrectPlayCp": -55,
+    "reliability": "solid",
+    "problems": []
+  }
+}
