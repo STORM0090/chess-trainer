@@ -100,6 +100,10 @@ export interface Settings {
   /** The style that the pieces come from, and the one of the board. */
   pieces: Style;
   board: Style;
+  /** The winter, by the year in which it began, that the player switched off (winter.ts). */
+  winterOff: number | null;
+  /** Bells now and then while a board is on the screen in winter. */
+  bellsOn: boolean;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -120,6 +124,8 @@ export function defaultSettings(): Settings {
     vibrationOn: true,
     pieces: 'classic',
     board: 'classic',
+    winterOff: null,
+    bellsOn: true,
   };
 }
 

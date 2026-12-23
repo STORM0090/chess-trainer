@@ -39,9 +39,9 @@ export const BACKUP_APP = 'chess-trainer';
  * for notifications. Format 6 (M8) added exercises from the player's own games. Format 7
  * (M10) added the switches for sounds and vibration, and the volume of the sounds. Format 8
  * belongs to M11 (the time control of the bot game). Format 9 (M12) added the styles of the
- * pieces and of the board.
+ * pieces and of the board. Format 10 (M14) added the switches of the winter mode.
  */
-export const BACKUP_FORMAT = 9;
+export const BACKUP_FORMAT = 10;
 
 /** The first format with exercises from the player's own games. */
 const FORMAT_WITH_OWN = 6;
@@ -246,7 +246,12 @@ function readSettings(value: unknown, format: number): Settings | undefined {
   if (format < 9) return sounds;
   const [pieces, board] = [styleOf(value.pieces), styleOf(value.board)];
   if (!pieces || !board) return undefined;
-  return { ...sounds, pieces, board };
+  const styles = { ...sounds, pieces, board };
+  // Format 9 knew no winter.
+  if (format < 10) return styles;
+  const { winterOff, bellsOn } = value;
+  if (!(winterOff === null || (isCount(winterOff) && winterOff < 10_000)) || typeof bellsOn !== 'boolean') return undefined;
+  return { ...styles, winterOff, bellsOn };
 }
 
 const PUZZLE_ID = /^[A-Za-z0-9]{1,12}$/;
