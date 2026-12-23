@@ -289,8 +289,6 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     canvas.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     down = fingers.size === 1 ? { x: event.clientX, y: event.clientY } : undefined;
-    if (going) looked = true;
-    going = undefined;
   });
   listen('pointermove', (event) => {
     const before = fingers.get(event.pointerId);
@@ -299,6 +297,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     if (down && Math.hypot(now.x - down.x, now.y - down.y) < TAP_PX) return;
     const start = down ?? before;
     down = undefined;
+    // Whoever turns the board stops its way home; a tap does not.
+    going = undefined;
     const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1];
     fingers.set(event.pointerId, now);
     if (other) {
@@ -470,6 +470,9 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       else take(undefined);
     },
     home() {
+      // What was turned before is not worth remembering any more.
+      clearTimeout(turning);
+      looked = false;
       going = { from: camera, at: performance.now() };
       events.look(HOME);
       wake();
