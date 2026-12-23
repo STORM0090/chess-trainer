@@ -28,6 +28,7 @@
     "explain:apply": "node scripts/explain-apply.ts",
     "build:puzzles": "node scripts/build-puzzles.ts",
     "build:openings": "node scripts/build-openings.ts",
+    "build:knight": "node scripts/build-knight.ts",
     "bot:calibrate": "node scripts/bot-calibrate.ts"
   },
   "dependencies": {
