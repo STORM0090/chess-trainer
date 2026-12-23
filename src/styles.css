@@ -1403,3 +1403,19 @@ button.move {
   grid-template-columns: 1fr 1fr;
   margin: 0;
 }
+
+/* One row more: the looks to choose from. */
+.pieces-trial .piece-stage {
+  height: clamp(15rem, calc(100dvh - var(--header-height) - 22.75rem), 42rem);
+}
+
+.pieces-looks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.375rem;
+}
+
+.pieces-looks .button {
+  padding-inline: 0;
+  font-size: 0.9rem;
+}

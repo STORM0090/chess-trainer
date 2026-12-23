@@ -10,7 +10,15 @@ const key = (at: Vec) => at.map((value) => Math.round(value * 1e5)).join();
 
 /** The volume inside, the share of the surface that shows its back, and the edges that do not meet exactly one other. */
 function measure({ vertices, triangles }: Shape) {
-  const edges = new Map<string, number>();
+  const known = new Map<string, number>();
+  const places = vertices.map(({ at }) => {
+    const name = key(at);
+    const place = known.get(name) ?? known.size;
+    known.set(name, place);
+    return place;
+  });
+  /** An edge is one number: from which place to which. */
+  const edges = new Map<number, number>();
   let [volume, area, wrong] = [0, 0, 0];
   for (let i = 0; i < triangles.length; i += 3) {
     const corners = [0, 1, 2].map((j) => vertices[triangles[i + j] ?? -1]);
@@ -21,14 +29,13 @@ function measure({ vertices, triangles }: Shape) {
     // The direction for the light must agree with the side the triangle shows.
     area += size;
     if (corners.every((corner) => dot(corner?.up ?? [0, 0, 0], face) < 0)) wrong += size;
-    for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
-      const [one, two] = [key(from), key(to)];
-      if (one === two) continue;
-      edges.set(`${one}>${two}`, (edges.get(`${one}>${two}`) ?? 0) + 1);
+    for (let j = 0; j < 3; j++) {
+      const [one, two] = [places[triangles[i + j] ?? 0] ?? 0, places[triangles[i + ((j + 1) % 3)] ?? 0] ?? 0];
+      if (one !== two) edges.set(one * known.size + two, (edges.get(one * known.size + two) ?? 0) + 1);
     }
   }
   let open = 0;
-  for (const [edge, count] of edges) if (edges.get(edge.split('>').reverse().join('>')) !== count) open++;
+  for (const [edge, count] of edges) if (edges.get((edge % known.size) * known.size + Math.floor(edge / known.size)) !== count) open++;
   return { volume, wrong: wrong / area, open: open / edges.size };
 }
 
@@ -68,10 +75,8 @@ describe('the pieces', () => {
     const top = Math.max(...heightsOf);
     expect(top).toBeGreaterThan(heights[piece][0]);
     expect(top).toBeLessThan(heights[piece][1]);
-    for (const { up, light } of shape.vertices) {
-      expect(Math.abs(Math.hypot(...up) - 1)).toBeLessThan(1e-6);
-      expect(light >= 0 && light <= 1).toBe(true);
-    }
+    const bad = shape.vertices.filter(({ up, light }) => !(Math.abs(Math.hypot(...up) - 1) < 1e-6 && light >= 0 && light <= 1));
+    expect(bad).toEqual([]);
     const { volume, wrong, open } = measure(shape);
     expect(volume).toBeGreaterThan(0.1);
     // Needles in the folds of the horse may show their back: too small for anyone to see.

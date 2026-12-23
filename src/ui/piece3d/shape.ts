@@ -11,6 +11,8 @@ export interface Vertex {
   up: Vec;
   /** From 0 in a deep fold to 1 in the open. */
   light: number;
+  /** What it is made of: 0 or nothing is the wood of the piece, other numbers belong to a look. */
+  stuff?: number;
 }
 
 export interface Shape {
@@ -19,11 +21,11 @@ export interface Shape {
   triangles: number[];
 }
 
-const add = (a: Vec, b: Vec, share = 1): Vec => [a[0] + b[0] * share, a[1] + b[1] * share, a[2] + b[2] * share];
-const sub = (a: Vec, b: Vec): Vec => add(a, b, -1);
-const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: Vec): Vec => {
+export const add = (a: Vec, b: Vec, share = 1): Vec => [a[0] + b[0] * share, a[1] + b[1] * share, a[2] + b[2] * share];
+export const sub = (a: Vec, b: Vec): Vec => add(a, b, -1);
+export const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = (a: Vec): Vec => {
   const length = Math.hypot(...a) || 1;
   return [a[0] / length, a[1] / length, a[2] / length];
 };
@@ -56,6 +58,17 @@ export function join(...parts: Shape[]): Shape {
 
 export const moved = ({ vertices, triangles }: Shape, by: Vec, size = 1): Shape => ({
   vertices: vertices.map((vertex) => ({ ...vertex, at: add(by, vertex.at, size) })),
+  triangles,
+});
+
+/** Puts a shape somewhere else: what was its x, y and z direction becomes the three given ones. */
+export function placed({ vertices, triangles }: Shape, [x, y, z]: [Vec, Vec, Vec], by: Vec): Shape {
+  const turn = (v: Vec): Vec => add(add([x[0] * v[0], x[1] * v[0], x[2] * v[0]], y, v[1]), z, v[2]);
+  return { vertices: vertices.map((vertex) => ({ ...vertex, at: add(turn(vertex.at), by), up: turn(vertex.up) })), triangles };
+}
+
+export const madeOf = (stuff: number, { vertices, triangles }: Shape): Shape => ({
+  vertices: vertices.map((vertex) => ({ ...vertex, stuff })),
   triangles,
 });
 
@@ -153,8 +166,11 @@ function lightAt({ at, up }: Ring, outlined: Flat[]): number {
   return 1 - 0.75 * (1 - Math.min(1, sum));
 }
 
-/** A shape from the lathe. The outline runs from the middle of the bottom outwards and up to the top. */
-export function lathe(path: string, turns = 96, stride = 0.05): Shape {
+/**
+ * A shape from the lathe. The outline runs from the middle of the bottom outwards and up to the top.
+ * `around` are points of the outline of other things on the same axis that take light away.
+ */
+export function lathe(path: string, turns = 96, stride = 0.05, around: Flat[] = []): Shape {
   const rings: Ring[] = [];
   const upOf = ([r, y]: Flat): Flat => {
     const length = Math.hypot(r, y) || 1;
@@ -171,7 +187,7 @@ export function lathe(path: string, turns = 96, stride = 0.05): Shape {
       rings.push({ at, up: [sum[0] / length, sum[1] / length], light: 1 });
     }
   }
-  const outlined = rings.map(({ at }) => at);
+  const outlined = [...rings.map(({ at }) => at), ...around];
   const shape: Shape = { vertices: [], triangles: [] };
   rings.forEach((ring, k) => {
     const light = lightAt(ring, outlined);
@@ -355,6 +371,31 @@ export function block(path: string, [x, y]: Flat, half: number, bevel: number): 
       const [slantA, slantB]: [Vec, Vec] = [[...upA, side], [...upB, side]];
       face([[a, edge * side], [b, edge * side], [d, half * side], [c, half * side]], [slantA, slantB, slantB, slantA], side > 0);
       face([[[0, 0], half * side], [c, half * side], [d, half * side]], [[0, 0, side], [0, 0, side], [0, 0, side]], side > 0);
+    }
+  });
+  return shape;
+}
+
+/* Skins */
+
+/**
+ * A skin over closed lines that all have the same number of points, counter-clockwise seen from
+ * where the skin goes to. Each step from one line to the next is a smooth band with sharp ends.
+ */
+export function loft(loops: { points: Vec[]; light: number }[]): Shape {
+  const shape: Shape = { vertices: [], triangles: [] };
+  loops.slice(1).forEach((to, k) => {
+    const from = loops[k] as (typeof loops)[number];
+    const count = to.points.length;
+    const first = shape.vertices.length;
+    const point = (loop: Vec[], i: number): Vec => loop[(i + count) % count] as Vec;
+    for (let i = 0; i < count; i++) {
+      const [a, b] = [point(from.points, i), point(to.points, i)];
+      const along = add(sub(point(from.points, i + 1), point(from.points, i - 1)), sub(point(to.points, i + 1), point(to.points, i - 1)));
+      const up = unit(cross(along, sub(b, a)));
+      shape.vertices.push({ at: a, up, light: from.light }, { at: b, up, light: to.light });
+      const [p, q] = [first + i * 2, first + ((i + 1) % count) * 2];
+      shape.triangles.push(p, q, p + 1, p + 1, q, q + 1);
     }
   });
   return shape;

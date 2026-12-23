@@ -1,7 +1,7 @@
 // Draws one piece with WebGL 2. Nothing runs by itself: a picture is drawn when `draw` is called.
 
-import { PIECE_COLOURS, PIECE_POINTS, SHADOW_COLOURS, TABLE_COLOURS, TABLE_POINTS } from './shaders.ts';
-import type { Shape } from './shape.ts';
+import { pieceColours, PIECE_POINTS, SHADOW_COLOURS, TABLE_COLOURS, TABLE_POINTS } from './shaders.ts';
+import type { Shape, Vec } from './shape.ts';
 
 export interface View {
   /** How far the piece is turned, in radians. */
@@ -12,8 +12,27 @@ export interface View {
 
 export type Colour = 'white' | 'black';
 
+/** A picture for the shader: shades of grey, or numbers in a row, or whole numbers in cells of space. */
+export type Picture =
+  | { kind: 'grey'; size: [number, number]; data: Uint8Array }
+  | { kind: 'row'; size: [number, number]; data: Float32Array }
+  | { kind: 'cells'; size: [number, number, number]; data: Uint16Array };
+
+/** What makes a piece more than plain wood. */
+export interface Look {
+  /** Looks with the same name have the same code. */
+  name: string;
+  /** For `pieceColours` in shaders.ts. */
+  code: string;
+  /** Uniforms of that code. */
+  values: Record<string, number[]>;
+  pictures: Record<string, Picture>;
+  /** Light on the table in front of the piece: the way there, and the colour. */
+  spill?: { at: Vec; colour: Vec };
+}
+
 export interface Renderer {
-  show(shape: Shape): void;
+  show(shape: Shape, look?: Look): void;
   draw(view: View, colour: Colour): void;
   free(): void;
 }
@@ -72,7 +91,14 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       },
     };
   };
-  const piece = program(PIECE_POINTS, PIECE_COLOURS);
+  const pieces = new Map<string, ReturnType<typeof program>>();
+  const programOf = (look?: Look): ReturnType<typeof program> => {
+    const name = look?.name ?? '';
+    const made = pieces.get(name) ?? program(PIECE_POINTS, pieceColours(look?.code));
+    pieces.set(name, made);
+    return made;
+  };
+  let piece = programOf();
   const shadow = program(PIECE_POINTS, SHADOW_COLOURS);
   const table = program(TABLE_POINTS, TABLE_COLOURS);
 
@@ -104,6 +130,27 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
+  /** The pictures of the look that is shown, with their places. Place 0 belongs to the shadows. */
+  const pictures: { name: string; target: number; texture: WebGLTexture }[] = [];
+  const load = (name: string, picture: Picture): void => {
+    const target = picture.kind === 'cells' ? gl.TEXTURE_3D : gl.TEXTURE_2D;
+    const texture = gl.createTexture();
+    pictures.push({ name, target, texture });
+    gl.activeTexture(gl.TEXTURE0 + pictures.length);
+    gl.bindTexture(target, texture);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const [w, h, d = 1] = picture.size;
+    if (picture.kind === 'grey') gl.texImage2D(target, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, picture.data);
+    else if (picture.kind === 'row') gl.texImage2D(target, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, picture.data);
+    else gl.texImage3D(target, 0, gl.RGBA16UI, w, h, d, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, picture.data);
+    const smooth = picture.kind === 'grey' ? gl.LINEAR : gl.NEAREST;
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, smooth);
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, smooth);
+    gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+  };
+
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.clearColor(0, 0, 0, 0);
@@ -112,14 +159,19 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   let count = 0;
   /** Half the height of the piece, its widest radius, the radius of its foot, and of a ball around it. */
   let [middle, foot, reach] = [1, 0.5, 1];
+  let look: Look | undefined;
 
   return {
-    show({ vertices, triangles }) {
+    show({ vertices, triangles }, next) {
+      look = next;
+      piece = programOf(look);
+      for (const { texture } of pictures.splice(0)) gl.deleteTexture(texture);
+      for (const [name, picture] of Object.entries(look?.pictures ?? {})) load(name, picture);
       const data = new Float32Array(vertices.length * 7);
       let [height, wide] = [0, 0];
       foot = 0;
-      vertices.forEach(({ at, up, light }, i) => {
-        data.set([...at, ...up, light], i * 7);
+      vertices.forEach(({ at, up, light, stuff = 0 }, i) => {
+        data.set([...at, ...up, light + 2 * stuff], i * 7);
         const r = Math.hypot(at[0], at[2]);
         height = Math.max(height, at[1]);
         wide = Math.max(wide, r);
@@ -174,6 +226,14 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       gl.uniform3fv(piece.place('early'), early);
       gl.uniform3fv(piece.place('late'), late);
       gl.uniform1f(piece.place('gain'), gain);
+      for (const [name, value] of Object.entries(look?.values ?? {})) {
+        const place = piece.place(name);
+        if (value.length === 1) gl.uniform1fv(place, value);
+        else if (value.length === 2) gl.uniform2fv(place, value);
+        else if (value.length === 3) gl.uniform3fv(place, value);
+        else gl.uniform4fv(place, value);
+      }
+      pictures.forEach(({ name }, i) => gl.uniform1i(piece.place(name), i + 1));
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
 
       // Seen from below there is no table.
@@ -184,6 +244,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       gl.uniform1f(table.place('reach'), reach * 1.6);
       gl.uniform1f(table.place('foot'), foot);
       gl.uniform1f(table.place('below'), Math.min(1, pitch * 8));
+      const { at: [x, , z], colour: spill } = look?.spill ?? { at: [0, 0, 0], colour: [0, 0, 0] };
+      gl.uniform2f(table.place('spot'), cy * x + sy * z, cy * z - sy * x);
+      gl.uniform3fv(table.place('glow'), spill);
       gl.disable(gl.CULL_FACE);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.CULL_FACE);

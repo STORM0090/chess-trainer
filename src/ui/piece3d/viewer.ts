@@ -2,13 +2,27 @@
 // Draws only while something changes, so a piece that stands still costs no battery.
 
 import { shapeOf, type Piece } from './pieces.ts';
-import { createRenderer, type Colour, type Renderer } from './renderer.ts';
+import { createRenderer, type Colour, type Look, type Renderer } from './renderer.ts';
 import type { Shape } from './shape.ts';
 import { follow, glide, greeting, isStill, release, STILL, type Spin, type Touch } from './spin.ts';
+import type { Storm } from './storm/looks.ts';
+
+/** What the piece looks like when it counts, and its number. */
+export interface Counter {
+  storm: Storm;
+  number: number;
+}
 
 export interface Viewer {
-  show(piece: Piece, colour: Colour): void;
+  show(piece: Piece, colour: Colour, counter?: Counter): void;
   close(): void;
+}
+
+/** The plain piece at once, the looks of StormTrack from a file of their own. */
+async function dressed(piece: Piece, counter?: Counter): Promise<{ shape: Shape; look?: Look }> {
+  if (!counter) return { shape: await shapeOf(piece) };
+  const { stormOf } = await import('./storm/looks.ts');
+  return stormOf(piece, counter.storm, counter.number);
 }
 
 /** What a key adds to the speed. */
@@ -23,8 +37,8 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'f
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const closing = new AbortController();
   let renderer: Renderer | undefined;
-  let shape: Shape | undefined;
-  let wanted: Piece | undefined;
+  let shown: Awaited<ReturnType<typeof dressed>> | undefined;
+  let wanted: string | undefined;
   let colour: Colour = 'white';
   let spin: Spin = calm ? STILL : greeting();
   let finger: number | undefined;
@@ -40,7 +54,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'f
     frame = more ? requestAnimationFrame(tick) : 0;
   };
   const wake = (): void => {
-    if (frame === 0 && shape) frame = requestAnimationFrame(tick);
+    if (frame === 0 && shown) frame = requestAnimationFrame(tick);
   };
 
   const start = (): void => {
@@ -49,7 +63,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'f
     } catch (error) {
       console.error(error);
     }
-    if (renderer && shape) renderer.show(shape);
+    if (shown) renderer?.show(shown.shape, shown.look);
   };
 
   const listen = <Name extends keyof HTMLElementEventMap>(name: Name, react: (event: HTMLElementEventMap[Name]) => void): void =>
@@ -108,22 +122,26 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'f
   else tell('failed');
 
   return {
-    show(piece, nextColour) {
-      colour = nextColour;
-      wake();
-      if (!renderer || piece === wanted) return;
-      wanted = piece;
-      shapeOf(piece).then(
+    show(piece, nextColour, counter) {
+      const name = [piece, counter?.storm, counter?.number].join();
+      if (!renderer || name === wanted) {
+        colour = nextColour;
+        wake();
+        return;
+      }
+      wanted = name;
+      dressed(piece, counter).then(
         (made) => {
-          if (closing.signal.aborted || wanted !== piece) return;
-          shape = made;
-          renderer?.show(made);
+          if (closing.signal.aborted || wanted !== name) return;
+          colour = nextColour;
+          shown = made;
+          renderer?.show(made.shape, made.look);
           wake();
           tell('ready');
         },
         (error: unknown) => {
           console.error(error);
-          if (wanted === piece) tell('failed');
+          if (wanted === name) tell('failed');
         },
       );
     },

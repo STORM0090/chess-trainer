@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, watchForErrors } from './helpers.ts';
+import { expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
 
 // The test machines draw without a graphics chip: one point per pixel is nine times less work.
 test.use({ deviceScaleFactor: 1 });
@@ -109,6 +109,29 @@ test('every piece is shown in both colours', async ({ page }) => {
     }
   }
   expect(seen.size, 'twelve different pictures').toBe(12);
+  expect(problems, 'errors in the browser console').toEqual([]);
+});
+
+test('the three looks of StormTrack are there to choose from, in test builds only', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const problems = watchForErrors(page);
+  await page.goto('./#/pieces');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const looks = page.getByRole('radiogroup', { name: 'Вид StormTrack' }).getByRole('radio');
+  await expect(looks).toHaveCount(testClock ? 4 : 0);
+  if (!testClock) return;
+  const seen = [await picture(page)];
+  for (const look of ['Молния', 'Механизм', 'Циклон', 'Обычная']) {
+    await page.getByRole('radio', { name: look }).tap();
+    await expect(page.getByText('Число 147 для примера')).toHaveCount(look === 'Обычная' ? 0 : 1);
+    await page.waitForTimeout(400);
+    seen.push(await picture(page));
+  }
+  const [plain = '', bolt = '', drums = '', cyclone = '', again = ''] = seen;
+  expect(new Set([plain, bolt, drums, cyclone]).size).toBe(4);
+  expect(await difference(page, plain, again), 'the plain piece comes back').toBeLessThan(0.5);
+  await expectNoSidewaysScroll(page);
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
