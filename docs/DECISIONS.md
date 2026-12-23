@@ -28,6 +28,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Sounds, vibration, drag (M10) | Synthesised sounds, when they play, drag, lazy screens, size check, format 7 |
 | Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
+| New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -695,6 +696,32 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
 - **The screens of the review listen from their first moment** (`m9b`): `useReview` is a layout effect. With an ordinary effect
   a review that ended just while "Отчёт" opened was never shown as finished ("8 из 9" for good). A fault of M9, found by a
   local run of the browser tests; tested with the effects slowed down.
+
+## New traps, T1 (2026-12-23)
+
+- **A new trap closes nothing.** Trap files have a `batch` (nothing for the first 32, 2 for T1). A trap opens
+  after the nearest one above it of the same or an earlier batch (`previousInLadder`), so an old trap
+  waits for the same old trap as before. The price: after a mastered trap two may open at once, a new one
+  and an old one. `tests/new-traps.test.ts` walks through the whole old ladder. The review screen names both.
+- **The trap list goes on with the trap in progress** (`trapInHand`). It used to take the first open trap;
+  a new trap above would have pushed aside the one the player is in the middle of.
+- **Places.** Stage 1: `italian-ng5`; stage 2: `early-queen-nd4` (a quiet first move); the other six are second
+  choices in the opening and stand in stage 5. Each at the end of its stage, after the old ones, although by
+  the length of the blow some would stand higher: the order the player knows stays.
+- **Titles.** Only Tennison, From and Alekhine are names from the sources. The rest have a description as a title,
+  and the note in the file says so.
+- **Two lines were changed after `verify` refused them.** 2...f6 3.dxe5 Nc6 4.Qh5+ g6 5.Qh4 is no clear mistake
+  (+1.39), so it is out and 3...Bb4+ is in as correct play. 2.Qh5 Bc5 3.Qxe5+ Qe7 4.Qxc5 loses the
+  queen: now 3...Ne7 4.Qxc5 and 3...Qe7 4.Qxg7.
+- **Both Centre Game traps are "risky"**, not "solid" as the plan said: 2...exd4, the most common reply to 2.d4,
+  gives White -0.08, a third of a pawn less than usual. The plan had only looked at the line of the trap.
+- **Both Tennison traps are "dubious"** (-1.30 and -1.01 against correct play), as the plan said; the app shows it.
+- **"Красивая, но редкая"** is the field `rare` of the trap file, shown under the idea on the page of the trap.
+- **The counting script** `scripts/count-traps.ts` takes the mistakes from the trap files. It plays a game only
+  while a wanted position can still come (pawns at home, castling rights, number of pieces), which changes
+  no count: `early-queen-nd4` gives the 1,396 and 1,146 of the plan.
+- **Start-up scripts grew from 113.5 to 120.3 kB** of the 130 kB budget, because all trap files load at the start.
+  T2 of the same size would leave about 3 kB: to be decided before T2 (load the trap lines later, or a new budget).
 
 ## Known open points
 

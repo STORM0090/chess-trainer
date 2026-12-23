@@ -23,7 +23,8 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M9 game review | `m9` | passed on the S24, merged into `main`, `v0.11.0` (2026-12-23); iPad and Windows not checked |
 | Start of the engine: causes, second start | `m9a` | passed on the S24, merged into `main` after `m9`, `v0.11.0` (2026-12-23); iPad not checked |
 | Two faults found by the tests after the merge: buttons that jumped when the engine got ready; a report that stayed "8 из 9" | `m9b` | fixed and tested, merged into `main` on the owner's word, `v0.11.0` (2026-12-23) |
-| Traps T1, then M11 clocks | none | plan approved (2026-12-23); no code; the next two stages here, in this order |
+| Traps T1: eight new traps, new lines of Scholar's Mate | `traps-1` | built (2026-12-23); **waits for the owner: read `docs/explanations/batch-8.md`, then `docs/QA/T1.md`; into `main` only on the word "вливай"** |
+| M11 clocks | none | plan approved (2026-12-23); no code; the next stage here, after T1 |
 | M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here** |
 | Traps T2 | none | plan approved; after the owner has read T1 |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
@@ -50,7 +51,10 @@ run. Both were fixed on `m9b` and are in `main`. The tag `v0.11.0` follows a gre
 0.11.0 over 0.10.0; then T1, then M11** (the owner's order of 2026-12-23; `docs/PLAN.md`, "Stages after the first release"). The time of a review on the S24 (step A4 of `docs/QA/M9.md`) was not
 reported; if it is ever over 30 s for 40 moves: 100,000 nodes, `REVIEW_NODES` in `src/core/review.ts`.
 
-Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
+Step 8, T1, is built on `traps-1` from `main` (0.11.0). No merge and no release until the owner writes "вливай"
+(message of 2026-12-23). The owner's check of the APK 0.11.0 is not waited for.
+
+Not read by the owner: the texts of batches 2, 3 and 4 (in `main`) and of batch 8 (`traps-1`).
 
 ## Log
 
