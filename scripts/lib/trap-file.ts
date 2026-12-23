@@ -17,6 +17,8 @@ export function serialiseTrap(trap: TrapFile): string {
     idea: trap.idea,
     sacrifice: trap.sacrifice,
     prerequisites: trap.prerequisites,
+    ...(trap.batch ? { batch: trap.batch } : {}),
+    ...(trap.rare ? { rare: true } : {}),
     lines: trap.lines.map((line) => ({
       tag: line.tag,
       ...(line.main ? { main: true } : {}),

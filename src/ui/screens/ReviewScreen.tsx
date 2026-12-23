@@ -59,7 +59,8 @@ interface Outcome {
   /** The trap became mastered by this review. */
   mastered: boolean;
   /** Title of the trap this review opened, if any. */
-  opened: string | undefined;
+  /** Titles of the traps this review opened: two when a new trap stands between old ones. */
+  opened: string[];
 }
 
 function ReviewSession({
@@ -79,16 +80,15 @@ function ReviewSession({
     const now = appNow();
     const grade = gradeOf(drill);
     const after = applyReview(progress, grade, now);
-    const order = trapOrder();
-    const before = unlockedIds(order, store.data.traps);
-    const newlyOpen = [...unlockedIds(order, { ...store.data.traps, [id]: after })].find(
-      (candidate) => !before.has(candidate),
-    );
+    const before = unlockedIds(allTraps(), store.data.traps);
+    const opened = unlockedIds(allTraps(), { ...store.data.traps, [id]: after });
     setOutcome({
       drill,
       grade,
       mastered: progress.masteredAt === null && after.masteredAt !== null,
-      opened: allTraps().find((file) => file.id === newlyOpen)?.title.ru,
+      opened: allTraps()
+        .filter((file) => opened.has(file.id) && !before.has(file.id))
+        .map((file) => file.title.ru),
     });
     recordReview(id, grade);
   };
@@ -118,7 +118,9 @@ function ReviewSession({
               {t.review.grade[outcome.grade]}
             </p>
             {outcome.mastered && <p>{t.review.mastered}</p>}
-            {outcome.opened && <p>{fmt(t.review.unlocked, { title: outcome.opened })}</p>}
+            {outcome.opened.map((title) => (
+              <p key={title}>{fmt(t.review.unlocked, { title })}</p>
+            ))}
             {progress.dueAt !== null && (
               <p>{fmt(t.review.next, { when: whenText(progress.dueAt, now) })}</p>
             )}

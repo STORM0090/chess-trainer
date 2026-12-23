@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "id": "tennison-ne5-f6",
+  "kind": "trap",
+  "title": {
+    "ru": "Гамбит Теннисона: пешка f6 и шах с h5",
+    "en": "Tennison Gambit: the pawn on f6 and the check from h5"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 8,
+  "stageReason": "A check, a knight sacrifice on g6, and the queen collects the rook; a gambit of its own.",
+  "idea": {
+    "ru": "Ход f6 открыл диагональ к королю: шах с h5, конь бьёт на g6, ферзь забирает ладью h8.",
+    "en": "The move f6 opened the diagonal to the king: a check from h5, the knight takes on g6, the queen collects the rook on h8."
+  },
+  "sacrifice": "minor",
+  "prerequisites": [
+    "pin",
+    "fork"
+  ],
+  "batch": 2,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ g6 5.Nxg6 hxg6 6.Qxh8",
+      "explanation": {
+        "ru": "Ход f6 напал на коня, но открыл короля: на шах с h5 у чёрных один ответ, g6. Конь берёт эту пешку, и если пешка h7 берёт коня, ваш ферзь забирает ладью h8.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 383,
+        "best": "c8e6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ g6 5.Nxg6 Kd7 6.Nxh8",
+      "explanation": {
+        "ru": "Король уходит на d7 и не трогает коня: конь забирает ладью h8.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 929,
+        "best": "g8h6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "mate",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ g6 5.Nxg6 h6?? 6.Ne5#",
+      "explanation": {
+        "ru": "Чёрные не берут коня: он уходит на e5 и открывает шах от ферзя. Поля d7 и f7 бьёт конь, остальные заняты: это мат. Шах даёт ферзь, поэтому взять коня пешкой f6 не помогает.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmate",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 Nf6 4.d4",
+      "explanation": {
+        "ru": "Чёрный конь выходит на f6 и держит поле h5: шаха не будет. Лишняя пешка у чёрных, по оценке у вас хуже.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -121,
+        "best": "e4d3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 Qd5 4.d4",
+      "explanation": {
+        "ru": "Ферзь нападает на коня e5, вы защищаете его пешкой d4. Лишняя пешка у чёрных, по оценке у вас хуже.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -53,
+        "best": "e4d3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 Nd7 4.Nc4",
+      "explanation": {
+        "ru": "Чёрные предлагают размен коней, вы отходите на c4. Лишняя пешка у чёрных, по оценке у вас хуже.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -130,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ g6 5.Nxg6 hxg6 6.Qxg6+? Kd7",
+      "explanation": {
+        "ru": "Так нельзя: шах на g6 выглядит сильно, но король уйдёт на d7, а ладью h8 ферзь уже не достаёт. Берите ладью сразу.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -164,
+        "best": "d2d4",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Tennison Gambit (revision 1358052164)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Tennison_Gambit&oldid=1358052164"
+    },
+    {
+      "label": "Lichess opening name: Zukertort Opening: Tennison Gambit (A06)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The gambit is named after Otto Mandrup Tennison; Wikipedia calls it theoretically unsound. Wikipedia covers 3.Ng5; 3.Ne5 and its punishments are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 3,
+    "firstBlowMove": "check",
+    "worstCorrectPlayCp": -130,
+    "reliability": "dubious",
+    "problems": []
+  }
+}

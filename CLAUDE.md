@@ -99,5 +99,6 @@ and `docs/archive/` only for the topic at hand, by section or grep, never whole.
 - `npm run build:pieces`: rebuild the flat piece sets in `content/styles/` (loads the sources of lila into `.cache/pieces/`)
 - `npm run build:sprites`: draw the pictures of the realistic style; needed after a change of the 3D pieces or their shaders
 - `npm run build:knight`: rebuild `content/models/knight.json` from the model in `.cache/models/`
+- `npm run count:traps`: how often players of 800 to 1200 make the mistakes of the traps (games in `.cache/lichess/`)
 - `npm run explain:facts -- <trap id>`: facts about the lines of a trap, for writing explanations
 - `npm run explain:apply -- docs/explanations/batch-<n>.md`: copy reviewed texts into the trap files

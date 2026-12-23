@@ -98,6 +98,7 @@ function TrapView({ trap }: { trap: CompiledTrap }) {
           <ReliabilityBadge reliability={reliability} />
         </p>
         <p class="trap-idea">{trap.file.idea.ru}</p>
+        {trap.file.rare && <p class="trap-idea hint-text">{t.traps.rare}</p>}
       </div>
 
       <Board

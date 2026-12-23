@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "id": "early-queen-nd4",
+  "kind": "trap",
+  "title": {
+    "ru": "Ранний ферзь на f3: конь на d4",
+    "en": "Early queen on f3: the knight jumps to d4"
+  },
+  "side": "black",
+  "repertoire": "core",
+  "stage": 2,
+  "order": 4,
+  "stageReason": "A quiet first move (Nd4) with two threats, then a fork.",
+  "idea": {
+    "ru": "Конь с d4 нападает сразу на ферзя f3 и на пешку c2: если ферзь не защитит c2, вилка выиграет ферзя или ладью.",
+    "en": "From d4 the knight hits the queen on f3 and the pawn on c2 at once: if the queen does not guard c2, a fork wins the queen or a rook."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "fork"
+  ],
+  "batch": 2,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.g4? Nd4 5.Qe3?? Nxc2+ 6.Kd1 Nxe3+",
+      "explanation": {
+        "ru": "Конь прыгает на d4 и нападает сразу на ферзя f3 и на пешку c2. Ферзь ушёл на e3 и бросил c2: конь берёт пешку с шахом, нападает на короля и ферзя и следующим ходом забирает ферзя.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 1004,
+        "best": "d2e3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.g4? Nd4 5.Qd3 d5 6.exd5 Bxg4",
+      "explanation": {
+        "ru": "Ферзь с d3 защищает c2. Тогда ход d5 открывает дорогу вашему слону, и он забирает пешку g4: материал равный, но по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 634,
+        "best": "c4b5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.g4? Nd4 5.Qd1 d5 6.exd5 Bxg4",
+      "explanation": {
+        "ru": "Ферзь вернулся на d1 и защитил c2. План тот же: ход d5 открывает слона, он берёт g4 и нападает на ферзя. По оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 673,
+        "best": "f2f3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.Nh3? Nd4 5.Qd3 d5 6.exd5 Bf5",
+      "explanation": {
+        "ru": "Белые вывели коня на h3, а поле d4 не прикрыли: конь прыгает туда же. После d5 слон с f5 нападает на ферзя, который защищает c2, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 780,
+        "best": "d3g3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.d3 Nd4 5.Qg3? Nxc2+ 6.Kd1 Nxa1",
+      "explanation": {
+        "ru": "Против спокойного d3 конь тоже прыгает на d4. Ферзь ушёл на g3 и не защитил c2: конь берёт там с шахом и забирает ладью a1.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 726,
+        "best": "g3e5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6 5.g4? Nd4 6.Qe3 Nxc2+",
+      "explanation": {
+        "ru": "Ферзь пришёл на f3 через h5. На ход g4 конь так же прыгает на d4, и на c2 получается та же вилка: король и ферзь.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 981,
+        "best": "e1f1",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.d3 Nd4 5.Qd1 d5",
+      "explanation": {
+        "ru": "Ферзь вернулся на d1 и держит c2: вилки нет. Но ход d5 нападает на слона c4, и по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 129,
+        "best": "e4d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.Ne2 Bc5",
+      "explanation": {
+        "ru": "Конь с e2 держит поле d4: прыжок туда теперь даёт только размен коней, а не вилку. Вы выводите слона на c5, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -1,
+        "best": "d2d3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.c3 Bc5",
+      "explanation": {
+        "ru": "Пешка c3 держит поле d4: конь туда не прыгнет. Вы выводите слона на c5, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 32,
+        "best": "d2d3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Bc4 Nc6 3.Qf3 Nd4?? 4.Qxf7#",
+      "explanation": {
+        "ru": "Так нельзя: прыгать на d4 рано, пока f7 открыт. Сначала конь g8 идёт на f6 и закрывает ферзю дорогу, иначе ферзь берёт на f7 с матом.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmated",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Danvers Opening (revision 1372017778)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Danvers_Opening&oldid=1372017778"
+    },
+    {
+      "label": "Lichess opening name: Bishop's Opening (C23)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. The punishments are engine-checked only. Frequency: after 3...Nf6 White plays 4.g4 or 4.Nh3 in about one game in four.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 3,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": -1,
+    "reliability": "solid",
+    "problems": []
+  }
+}
