@@ -1,14 +1,22 @@
 // Plays the synthesised sounds through Web Audio. A sound that cannot be played now is
 // dropped, never played later: a move heard a second after it was made is worse than silence.
 
+import type { SoundVolume } from '../core/progress';
 import { SOUND_NAMES, synthesise, type SoundName } from '../core/sound-synthesis';
 
 /** A sound that starts later than this after its move is dropped. */
 const LATEST_START_MS = 150;
 
+/**
+ * The sounds are made for "normal". "Loud" is as loud as the first sounds of M10 were; no sound
+ * has a peak above 0.3, so it does not clip.
+ */
+export const GAIN: Record<SoundVolume, number> = { quiet: 0.45, normal: 1, loud: 2.7 };
+
 let context: AudioContext | undefined;
 let failed = false;
 let isOn = (): boolean => false;
+let gain = (): number => 1;
 const buffers = new Map<SoundName, AudioBuffer>();
 const playing = new Set<AudioBufferSourceNode>();
 
@@ -82,8 +90,9 @@ export function releaseSpeaker(): void {
 }
 
 /** Call once at start. Listens for as long as the page lives. */
-export function initSound(soundOn: () => boolean): void {
+export function initSound(soundOn: () => boolean, volume: () => SoundVolume): void {
   isOn = soundOn;
+  gain = () => GAIN[volume()];
   const onGesture = () => {
     if (isOn()) void wake();
   };
@@ -98,7 +107,9 @@ function start(name: SoundName): void {
   if (!context) return;
   const source = context.createBufferSource();
   source.buffer = bufferFor(context, name);
-  source.connect(context.destination);
+  const level = context.createGain();
+  level.gain.value = gain();
+  source.connect(level).connect(context.destination);
   source.onended = () => {
     playing.delete(source);
     releaseSpeaker();

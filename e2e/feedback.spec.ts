@@ -5,6 +5,8 @@ declare global {
   interface Window {
     /** Lengths in seconds of the sounds that were started, and the vibrations asked for. */
     heard: number[];
+    /** The volume each of them went through. */
+    gains: number[];
     felt: string[];
   }
 }
@@ -16,6 +18,12 @@ async function listen(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.heard = [];
     window.felt = [];
+    window.gains = [];
+    const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      if (to instanceof GainNode) window.gains.push(Math.round(to.gain.value * 100) / 100);
+      return connect.call(this, to);
+    } as typeof AudioNode.prototype.connect;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       window.heard.push(Math.round((this.buffer?.duration ?? 0) * 100) / 100);
@@ -53,13 +61,24 @@ test('moves are heard and felt, and both switches work and are kept', async ({ p
   await page.getByRole('button', { name: 'Мат', exact: true }).tap();
   await expect.poll(() => heard(page)).toEqual([LENGTH.mate]);
   await expectNoSidewaysScroll(page);
+
+  // Three volumes; a tap lets one hear the new one at once, and the choice is kept.
+  await expect(page.getByRole('radio', { name: 'Обычно' })).toBeChecked();
+  await page.evaluate(() => (window.gains = []));
+  for (const name of ['Тихо', 'Обычно', 'Громко']) {
+    await page.getByRole('radio', { name }).tap();
+    await expect.poll(() => heard(page)).toEqual([LENGTH.move]);
+  }
+  expect(await page.evaluate(() => window.gains)).toEqual([0.45, 1, 2.7]);
   await page.getByText('Звуки ходов').tap();
+  await expect(page.getByRole('radio', { name: 'Громко' })).toBeDisabled();
   await page.getByText('Вибрация на своих ходах').tap();
   // Written to the database before the page goes away.
   await page.waitForTimeout(300);
   await page.reload();
   await expect(page.getByLabel('Звуки ходов')).not.toBeChecked();
   await expect(page.getByLabel('Вибрация на своих ходах')).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Громко' })).toBeChecked();
   await page.goto('./#/board');
   await playMove(page, 'e2e4', 'white');
   await expect(page.locator('.moves')).toContainText('e4');
@@ -153,6 +172,11 @@ test('a dragged piece grows above the finger, lights the target and glides back'
   expect(piece.x + piece.width / 2, 'over the finger').toBeCloseTo(at('e4').x, 0);
   expect((at('e4').y - (piece.y + piece.height / 2)) / size, 'above the finger').toBeCloseTo(0.75, 1);
   await expect(page.locator('.board square.move-dest.hover')).toHaveCount(1);
+  const circle = await page.evaluate(() => {
+    const square = document.querySelector('.board square.move-dest.hover');
+    return square ? parseFloat(getComputedStyle(square, '::after').width) : 0;
+  });
+  expect(circle / size, 'the circle, in squares').toBeCloseTo(1.5, 1);
   await touch('touchEnd');
   await expect(page.locator('.moves')).toContainText('e4');
   await expect(page.locator('.board piece.dragging')).toHaveCount(0);

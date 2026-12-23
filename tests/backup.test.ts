@@ -41,6 +41,7 @@ function sample(): AppData {
       shvuChecklist: true,
       remindersOn: true,
       soundOn: false,
+      soundVolume: 'loud',
       vibrationOn: false,
     },
     puzzles: {
@@ -190,10 +191,16 @@ describe('progress file', () => {
       fileWith((file) => {
         file.format = 6;
         delete file.data.settings.soundOn;
+        delete file.data.settings.soundVolume;
         delete file.data.settings.vibrationOn;
       }),
     );
-    expect(parsed.ok && parsed.data.settings).toMatchObject({ remindersOn: true, soundOn: true, vibrationOn: true });
+    expect(parsed.ok && parsed.data.settings).toMatchObject({
+      remindersOn: true,
+      soundOn: true,
+      soundVolume: 'normal',
+      vibrationOn: true,
+    });
     expect(parsed.ok && Object.keys(parsed.data.own)).toEqual(['own0123abcd']);
   });
 
@@ -309,6 +316,7 @@ describe('progress file', () => {
       (file) => (file.data.traps = []),
       (file) => delete file.data.settings.soundOn,
       (file) => (file.data.settings.vibrationOn = 'yes'),
+      (file) => (file.data.settings.soundVolume = 'deafening'),
       (file) => (file.data.traps['fools-mate'].chainDepth = -1),
       (file) => (file.data.traps['fools-mate'].chainDepth = '2'),
       (file) => (file.data.traps['fools-mate'].id = 'legal-mate'),
@@ -439,14 +447,23 @@ describe('a file written by the real build of M8a', () => {
   });
 });
 
-// Exported by the M10 build on 2026-12-23: the file above imported, then the sounds switched off.
+// Exported by the M10 build on 2026-12-23: the file above imported, then the sounds set to loud
+// and the vibration switched off.
 describe('a file written by the real build of M10', () => {
   it('opens with its switches and everything older', () => {
     const text = fixture('backup-format-7.json');
     expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 7, appVersion: '0.10.0' });
     const parsed = parseBackup(text);
     if (!parsed.ok) throw new Error('not read');
-    expect(parsed.data.settings).toMatchObject({ soundOn: false, vibrationOn: true });
+    expect(parsed.data.settings).toMatchObject({ soundOn: true, soundVolume: 'loud', vibrationOn: false });
     expect(Object.keys(parsed.data.own)).toHaveLength(1);
+  });
+
+  it('the first preview wrote the same format without a volume', () => {
+    const text = fixture('backup-format-7-first-preview.json');
+    expect(text).not.toContain('soundVolume');
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.settings).toMatchObject({ soundOn: false, soundVolume: 'normal', vibrationOn: true });
   });
 });

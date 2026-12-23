@@ -184,11 +184,11 @@ body {
   }
 }
 
-/* The target square is under the finger as well: a circle wider than the square shows it. */
+/* The target square is under the finger as well: a circle of one and a half squares shows it. */
 .board-lifted square.move-dest.hover::after {
   content: '';
   position: absolute;
-  inset: -50%;
+  inset: -25%;
   border-radius: 50%;
   background: rgb(20 85 30 / 0.28);
 }
@@ -1066,6 +1066,14 @@ button.move {
   color: var(--accent);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* The volume of the sounds, three in a row */
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
 }
 
 .sound-buttons {

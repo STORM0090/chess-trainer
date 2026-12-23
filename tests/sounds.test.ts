@@ -2,7 +2,8 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import type { Square } from 'chess.js';
 import { moveEffect } from '../src/core/move-sound';
-import { SOUND_NAMES, synthesise } from '../src/core/sound-synthesis';
+import { SOUND_NAMES, synthesise, type SoundName } from '../src/core/sound-synthesis';
+import { GAIN } from '../src/platform/sound';
 
 const START = new Chess().fen();
 
@@ -62,20 +63,51 @@ describe('the synthesised sounds', () => {
       peak = Math.max(peak, Math.abs(sample));
       sum += sample;
     }
-    expect(peak, 'audible, and never clipped').toBeGreaterThan(0.4);
-    expect(peak).toBeLessThanOrEqual(0.8);
+    expect(peak, 'audible').toBeGreaterThan(0.1);
+    expect(peak * GAIN.loud, 'never clipped').toBeLessThan(0.8);
     expect(Math.abs(sum / samples.length), 'no constant push on the speaker').toBeLessThan(0.01);
     expect(Math.abs(samples[0] ?? 1), 'no click at the start').toBeLessThan(0.02);
     expect(Math.abs(samples.at(-1) ?? 1), 'no click at the end').toBeLessThan(0.001);
     expect(samples.length / RATE).toBeLessThanOrEqual(1.6);
   });
 
+  /** Loudness of the loudest 50 ms, in decibels. */
+  const loudness = (name: SoundName) => {
+    const samples = synthesise(name, RATE);
+    const width = 0.05 * RATE;
+    let most = 0;
+    for (let from = 0; from + width <= samples.length; from += width / 10) {
+      most = Math.max(most, samples.subarray(from, from + width).reduce((sum, sample) => sum + sample * sample, 0) / width);
+    }
+    return 10 * Math.log10(most);
+  };
+
+  it('moves are the quietest, the rest only a little louder', () => {
+    for (const name of SOUND_NAMES) {
+      const frequent = name === 'move' || name === 'capture' || name === 'castle';
+      expect(loudness(name), name).toBeGreaterThan(frequent ? -27 : -24);
+      expect(loudness(name), name).toBeLessThan(frequent ? -24.5 : -22);
+    }
+  });
+
+  it.each([...SOUND_NAMES])('%s has no click: next to nothing above 2.5 kHz', (name) => {
+    const samples = synthesise(name, RATE);
+    // The difference of neighbours grows with the frequency: a pure tone of 2.5 kHz gives 0.33.
+    let steps = 0;
+    let all = 0;
+    for (let i = 1; i < samples.length; i++) {
+      steps += ((samples[i] ?? 0) - (samples[i - 1] ?? 0)) ** 2;
+      all += (samples[i] ?? 0) ** 2;
+    }
+    expect(Math.sqrt(steps / all)).toBeLessThan(0.12);
+  });
+
   it('a move is short and starts at once', () => {
     const samples = synthesise('move', RATE);
     const loud = (from: number, to: number) =>
       Math.max(...Array.from(samples.subarray(Math.round(from * RATE), Math.round(to * RATE)), Math.abs));
-    expect(loud(0, 0.01)).toBeGreaterThan(0.4);
-    expect(loud(0.15, 0.2)).toBeLessThan(0.03);
+    expect(loud(0, 0.012)).toBeGreaterThan(0.12);
+    expect(loud(0.15, 0.2)).toBeLessThan(0.01);
   });
 
   it('is the same every time and on every sample rate of about the same length', () => {

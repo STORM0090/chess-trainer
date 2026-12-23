@@ -1,7 +1,7 @@
 {
   "app": "chess-trainer",
   "format": 7,
-  "exportedAt": "2026-12-23T03:50:24.610Z",
+  "exportedAt": "2026-12-23T05:10:00.584Z",
   "appVersion": "0.10.0",
   "data": {
     "traps": {},
@@ -10,14 +10,15 @@
       "clockShiftDays": 0,
       "dailyNorm": 1,
       "reminderTime": "19:00",
-      "lastBackupAt": 1797997824610,
+      "lastBackupAt": 1798002600584,
       "backupSnoozedUntil": null,
       "botLevel": 1,
       "botResults": [],
       "shvuChecklist": false,
       "remindersOn": false,
-      "soundOn": false,
-      "vibrationOn": true
+      "soundOn": true,
+      "soundVolume": "loud",
+      "vibrationOn": false
     },
     "puzzles": {
       "own4019a4d7": {

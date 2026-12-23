@@ -1,3 +1,4 @@
+import { SOUND_VOLUMES } from '../../core/progress';
 import { SOUND_NAMES } from '../../core/sound-synthesis';
 import { t } from '../../i18n';
 import { playSound, releaseSpeaker } from '../../platform/sound';
@@ -7,9 +8,9 @@ import { updateSettings, useStore } from '../../storage/store';
 /** A sound asked for by a button may wait for a slow speaker. */
 const ASKED_FOR_MS = 1500;
 
-/** Sounds and vibration: two switches and a list to hear every sound. */
+/** Sounds and vibration: two switches, the volume and a list to hear every sound. */
 export function FeedbackPanel() {
-  const { soundOn, vibrationOn } = useStore().data.settings;
+  const { soundOn, soundVolume, vibrationOn } = useStore().data.settings;
   return (
     <section class="panel">
       <h2 class="panel-title">{t.sounds.title}</h2>
@@ -26,6 +27,24 @@ export function FeedbackPanel() {
         />
         <span>{t.sounds.soundToggle}</span>
       </label>
+      <div class="choice-row" role="radiogroup" aria-label={t.sounds.volumeTitle}>
+        {SOUND_VOLUMES.map((volume) => (
+          <button
+            key={volume}
+            type="button"
+            role="radio"
+            aria-checked={volume === soundVolume}
+            class={`button${volume === soundVolume ? ' button-chosen' : ''}`}
+            disabled={!soundOn}
+            onClick={() => {
+              updateSettings({ soundVolume: volume });
+              playSound('move', ASKED_FOR_MS);
+            }}
+          >
+            {t.sounds.volumes[volume]}
+          </button>
+        ))}
+      </div>
       {canVibrate() && (
         <label class="toggle">
           <input

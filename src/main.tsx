@@ -16,7 +16,10 @@ if (!root) throw new Error('Missing #app element');
 // read, and a failed puzzle gets its review card there.
 await initSchedule();
 await loadStore();
-initSound(() => getStore().data.settings.soundOn);
+initSound(
+  () => getStore().data.settings.soundOn,
+  () => getStore().data.settings.soundVolume,
+);
 render(<App />, root);
 if (isNativeApp()) startReminders();
 else initPwa();
