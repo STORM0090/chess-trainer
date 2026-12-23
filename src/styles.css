@@ -354,6 +354,11 @@ body {
   margin: 0;
 }
 
+/* Two lines, however long the names are. */
+.style-now {
+  min-height: 2.8em;
+}
+
 .style-choice {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -365,6 +370,8 @@ body {
   gap: 0.25rem;
   padding: 0.3125rem;
   font-size: 0.8125rem;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 /* Two squares, a light one and a dark one, each with a piece. */
@@ -455,9 +462,13 @@ body {
   height: 4rem;
   margin-bottom: 0.25rem;
   border-radius: 0.375rem;
-  background:
-    var(--piece) center / cover,
-    var(--squares) 0 0 / 800%;
+  background: var(--squares) 0 0 / 800%;
+}
+.promotion-piece::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--piece) center / cover;
 }
 
 /* Diagnostics */
