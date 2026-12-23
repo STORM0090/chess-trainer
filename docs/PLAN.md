@@ -298,10 +298,13 @@ worked in below. Each stage still starts only after an "ok".
 | 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
 | 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23 |
 | 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
+| parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January |
+| parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12 |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand |
 
-Since 2026-12-23 the visual part of M12 and M13 is made in a parallel chat (branch `m12`). Here the order is T1, then M11.
+Since 2026-12-23 the visual part of M12 and M13, M14 and M15 are made in a parallel chat (branches `m12`, `m14`, `m15`,
+each from the one before). Here the order is T1, then M11. Nothing of the three goes into `main` before the owner says so.
 
 Every stage ends with a stop, a checklist and an APK installed over the previous one.
 
@@ -313,12 +316,14 @@ Every stage ends with a stop, a checklist and an APK installed over the previous
 | M9 | no change | nothing is stored |
 | M11 | format 8 | settings: the last chosen time control |
 | M12 | format 9 | settings: piece set, board |
-| M13 | format 10 | StormTrack: the active piece, a counter per piece, skins |
+| M14 | format 10 | settings: the winter that was switched off, bells on |
+| M15 | format 11 | settings: 3D board on, the camera |
+| M13 | format 12 (was 10) | StormTrack: the active piece, a counter per piece, skins |
 | T1, T2 | no change | progress of a trap is already stored by its id |
 
 IndexedDB stays at **version 4**: settings are one record, and StormTrack becomes a new key in the
-same store, as the tactics level is today. Missing fields get defaults, so old files (formats 1
-to 9) still open; each format gets a fixture from the real build. An older app refuses a newer
+same store, as the tactics level is today. Missing fields get defaults, so old files of every
+format still open; each format gets a fixture from the real build. An older app refuses a newer
 file, as now.
 
 ### Size
@@ -471,6 +476,39 @@ Checklist: the mark is easy to see in all five styles and gone when the piece is
 every capture and only for this piece; a game with captures and a take-back, counted by hand; a game with Black; resignation;
 a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
 export and import.
+
+### M14: winter mode
+
+The owner's task of 2026-12-23. The winter is on by itself from 1 December to 15 January; it can be switched off in the
+settings and comes back the next winter.
+
+- Snow falls on every board. The full rules hold **only in a game against the bot**; puzzles, traps and the review have
+  only falling snow.
+- At the start of a game all squares and pieces are in snow; a piece that moves shakes it off. Under a piece that stops
+  the snow is cleared, along the edges of its square it stays.
+- An empty square begins to be covered again after 5 moves and is all white after 7. A piece that was not touched begins
+  to be covered after 8 moves and is after 10. A move is a pair: White's and Black's.
+- The snow follows from the moves of the game, not from a timer: a take-back and a continued game give the same picture.
+  This logic is a file of its own with its own tests (`src/core/snow.ts`).
+- **Easy to read before beautiful**: white pieces do not melt into the snow, light and dark squares differ, targets, last move and
+  check are seen, a piece in snow is still known.
+- Sounds made in code like the others: a crunch when a piece steps on a snowy square; bells, very quiet, once in 1 to 3
+  minutes while a board is on the screen. The bells have a switch of their own; the switch of all sounds holds for both.
+- The phone must not get hot: nothing moves while the app is put aside, and the system's "less motion" is respected.
+
+### M15: the 3D board
+
+The owner's task of 2026-12-23.
+
+- A button on the screen of the game changes between the usual board and the one in 3D; the usual one is the default.
+- A move is two taps: the piece, then the square. One finger turns the camera, two fingers bring it nearer, a button
+  puts it back. The place of the camera is remembered.
+- The 3D pieces of M12, and "Механизм" on the StormTrack piece. The real count of captures stays with M13.
+- Legal moves, the last move, a check and the choice of a promotion are seen.
+- The winter works here too, by the same rules.
+- Without WebGL the usual board stays.
+- Our own renderer is extended; no heavy 3D library without the owner's word. Everything new is loaded on demand; the
+  start-up scripts stay within 130 kB, the precache may grow to 1,500 KiB.
 
 ### 16 new traps
 

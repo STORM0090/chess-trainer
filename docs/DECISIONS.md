@@ -30,6 +30,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
+| Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -761,6 +762,40 @@ Built in a parallel chat, before M11, on the owner's word. The plan and the mock
   121.9 of 130 kB. The budget is not raised.
 - **Every working folder has its own port for the browser tests**, and a server that is already running is
   never used: two chats may test at the same time.
+
+## Winter mode (M14, branch `m14` from `m12`, 2026-12-23)
+
+The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open:
+
+- **The season goes by the date of the device** (`src/core/winter.ts`), 1 December to 15 January, both included. What is
+  stored is the winter that was switched off (the year in which it began), so the next one is on again by itself.
+  Out of season the panel "Зимний режим" is not shown.
+- **Snow comes back in five steps, one with every half-move** (`src/core/snow.ts`): a fifth of it exactly 5 moves after a square was
+  left, all of it after 7; the same for a piece from 8 to 10. On the ground it comes back in patches that grow together.
+- **The edges of a square are always white**, also when pieces went over it many times. A piece that never moved stands
+  with its foot in the snow.
+- **Practice of a trap against the bot has the full rules too**: it is a game against the bot. The walk through a finished game
+  is a review and has only falling snow.
+- **The crunch** is heard when the square that a piece steps on had any snow in its middle, so also when it takes
+  a piece that never moved. In castling either of the two is enough.
+- **How it is drawn** (`src/ui/winter/`). chessground owns the elements of the board, so the winter only adds to them: a canvas
+  under the squares' marks for the ground, a background on every piece for its snow, a canvas over everything for the flakes.
+  The snow of a piece is made on the device from the picture of the chosen set (whatever is nearly level in the
+  outline carries snow), so a new set needs no new files. It has a thin dark line, without which it would melt into a white piece.
+- **The marks were measured on snow** as on wood (CIEDE2000, all boards, light and dark squares): last move 18 to 30, chosen
+  square 20 to 33, targets 23 to 73, check 41 to 50; on wood they are 15 to 30, 20 to 33, 20 to 91, 25 to 55. Light and dark squares under
+  snow are 10 to 14 apart (on wood 8 to 30). The weakest is the premove of "Киберпанк" on a light square, 14: look at it at the merge with M11.
+- **What it costs**, with the processor slowed down six times: a board that nobody touches takes 9% of the main thread instead of
+  4%; the first drawing takes 0.2 s once; a move makes no long task. There are 38 flakes at 30 frames a second, and a timer
+  asks for each frame, so a fast screen is not kept awake. Nothing moves while the board is out of sight or the page is
+  hidden; with "less motion" nothing falls and the lying snow stays.
+- **Bells**: 1 to 3 minutes, by chance, of time with a board in sight. The rest of the time goes along from one board to
+  the next, so changing screens neither starts it again nor saves anybody from the bells. They are 14 dB below the knock of a move, the
+  crunch 4 dB.
+- **Format 10** of the progress file; M13, which had 10 in the plan, gets 12.
+- **The browser tests have a season of their own** (`e2e/test.ts`): summer by default, whatever the calendar says;
+  `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge.
+- **Sizes**: precache 1,100 KiB (M12: 1,083), start-up scripts 123.1 of 130 kB (M12: 121.9). The winter itself is loaded only when it snows.
 
 ## Known open points
 
