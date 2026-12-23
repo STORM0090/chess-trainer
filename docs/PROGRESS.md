@@ -34,8 +34,8 @@ in the choice of the name; bullet games).
 Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by the owner, in
 `main`.
 
-Next, on the owner's word: step 6, the release APK (the owner's key and secrets). Then step 7, M9
-(game review): the plan is in `docs/PLAN.md`, section "M9". The stability check of the
+Step 6, the release APK: `v0.9.0` is published (2026-12-23), signed with the owner's key; the owner
+installs it on the phone (`docs/QA/M7.md`, C3). Next, on the owner's word: step 7, M9 (game review): the plan is in `docs/PLAN.md`, section "M9". The stability check of the
 badges on the owner's 22 real games is done (local only); decided: 200,000 nodes in one pass.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
@@ -58,6 +58,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
   corrected; the "idea" sentences of `owen-greco-mate` and `magnus-smith-trap` corrected.
   The owner read the texts and the two sentences; `m8b` merged into `main`.
   Plan of M9 (game review) approved with two changes; order: release APK, M9, M8c.
+- 2026-12-23: the owner made the signing key and the secrets; `v0.9.0` is the first signed release.
 
 ## Working notes
 

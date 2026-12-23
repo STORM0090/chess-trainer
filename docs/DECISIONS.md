@@ -608,6 +608,11 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
 
 ## Known open points
 
+- **`npm audit` on 2026-12-23, before the release APK: 12 (1 critical, 6 high, 5 moderate), 0 in
+  what is shipped.** All in build tools: `cross-spawn` (critical, on Windows), `tar`, `plist` and
+  what depends on it (Capacitor CLI), `terser`, `glob`, `minimatch`, `workbox-build`,
+  `vite-plugin-pwa`. The owner released with this known; the ones with a fix without `--force`
+  are a separate change.
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
   data for opponent mistakes yet.
 - Reproducibility of verify across machines: confirmed on 2026-11-13. The manual workflow

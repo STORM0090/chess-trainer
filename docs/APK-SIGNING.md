@@ -24,17 +24,16 @@ progress is lost** (unless a progress file was saved first: "Ещё", "Данн�
 
 ## 1. Create the key (once)
 
-Pick a folder **outside the project**, for example `D:\keys` or a folder in the user profile
+Pick a folder **outside the project**, for example `C:\keys` or a folder in the user profile
 that is not synced anywhere public. In PowerShell:
 
 ```powershell
-New-Item -ItemType Directory -Force D:\keys
-Set-Location D:\keys
+New-Item -ItemType Directory -Force C:\keys
+Set-Location C:\keys
 keytool -genkeypair -v -keystore chess-trainer-release.jks -alias chess-trainer -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Chess Trainer"
 ```
 
-(If there is no drive `D:`, use any folder outside the project, for example
-`$HOME\keys`, in every command below.)
+(Any other folder outside the project works too; then change it in every command below.)
 
 The `-dname "CN=Chess Trainer"` part is the name inside the certificate. **The certificate
 is part of every published APK and anyone can read it**, so it holds the app's name, not
@@ -52,15 +51,22 @@ The workflow needs four secrets. They are set from the owner's terminal; the val
 appear on the screen or in the chat.
 
 ```powershell
-Set-Location D:\keys
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("D:\keys\chess-trainer-release.jks")) | gh secret set ANDROID_KEYSTORE_BASE64 --repo STORM0090/chess-trainer
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo STORM0090/chess-trainer
-gh secret set ANDROID_KEY_PASSWORD --repo STORM0090/chess-trainer
+Set-Location C:\keys
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\keys\chess-trainer-release.jks")) | gh secret set ANDROID_KEYSTORE_BASE64 --repo STORM0090/chess-trainer
 gh secret set ANDROID_KEY_ALIAS --repo STORM0090/chess-trainer --body chess-trainer
+& {
+  $env:KS_PASS = Read-Host -MaskInput "Password of the key"
+  try {
+    keytool -list -keystore C:\keys\chess-trainer-release.jks -alias chess-trainer -storepass:env KS_PASS *> $null
+    if ($LASTEXITCODE -ne 0) { Write-Host "Wrong password, the secrets are unchanged"; return }
+    gh secret set ANDROID_KEYSTORE_PASSWORD --repo STORM0090/chess-trainer --body $env:KS_PASS
+    gh secret set ANDROID_KEY_PASSWORD --repo STORM0090/chess-trainer --body $env:KS_PASS
+  } finally { Remove-Item Env:KS_PASS }
+}
 ```
 
-The second and third commands ask for the value with hidden input: type or paste the same
-password both times, then Enter. `gh secret list --repo STORM0090/chess-trainer` shows the four names and dates,
+The last block asks for the password once, tries it on the key and only then writes both
+secrets: GitHub accepts any value, and a wrong one shows only when the build fails. `gh secret list --repo STORM0090/chess-trainer` shows the four names and dates,
 never the values.
 
 ## 3. Make a release
