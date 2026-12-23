@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { expectNoSidewaysScroll, playMove, watchForErrors } from './helpers.ts';
 
 test('trap practice against the bot: the bot opens along the trap and the player mates', async ({ page }) => {

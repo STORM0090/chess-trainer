@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { engineScriptUrl } from '../../engine/engine-files';
-import { UciEngine } from '../../engine/uci-client';
+import { startEngine } from '../../engine/start';
+import { engineTroubles } from '../../engine/trouble';
+import type { UciEngine } from '../../engine/uci-client';
 import { fmt, t } from '../../i18n';
 import { reminderDiagnostics, reminderWhen, type ReminderDiagnostics } from '../../platform/notifications';
 import { soundLog, soundState } from '../../platform/sound';
@@ -134,8 +135,9 @@ async function runEngineTest(): Promise<EngineReport> {
   const started = performance.now();
   let engine: UciEngine | undefined;
   try {
-    engine = new UciEngine(engineScriptUrl());
-    const name = await engine.init();
+    const start = await startEngine();
+    engine = start.engine;
+    const { name } = start;
     const loadMs = Math.round(performance.now() - started);
 
     const searchStarted = performance.now();
@@ -160,6 +162,24 @@ async function runEngineTest(): Promise<EngineReport> {
   } finally {
     engine?.terminate();
   }
+}
+
+/** Starts of the engine that went wrong on this device, with what is known of the cause. */
+function troubleRows(): Row[] {
+  const { errors, silences, searches, failedStarts, last } = engineTroubles();
+  if (errors + silences + searches + failedStarts === 0) return [[t.diag.engineTroubles, t.diag.engineNoTroubles]];
+  return [
+    [t.diag.engineTroubles, fmt(t.diag.engineTroubleCounts, { errors, silences, searches, failed: failedStarts })],
+    ...last.map(({ at, kind, stage, cause }, index): Row => [
+      t.diag.engineTroubleLabels[index] ?? '',
+      fmt(cause ? t.diag.engineTroubleCause : t.diag.engineTroubleValue, {
+        kind: t.diag.engineTroubleKinds[kind],
+        stage: t.diag.engineStages[stage],
+        cause: cause ?? '',
+        when: reminderWhen(at),
+      }),
+    ]),
+  ];
 }
 
 function engineRows(report: EngineReport): Row[] {
@@ -223,7 +243,7 @@ export function DiagScreen() {
     [t.diag.sectionDevice, deviceRows()],
     [t.diag.sectionStorage, storageRows(storage)],
     [t.diag.sectionReminders, reminderRows(reminders)],
-    [t.diag.sectionEngine, [[t.diag.engineResult, engineVerdict(engine)], ...engineRows(engine)]],
+    [t.diag.sectionEngine, [[t.diag.engineResult, engineVerdict(engine)], ...engineRows(engine), ...troubleRows()]],
   ];
 
   const report = sections
@@ -265,7 +285,7 @@ export function DiagScreen() {
           {engineVerdict(engine)}
         </p>
         <dl class="diag-rows">
-          {engineRows(engine).map(([label, value]) => (
+          {[...engineRows(engine), ...troubleRows()].map(([label, value]) => (
             <div key={label} class="diag-row">
               <dt>{label}</dt>
               <dd>{value}</dd>

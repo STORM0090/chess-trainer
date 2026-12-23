@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { loadPuzzles, playMove, solvePuzzle, watchForErrors } from './helpers.ts';
 
 // The other tests block the service worker, so its banner cannot move the board between two

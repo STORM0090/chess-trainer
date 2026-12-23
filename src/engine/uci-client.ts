@@ -13,6 +13,24 @@ export interface SearchResult {
   info: UciInfo | undefined;
 }
 
+/** How far a start has come. When the engine goes silent, this is the only trace of the cause. */
+export type EngineStage =
+  /** The worker was made, and nothing was heard from it. */
+  | 'created'
+  /** Our wrapper runs. */
+  | 'wrapper'
+  /** The script of the engine is loaded. */
+  | 'script'
+  | 'download'
+  /** The .wasm file has arrived in full; it still has to be compiled and started. */
+  | 'downloaded'
+  /** The engine has printed something. */
+  | 'talking'
+  | 'ready';
+
+/** What engine-worker.js sends besides the lines of the engine. */
+type WrapperMessage = { engine: 'wrapper' | 'script' } | { engine: 'failed'; cause: string };
+
 type LineHandler = (line: string) => void;
 
 /**
@@ -23,12 +41,23 @@ export class UciEngine {
   private readonly worker: Worker;
   private readonly lineHandlers = new Set<LineHandler>();
   private readonly failureHandlers = new Set<(error: Error) => void>();
+  private readonly progress: MessagePort;
   private failure: Error | undefined;
+  stage: EngineStage = 'created';
+  /** Called for everything that shows the worker is alive, bytes of the download included. */
+  onSignOfLife: (() => void) | undefined;
 
-  constructor(scriptUrl: string) {
-    this.worker = new Worker(scriptUrl);
+  constructor(scriptUrl: string, name: string) {
+    this.worker = new Worker(scriptUrl, { name });
     this.worker.onmessage = (event: MessageEvent<unknown>) => {
-      if (typeof event.data !== 'string') return;
+      this.onSignOfLife?.();
+      if (typeof event.data !== 'string') {
+        const message = event.data as WrapperMessage;
+        if (message.engine === 'failed') this.fail(new Error(message.cause));
+        else this.stage = message.engine;
+        return;
+      }
+      if (this.stage !== 'ready') this.stage = 'talking';
       for (const line of event.data.split('\n')) {
         if (line.length > 0) this.lineHandlers.forEach((handler) => handler(line));
       }
@@ -37,10 +66,19 @@ export class UciEngine {
       event.preventDefault();
       this.fail(new Error(event.message || 'The engine worker failed to load'));
     };
+    // The engine reports the download of its .wasm file through a port, if it is given one.
+    const { port1, port2 } = new MessageChannel();
+    this.progress = port1;
+    port1.onmessage = ({ data }: MessageEvent<{ loaded: number; total: number }>) => {
+      this.onSignOfLife?.();
+      if (this.stage === 'talking' || this.stage === 'ready') return;
+      this.stage = data.loaded < data.total ? 'download' : 'downloaded';
+    };
+    this.worker.postMessage({ progressPort: port2 }, [port2]);
   }
 
-  /** Starts the engine and returns its name ("Stockfish 19 ..."). */
-  async init(timeoutMs = 30_000): Promise<string> {
+  /** Starts the engine and returns its name ("Stockfish 19 ..."). How long to wait is up to startEngine. */
+  async init(): Promise<string> {
     let name = 'unknown';
     const collectName: LineHandler = (line) => {
       name = parseIdName(line) ?? name;
@@ -48,9 +86,10 @@ export class UciEngine {
     this.lineHandlers.add(collectName);
     try {
       this.send('uci');
-      await this.waitFor((line) => line === 'uciok', timeoutMs);
+      await this.waitFor((line) => line === 'uciok');
       this.send('isready');
-      await this.waitFor((line) => line === 'readyok', timeoutMs);
+      await this.waitFor((line) => line === 'readyok');
+      this.stage = 'ready';
     } finally {
       this.lineHandlers.delete(collectName);
     }
@@ -109,6 +148,9 @@ export class UciEngine {
 
   terminate(): void {
     this.worker.terminate();
+    this.progress.close();
+    this.onSignOfLife = undefined;
+    this.fail(new Error('The engine was stopped'));
     this.lineHandlers.clear();
     this.failureHandlers.clear();
   }
@@ -118,11 +160,13 @@ export class UciEngine {
   }
 
   private fail(error: Error): void {
+    // The first cause counts: what follows it is only a consequence.
+    if (this.failure) return;
     this.failure = error;
     this.failureHandlers.forEach((handler) => handler(error));
   }
 
-  private waitFor(matches: (line: string) => boolean, timeoutMs: number): Promise<string> {
+  private waitFor(matches: (line: string) => boolean, timeoutMs?: number): Promise<string> {
     if (this.failure) return Promise.reject(this.failure);
     return new Promise((resolve, reject) => {
       const cleanup = () => {
@@ -139,10 +183,13 @@ export class UciEngine {
         cleanup();
         reject(error);
       };
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error(`The engine did not answer within ${timeoutMs} ms`));
-      }, timeoutMs);
+      const timer =
+        timeoutMs === undefined
+          ? undefined
+          : setTimeout(() => {
+              cleanup();
+              reject(new Error(`The engine did not answer within ${timeoutMs} ms`));
+            }, timeoutMs);
       this.lineHandlers.add(onLine);
       this.failureHandlers.add(onFailure);
     });
