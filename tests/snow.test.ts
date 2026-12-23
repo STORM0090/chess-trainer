@@ -135,6 +135,8 @@ describe('the snow follows from the moves and nothing else', () => {
     const chess = new Chess();
     const touched = new Map<Square, number>();
     const pieceOn = () => new Map(SQUARES.map((square) => [square, JSON.stringify(chess.get(square) ?? null)]));
+    // Collected and compared once: an `expect` for each of 18,000 squares takes seconds on a busy computer.
+    const wrong: string[] = [];
     moves.forEach((move, index) => {
       const before = pieceOn();
       chess.move(move);
@@ -146,10 +148,12 @@ describe('the snow follows from the moves and nothing else', () => {
         const plies = at === undefined ? undefined : index + 1 - at;
         const occupied = chess.get(square) !== undefined;
         const ground = plies === undefined ? 1 : occupied ? 0 : (GROUND_AFTER[plies] ?? 1);
-        expect(snow.ground[square], `${square} after ${index + 1} plies`).toBe(ground);
-        if (occupied) expect(snow.pieces[square], `the piece on ${square}`).toBe(plies === undefined ? 1 : (PIECE_AFTER[plies] ?? 1));
+        if (snow.ground[square] !== ground) wrong.push(`${square} after ${index + 1} plies: ${snow.ground[square]}, not ${ground}`);
+        const piece = plies === undefined ? 1 : (PIECE_AFTER[plies] ?? 1);
+        if (occupied && snow.pieces[square] !== piece) wrong.push(`the piece on ${square} after ${index + 1} plies: ${snow.pieces[square]}, not ${piece}`);
       }
     });
+    expect(wrong).toEqual([]);
     expect(moves.length).toBeGreaterThan(100);
     expect(moves.some((move) => move.isKingsideCastle() || move.isQueensideCastle() || move.isEnPassant())).toBe(true);
   });
