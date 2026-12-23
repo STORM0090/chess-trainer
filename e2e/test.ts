@@ -1,20 +1,23 @@
-import { test as base, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, type BrowserContext } from '@playwright/test';
 
 export { expect, type Page } from '@playwright/test';
 
-/** Boards look different in winter, so a test says in which season it plays; not the calendar. */
-export type Season = 'summer' | 'winter';
+/**
+ * Boards look different in winter, so a test says in which season it plays; not the calendar.
+ * `none`: the test sets the clock itself.
+ */
+export type Season = 'summer' | 'winter' | 'none';
 
 /** The day on which the tests of a season take place; the time of day stays the real one. */
-const DAYS: Record<Season, [month: number, day: number]> = { summer: [5, 10], winter: [11, 20] };
+const DAYS = { summer: [5, 10], winter: [11, 20] } as const;
 
 /** Moves the calendar of the pages opened from now on to a day of the season; time goes on as usual. */
-export async function setSeason(pages: Page | BrowserContext, season: Season): Promise<void> {
+async function setSeason(context: BrowserContext, season: keyof typeof DAYS): Promise<void> {
   const now = new Date();
   const [month, day] = DAYS[season];
   const then = new Date(now);
   then.setMonth(month, day);
-  await pages.addInitScript((shift) => {
+  await context.addInitScript((shift) => {
     const RealDate = Date;
     globalThis.Date = class extends RealDate {
       constructor(...parts: unknown[]) {
@@ -36,7 +39,7 @@ export const test = base.extend<{ season: Season; calendar: void; engineLog: voi
   season: [process.env.E2E_SEASON === 'winter' ? 'winter' : 'summer', { option: true }],
   calendar: [
     async ({ context, season }, use) => {
-      await setSeason(context, season);
+      if (season !== 'none') await setSeason(context, season);
       await use();
     },
     { auto: true },

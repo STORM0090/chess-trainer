@@ -105,7 +105,7 @@ test('the report of a game, the badge on the board, and its sound', async ({ pag
 
   // The switch of the sounds holds for badges too, and a review survives a look at the settings.
   await page.goto('./#/settings');
-  await page.getByText('Звуки ходов').tap();
+  await page.getByText('Звуки ходов', { exact: true }).tap();
   await heard(page);
   await page.goto('./#/report/moves');
   await page.getByRole('button', { name: 'Назад' }).tap();

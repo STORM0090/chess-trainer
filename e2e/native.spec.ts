@@ -4,6 +4,9 @@ import { watchForErrors } from './helpers.ts';
 // The built app as it runs inside the APK: the real bundle and the real Capacitor proxy,
 // with a fake of the native side only. What Android does with the alarms needs a phone.
 
+// These tests stop the clock at a day of their own.
+test.use({ season: 'none' });
+
 interface Call {
   method: string;
   options: { notifications?: { id: number; schedule?: { at: string }; isExactNotification?: boolean }[] };
