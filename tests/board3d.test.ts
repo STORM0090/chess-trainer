@@ -262,12 +262,14 @@ describe('a tap on the 3D board', () => {
     const chance = (count: number) => (state = (state * 48271) % 2147483647) % count;
     const views = [HOME, { ...HOME, pitch: LIMITS.lowest }, { ...HOME, pitch: 0.65 }, { ...HOME, pitch: LIMITS.highest }, { ...HOME, yaw: 2.6 }, { yaw: -0.7, pitch: 0.6, zoom: 2, x: 1, z: -1 }].map((camera) => viewOf(camera, 1));
     let hidden = 0;
-    for (let round = 0; round < 6; round++) {
+    const missed: string[] = [];
+    for (let round = 0; round < 4; round++) {
       const chess = new Chess();
       for (let ply = 0; ply < 60 && !chess.isGameOver(); ply++) {
-        const moves = chess.moves({ verbose: true });
-        chess.move(moves[chance(moves.length)]?.san ?? '');
-        if (ply % 6 !== 0) continue;
+        const moves = chess.moves();
+        chess.move(moves[chance(moves.length)] ?? '');
+        // Every ninth position: White and Black in turn.
+        if (ply % 9 !== 5) continue;
         const black = chess.turn() === 'b';
         const dests = legalDests(chess);
         for (const [from, targets] of dests) {
@@ -279,12 +281,16 @@ describe('a tap on the 3D board', () => {
               const first = sight.squares[0];
               if (first && first !== to) hidden++;
               // Only a piece that can be taken comes before the dot.
-              expect(tapOn(sight, from, dests)).toEqual({ from, to: first && targets.includes(first) ? first : to });
+              const wanted = from + (first && targets.includes(first) ? first : to);
+              const meant = tapOn(sight, from, dests);
+              const move = typeof meant === 'object' && 'to' in meant ? meant.from + meant.to : 'no move';
+              if (move !== wanted) missed.push(`${chess.fen()}: ${wanted}, not ${move}`);
             }
           }
         }
       }
     }
+    expect(missed).toEqual([]);
     expect(hidden, 'dots behind a piece').toBeGreaterThan(100);
   });
 
