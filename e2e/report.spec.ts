@@ -116,7 +116,7 @@ test('the report of a game, the badge on the board, and its sound', async ({ pag
 
   // The queen was taken: Black allows mate in two.
   await next(page).tap();
-  await expect(page.getByText('Этот ход пропускает мат в 2 хода.')).toBeVisible();
+  await expect(page.getByText('После этого хода можно поставить мат в 2 хода.')).toBeVisible();
 
   // Back in the report, and from there back to the list of games.
   await page.getByRole('link', { name: 'Отчёт' }).tap();

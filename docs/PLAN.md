@@ -174,7 +174,7 @@ moves too (2.g4 of the Fool's Mate), so a mistake badge goes before the book bad
    spot). It changes no progress.
 6. Explanations of four kinds only, each confirmed on the board with chess.js: a missed mate, a mate
    allowed to the opponent, a piece without defence, lost material. Otherwise "Есть ход лучше."
-   "Этот ход пропускает мат в N ходов" (owner, 2026-12-23) is shown only when the engine's line, played out with
+   "После этого хода можно поставить мат в N ходов" (owner, 2026-12-23) is shown only when the engine's line, played out with
    chess.js, really ends in mate after N moves. In the 22 games 41 of 396 marked moves have it.
 
 Screen at 384 px, no scrolling: header; board at full width with the badge on the corner of the
