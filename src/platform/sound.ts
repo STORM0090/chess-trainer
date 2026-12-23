@@ -2,7 +2,7 @@
 // dropped, never played later: a move heard a second after it was made is worse than silence.
 
 import type { SoundVolume } from '../core/progress';
-import { BADGE_SOUND_NAMES, SOUND_NAMES, synthesise, type BadgeSound, type SoundName } from '../core/sound-synthesis';
+import { BADGE_SOUND_NAMES, SOUND_NAMES, synthesise, type SoundName } from '../core/sound-synthesis';
 
 /** A sound that starts later than this after its move is dropped. */
 const LATEST_START_MS = 150;
@@ -13,15 +13,23 @@ const LATEST_START_MS = 150;
  */
 export const GAIN: Record<SoundVolume, number> = { quiet: 0.45, normal: 1, loud: 2.7 };
 
+/** A sound that a part of the app brings with it, so its recipe is not loaded at the start. */
+export interface OwnSound {
+  name: string;
+  make: (rate: number) => Float32Array<ArrayBuffer>;
+}
+type Sound = SoundName | OwnSound;
+const nameOf = (sound: Sound): string => (typeof sound === 'string' ? sound : sound.name);
+
 let context: AudioContext | undefined;
 let failed = false;
 let isOn = (): boolean => false;
 let gain = (): number => 1;
-const buffers = new Map<SoundName, AudioBuffer>();
+const buffers = new Map<string, AudioBuffer>();
 const playing = new Set<AudioBufferSourceNode>();
 /** The badge that sounds now: the next one cuts it off, so fast stepping is no jumble. */
 let badge: { source: AudioBufferSourceNode; level: GainNode } | undefined;
-const isBadge = (name: SoundName): name is BadgeSound => (BADGE_SOUND_NAMES as readonly SoundName[]).includes(name);
+const isBadge = (sound: Sound): boolean => (BADGE_SOUND_NAMES as readonly Sound[]).includes(sound);
 
 /** For the diagnostics page: is it the app or the phone that is silent? */
 export const soundLog = { played: 0, dropped: 0 };
@@ -55,13 +63,13 @@ async function wake(awake: () => void = () => undefined): Promise<void> {
   releaseSpeaker();
 }
 
-function bufferFor(audio: AudioContext, name: SoundName): AudioBuffer {
-  let buffer = buffers.get(name);
+function bufferFor(audio: AudioContext, sound: Sound): AudioBuffer {
+  let buffer = buffers.get(nameOf(sound));
   if (!buffer) {
-    const samples = synthesise(name, audio.sampleRate);
+    const samples = typeof sound === 'string' ? synthesise(sound, audio.sampleRate) : sound.make(audio.sampleRate);
     buffer = audio.createBuffer(1, samples.length, audio.sampleRate);
     buffer.copyToChannel(samples, 0);
-    buffers.set(name, buffer);
+    buffers.set(nameOf(sound), buffer);
   }
   return buffer;
 }
@@ -117,10 +125,10 @@ export function stopBadgeSound(): void {
   source.stop(now + 0.05);
 }
 
-function start(name: SoundName): void {
+function start(sound: Sound): void {
   if (!context) return;
   const source = context.createBufferSource();
-  source.buffer = bufferFor(context, name);
+  source.buffer = bufferFor(context, sound);
   const level = context.createGain();
   level.gain.value = gain();
   source.connect(level).connect(context.destination);
@@ -130,7 +138,7 @@ function start(name: SoundName): void {
     releaseSpeaker();
   };
   playing.add(source);
-  if (isBadge(name)) {
+  if (isBadge(sound)) {
     stopBadgeSound();
     badge = { source, level };
   }
@@ -142,21 +150,21 @@ function start(name: SoundName): void {
  * Plays a sound now or not at all. `latest` is how long it may wait for the speaker to wake up;
  * a sound the player asked for in the settings may wait longer.
  */
-export function playSound(name: SoundName, latest = LATEST_START_MS): void {
+export function playSound(sound: Sound, latest = LATEST_START_MS): void {
   // A bot's answer after the phone was locked.
   if (document.hidden) {
     soundLog.dropped++;
     return;
   }
   if (context?.state === 'running') {
-    start(name);
+    start(sound);
     return;
   }
   const asked = performance.now();
   let started = false;
   void wake(() => {
     started = !document.hidden && performance.now() - asked < latest;
-    if (started) start(name);
+    if (started) start(sound);
   }).then(() => {
     if (!started) soundLog.dropped++;
   });
