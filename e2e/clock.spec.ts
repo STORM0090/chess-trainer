@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, playMove, tapSquare, watchForErrors } from './helpers.ts';
+import { databaseName, expectNoSidewaysScroll, playMove, tapSquare, watchForErrors } from './helpers.ts';
 
 declare global {
   interface Window {
@@ -200,9 +200,30 @@ test('in the lines of a trap the hint is the move of the trap', async ({ page })
   await expect(page.getByText('Бот играет по вариантам ловушки.')).toBeVisible();
 });
 
+/** The time control in the database. */
+const saved = (page: Page) =>
+  page.evaluate(
+    (name) =>
+      new Promise<string | undefined>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const read = open.result.transaction('settings').objectStore('settings').get('settings');
+          read.onsuccess = () => {
+            open.result.close();
+            resolve((read.result as { timeControl?: string } | undefined)?.timeControl);
+          };
+          read.onerror = () => reject(read.error);
+        };
+      }),
+    databaseName,
+  );
+
 test('the time control is kept and goes into the progress file', async ({ page }) => {
   await page.goto('./#/play');
   await page.getByRole('radio', { name: '10 минут' }).tap();
+  // A reload in the same instant would cut the write off.
+  await expect.poll(() => saved(page)).toBe('ten');
   await page.reload();
   await expect(page.getByRole('radio', { name: '10 минут' })).toHaveAttribute('aria-checked', 'true');
   await page.goto('./#/data');
