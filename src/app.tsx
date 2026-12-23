@@ -3,24 +3,29 @@ import { t } from './i18n';
 import { applyUpdate, dismissPwaNotice, getPwaState, subscribePwa } from './pwa';
 import { parseRoute, routeHref, type Route } from './router';
 import { useStore } from './storage/store';
-import { BoardScreen } from './ui/screens/BoardScreen';
 import { ChainScreen } from './ui/screens/ChainScreen';
-import { DataScreen } from './ui/screens/DataScreen';
-import { DiagScreen } from './ui/screens/DiagScreen';
-import { GamesPracticeScreen, GamesScreen } from './ui/screens/GamesScreen';
 import { LearnScreen } from './ui/screens/LearnScreen';
-import { LicensesScreen } from './ui/screens/LicensesScreen';
 import { MoreScreen } from './ui/screens/MoreScreen';
-import { PlayScreen, PlayTrapScreen } from './ui/screens/PlayScreen';
 import { SessionScreen } from './ui/screens/SessionScreen';
-import { SettingsScreen } from './ui/screens/SettingsScreen';
 import { TodayScreen } from './ui/screens/TodayScreen';
 import { PuzzlesScreen } from './ui/screens/PuzzlesScreen';
-import { PuzzleTestScreen } from './ui/screens/PuzzleTestScreen';
 import { PuzzleThemeScreen } from './ui/screens/PuzzleThemeScreen';
 import { ReviewScreen } from './ui/screens/ReviewScreen';
 import { TrapListScreen } from './ui/screens/TrapListScreen';
 import { TrapScreen } from './ui/screens/TrapScreen';
+import { lazyScreen } from './ui/lazy';
+
+// Loaded when opened: the daily session needs none of these.
+const PlayScreen = lazyScreen(() => import('./ui/screens/PlayScreen').then((file) => file.PlayScreen));
+const PlayTrapScreen = lazyScreen(() => import('./ui/screens/PlayScreen').then((file) => file.PlayTrapScreen));
+const GamesScreen = lazyScreen(() => import('./ui/screens/GamesScreen').then((file) => file.GamesScreen));
+const GamesPracticeScreen = lazyScreen(() => import('./ui/screens/GamesScreen').then((file) => file.GamesPracticeScreen));
+const BoardScreen = lazyScreen(() => import('./ui/screens/BoardScreen').then((file) => file.BoardScreen));
+const DataScreen = lazyScreen(() => import('./ui/screens/DataScreen').then((file) => file.DataScreen));
+const DiagScreen = lazyScreen(() => import('./ui/screens/DiagScreen').then((file) => file.DiagScreen));
+const LicensesScreen = lazyScreen(() => import('./ui/screens/LicensesScreen').then((file) => file.LicensesScreen));
+const SettingsScreen = lazyScreen(() => import('./ui/screens/SettingsScreen').then((file) => file.SettingsScreen));
+const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
   const [first] = useState(location.hash);
@@ -87,7 +92,7 @@ function Screen({ route }: { route: Route }) {
     case 'play':
       return <PlayScreen />;
     case 'playTrap':
-      return <PlayTrapScreen id={route.id} />;
+      return <PlayTrapScreen key={route.id} id={route.id} />;
     case 'settings':
       return <SettingsScreen />;
     case 'licenses':

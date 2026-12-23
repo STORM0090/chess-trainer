@@ -18,6 +18,7 @@ import {
 } from '../../core/learn';
 import { fenAtPly, type CompiledLine, type Exercise } from '../../core/trap-model';
 import { fmt, t } from '../../i18n';
+import { wrongFeedback } from '../feedback';
 import { Board, type BoardHint } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { MoveList } from '../trap/MoveList';
@@ -151,6 +152,7 @@ export function LineDrill(props: LineDrillProps) {
 
   const attempt = (move: PlayerMove) => {
     const verdict = judgeMove(trap, line, state.ply, move);
+    if (verdict.kind === 'wrong' || verdict.kind === 'knownMistake') wrongFeedback();
     // The board already shows the player's move; put it back to the app's position.
     setSyncKey((key) => key + 1);
     setState((current) => {

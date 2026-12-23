@@ -25,6 +25,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Independent review of M7 | Findings and fixes |
 | Exercises from the owner's games (M8a) | PGN, mining rules, storage 4, format 6 |
 | Reminders after the owner's pass (M7) | Step 13 failed: facts, diagnostics, offer after a met norm |
+| Sounds, vibration, drag (M10) | Synthesised sounds, when they play, drag, lazy screens, size check, format 7 |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -606,8 +607,49 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
 - **Reviews in a session:** at most two, and one of each kind when both a failed puzzle and
   an own exercise are due.
 
+## Sounds, vibration, drag (M10, 2026-12-23)
+
+- **Sounds are computed, not recorded** (`src/core/sound-synthesis.ts`): damped tones of a wooden
+  block and a struck bar, always the same samples. No files, no licences. The owner judges them on
+  the phone; if they sound cheap, CC0 recordings replace them.
+- **Calmer after the owner's first pass** (2026-12-23). Slower attack (5 to 10 ms instead of 0.5 to 2), lower
+  tones, less noise; under 0.2% of the energy lies above 2.5 kHz (it was up to 4%). Moves, captures
+  and castling are 9 to 10.5 dB quieter, which is heard as about half; the others 2 to 3 dB above them.
+- **Volume** "тихо", "обычно", "громко" (`GAIN` in `src/platform/sound.ts`): 0.45, 1 and 2.7. "Громко" gives
+  a move the loudness of the first version, with the new soft tone.
+- **The board makes the sound, not the screens.** `Board` compares two positions; a sound comes only
+  when `lastMove` is a legal move from the first to the second. So steps back, jumps, a new puzzle and a
+  restart are silent, and every board has sounds without its own code.
+- **Never late.** A sound that cannot start within 150 ms is dropped. "Диагностика" shows how many were
+  played and dropped. In the background the audio is suspended.
+- **Vibration only for the player's own moves**, plus a tick on taking a piece and a double one on a
+  wrong move. A capture with check sounds as a check and vibrates as a capture.
+- **Drag.** Touch only: 1.8 times larger, 0.75 of a square above the finger (`--drag-size`,
+  `--drag-lift` in `styles.css`). The lit circle is 1.5 squares wide (owner; it was 2). Done with width and margins: chessground writes `transform` itself.
+  A mouse drag and a tap stay as they were. The way back after an illegal drop, the light on the
+  target square and the end of a broken-off drag are ours (`src/ui/board/drag.ts`).
+- **Screens outside the daily session are loaded when opened** (`src/ui/lazy.tsx`, no new package). They
+  are in the precache, so they work offline.
+- **`check:size` undercounted the start-up scripts**: the minifier writes `}from"./x.js"` without a
+  space, and such imports were missed. v0.9.0 was 117.8 kB, not 109.6; M10 is 110.6 of 130.
+- **Progress file format 7**: `soundOn`, `vibrationOn`, both on by default, and `soundVolume`. The first
+  previews wrote format 7 without the volume; such a file opens with "обычно". IndexedDB stays at 4.
+
 ## Known open points
 
+- **The engine did not answer once in CI** (2026-12-23, run 51253829200): both files were loaded in 12 ms, then
+  30 seconds of silence, and the button of "Мои партии" stayed grey. Not repeated in 628 starts in Chromium
+  under load; the code is older than M10. In the app the screen offers a retry after 30 seconds.
+- **Two open tabs overwrite each other's settings** (found in the review of M10, older than it): each tab
+  writes the whole settings record. A sound switched off in one tab can come back after a bot game in
+  the other. Fix: read, merge and write in one transaction.
+- **`npm audit` on 2026-12-23, before the release APK: 12 (1 critical, 6 high, 5 moderate), 0 in
+  what is shipped.** All in build tools: `cross-spawn` (critical, on Windows), `tar`, `plist` and
+  what depends on it (Capacitor CLI), `terser`, `glob`, `minimatch`, `workbox-build`,
+  `vite-plugin-pwa`. The owner released with this known.
+  Updated the same day in the lock file only: `cross-spawn` 7.1.2, `terser` 5.51.4, `tar` 7.5.24.
+  Left: 10 (6 high, 4 moderate). `tar` is still listed: the fix is in 8.x, and Capacitor CLI
+  8.6.2 asks for `^7.5.3`; forcing 8.x under it is not done. `plist` waits for Capacitor too.
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
   data for opponent mistakes yet.
 - Reproducibility of verify across machines: confirmed on 2026-11-13. The manual workflow

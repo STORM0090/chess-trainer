@@ -6,11 +6,12 @@ import { fmt, plural, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { updateSettings, useStore } from '../../storage/store';
 import { isNativeApp, saveTextFile } from '../../platform/native';
+import { FeedbackPanel } from '../settings/FeedbackPanel';
 import { RemindersPanel } from '../settings/RemindersPanel';
 
 const REMINDER_FILE = 'chess-trainer-reminder.ics';
 
-/** The daily norm and the calendar reminder. */
+/** The daily norm, sounds, the reminder and the checklist of the bot game. */
 export function SettingsScreen() {
   const { data } = useStore();
   const { dailyNorm, reminderTime } = data.settings;
@@ -53,6 +54,8 @@ export function SettingsScreen() {
         </div>
         <p class="hint-text">{t.settings.normNote}</p>
       </section>
+
+      <FeedbackPanel />
 
       {isNativeApp() && <RemindersPanel />}
 

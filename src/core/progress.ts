@@ -54,6 +54,9 @@ export interface GameEntry {
   outcome: GameOutcome;
 }
 
+export const SOUND_VOLUMES = ['quiet', 'normal', 'loud'] as const;
+export type SoundVolume = (typeof SOUND_VOLUMES)[number];
+
 export interface Settings {
   /**
    * Test tool: the app's clock runs this many days ahead of the device, so reviews can be
@@ -76,6 +79,12 @@ export interface Settings {
   shvuChecklist: boolean;
   /** Daily notifications at `reminderTime`; the installed app only. */
   remindersOn: boolean;
+  /** Sounds of moves. */
+  soundOn: boolean;
+  /** How loud the sounds are, relative to the media volume of the device. */
+  soundVolume: SoundVolume;
+  /** Vibration on the player's own moves; Android only. */
+  vibrationOn: boolean;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -91,6 +100,9 @@ export function defaultSettings(): Settings {
     botResults: [],
     shvuChecklist: false,
     remindersOn: false,
+    soundOn: true,
+    soundVolume: 'normal',
+    vibrationOn: true,
   };
 }
 

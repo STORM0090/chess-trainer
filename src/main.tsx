@@ -3,8 +3,9 @@ import { App } from './app';
 import { initSchedule } from './core/schedule';
 import { isNativeApp } from './platform/native';
 import { startReminders } from './platform/notifications';
+import { initSound } from './platform/sound';
 import { initPwa } from './pwa';
-import { loadStore } from './storage/store';
+import { getStore, loadStore } from './storage/store';
 import './styles.css';
 
 const root = document.getElementById('app');
@@ -15,6 +16,10 @@ if (!root) throw new Error('Missing #app element');
 // read, and a failed puzzle gets its review card there.
 await initSchedule();
 await loadStore();
+initSound(
+  () => getStore().data.settings.soundOn,
+  () => getStore().data.settings.soundVolume,
+);
 render(<App />, root);
 if (isNativeApp()) startReminders();
 else initPwa();

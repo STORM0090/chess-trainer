@@ -9,11 +9,13 @@ import { isValidExercise, MAX_OWN, type OwnExercise } from './own-games';
 import {
   BOT_RESULTS_KEPT,
   defaultSettings,
+  SOUND_VOLUMES,
   type AppData,
   type GameEntry,
   type GameOutcome,
   type LineStat,
   type Settings,
+  type SoundVolume,
   type TrapProgress,
 } from './progress';
 import type { StoredCard } from './schedule';
@@ -33,9 +35,10 @@ export const BACKUP_APP = 'chess-trainer';
  * Format 2 (M4) added puzzles and the tactics level. Format 3 (M5) added the daily log, the
  * FSRS cards of failed puzzles and new settings. Format 4 (M6) added the bot settings. Older
  * files are still read and brought up to the current shape. Format 5 (M7) added the switch
- * for notifications. Format 6 (M8) added exercises from the player's own games.
+ * for notifications. Format 6 (M8) added exercises from the player's own games. Format 7
+ * (M10) added the switches for sounds and vibration, and the volume of the sounds.
  */
-export const BACKUP_FORMAT = 6;
+export const BACKUP_FORMAT = 7;
 
 /** The first format with exercises from the player's own games. */
 const FORMAT_WITH_OWN = 6;
@@ -228,7 +231,14 @@ function readSettings(value: unknown, format: number): Settings | undefined {
   // Format 4 had no notifications.
   if (format < 5) return bot;
   if (typeof value.remindersOn !== 'boolean') return undefined;
-  return { ...bot, remindersOn: value.remindersOn };
+  const reminders = { ...bot, remindersOn: value.remindersOn };
+  // Format 6 had no sounds.
+  if (format < 7) return reminders;
+  if (typeof value.soundOn !== 'boolean' || typeof value.vibrationOn !== 'boolean') return undefined;
+  // The first previews of M10 wrote format 7 without a volume.
+  const volume = value.soundVolume ?? 'normal';
+  if (!SOUND_VOLUMES.includes(volume as SoundVolume)) return undefined;
+  return { ...reminders, soundOn: value.soundOn, soundVolume: volume as SoundVolume, vibrationOn: value.vibrationOn };
 }
 
 const PUZZLE_ID = /^[A-Za-z0-9]{1,12}$/;
