@@ -688,6 +688,13 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
   reached: for silence it is the only trace. Failed searches are counted as well. Nothing about games.
 - **In the tests** every spec imports `test` from `e2e/test.ts`; it prints each "[engine]" line, also when the
   test passes. A spec that imports from `@playwright/test` prints nothing.
+- **The line about the start stays in its place** (branch `m9b`, 2026-12-23): "Загружаем шахматный движок…" becomes "Движок готов."
+  instead of going away. Before, everything below jumped up by 54 pixels, and a tap at that moment chose the wrong name in "Мои
+  партии" (in the app since M8a; also in "Игра с ботом"). Found by the CI run 51350317760 of `main`: the tap on one name chose
+  its neighbour. A failed start still makes the panel taller: rare, and the button to try again has to be there.
+- **The screens of the review listen from their first moment** (`m9b`): `useReview` is a layout effect. With an ordinary effect
+  a review that ended just while "Отчёт" opened was never shown as finished ("8 из 9" for good). A fault of M9, found by a
+  local run of the browser tests; tested with the effects slowed down.
 
 ## Known open points
 
