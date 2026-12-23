@@ -19,7 +19,7 @@ project; `docs/DECISIONS.md` keeps the reasons. Every stage has its own branch, 
 | M8a (merged into `main`, 2026-12-22) | Exercises from the owner's own games (PGN, on the device only) | `docs/QA/M8a.md`: import a real chess.com export | medium |
 | M8b (batch 5 texts only; merged into `main`, 2026-12-22) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
 | M10 to M13, traps T1 and T2 (approved 2026-12-23; M10 built) | Sounds, clocks, styles, StormTrack with a 3D piece, 16 traps | section "Stages after the first release" | |
-| M9 (merged into `main`, 2026-12-23; release 0.11.0 to follow) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | `docs/QA/M9.md` | medium |
+| M9 (merged into `main`, `v0.11.0`, 2026-12-23) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | `docs/QA/M9.md` | medium |
 | M8c (on hold; after M13) | Basic mates and simple pawn endgames against the engine | to be written | large |
 
 Dependencies that need the owner's approval when their stage starts: `@playwright/test` (M2,
@@ -289,7 +289,7 @@ resigned game does; for Black the piece is the mirror one (g1, g8); skins show o
 screen and in "Реалистичный"; bullet does not move the bot level. The owner's six corrections are
 worked in below. Each stage still starts only after an "ok".
 
-`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 is in `main` too, its release 0.11.0 follows. Order of the next stages:
+`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`. Order of the next stages:
 
 | # | Stage | Branch | Why here |
 | --- | --- | --- | --- |
@@ -300,6 +300,8 @@ worked in below. Each stage still starts only after an "ok".
 | 5 | M13: StormTrack and the 3D piece | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1 |
+
+Since 2026-12-23 the visual part of M12 and M13 is made in a parallel chat (branch `m12`). Here the order is T1, then M11.
 
 Every stage ends with a stop, a checklist and an APK installed over the previous one.
 

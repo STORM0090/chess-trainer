@@ -13,6 +13,7 @@ A branch from `main` (0.10.0), without the game review of M9. The preview has a 
 | Update from 0.10.0, then offline (Chromium on the desktop) | Passed | 2026-12-23 | The engine came from the cache made by 0.10.0 |
 | Samsung S24 Ultra, Chrome, the preview | Passed | 2026-12-23 | "Checked, all ok." |
 | Samsung S24 Ultra, the signed APK 0.11.0 | Waiting | | |
+| Steps 5 and 6 on the S24 (`m9b`) | Not reported | 2026-12-23 | The owner ordered the merge and the release; tested in Chromium |
 | iPad Pro (M5), Safari | Waiting | | |
 
 ## Samsung S24 Ultra, Chrome
