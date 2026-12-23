@@ -1,8 +1,8 @@
 // StormTrack, the piece that counts. An instrument from a ship: brass rings hold the piece, and
 // the number stands on drums in the window of a counter that a hand could have built.
 
-import { shapeOf, type Piece } from '../pieces.ts';
-import { add, join, loft, madeOf, type Shape, type Vec, type Vertex } from '../shape.ts';
+import { shapeOf, type Fineness, type Piece } from '../pieces.ts';
+import { add, join, loft, madeOf, spun, type Shape, type Vec, type Vertex } from '../shape.ts';
 import { DIRECTIONS, fitted, HEIGHT, onBase, onWall, type Dressed } from './base.ts';
 import { drawDigits, FAR, MARGIN, STEP } from './digits.ts';
 
@@ -108,9 +108,9 @@ const FITTINGS: Record<Piece, [number, number][]> = {
   k: [[0.24, 0.284], [0.825, 0.865], [0.995, 1.035], [1.455, 2]],
 };
 
-/** The piece on its counter. The drums show numbers up to 9999. */
-export async function stormOf(piece: Piece, number: number): Promise<Dressed> {
-  const ringed = fitted(await shapeOf(piece), BRASS, (_, y) => FITTINGS[piece].some(([low, high]) => y > low - 1e-6 && y < high + 1e-6));
+/** The piece on its counter, turned upon it by an angle. The drums show numbers up to 9999. */
+export async function stormOf(piece: Piece, number: number, fineness: Fineness = 'near', angle = 0): Promise<Dressed> {
+  const ringed = fitted(spun(await shapeOf(piece, fineness), angle), BRASS, (_, y) => FITTINGS[piece].some(([low, high]) => y > low - 1e-6 && y < high + 1e-6));
   const { shape: based, radius } = onBase(
     ringed,
     WALL,

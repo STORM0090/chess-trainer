@@ -1,0 +1,430 @@
+// The 3D board on the screen: brings together the picture, the touches and the time. It draws only
+// while something changes, so a board that nobody touches costs no battery.
+
+import type { Square } from 'chess.js';
+import type { Dests } from '../../core/chess-helpers';
+import type { Snow } from '../../core/snow';
+import type { BoardHint } from '../board/Board';
+import { PIECES, shapeOf, type Piece } from '../piece3d/pieces.ts';
+import type { Look } from '../piece3d/renderer.ts';
+import type { Shape } from '../piece3d/shape.ts';
+import { STILL } from '../piece3d/spin.ts';
+import { watchSize } from '../piece3d/watch-size.ts';
+import { between, HOME, kept, pinched, project, rayAt, sameView, turned, viewOf, type Camera } from './camera.ts';
+import { changed, isMoving, menOf, poseOf, sameMen, settled, spotOf, type Man } from './men.ts';
+import { outlineOf, squaresOn, tapOn, type Outline } from './pick.ts';
+import { createScene, HEIGHTS, type Figure, type Marks, type Scene } from './scene.ts';
+import { MARK } from './shaders.ts';
+
+/** What stands on the board, and what is to be marked on it. */
+export interface Position {
+  fen: string;
+  /** Black sits in front. */
+  black: boolean;
+  dests: Dests;
+  lastMove: [Square, Square] | undefined;
+  /** The square of a king in check. */
+  check: Square | undefined;
+  hint: BoardHint | undefined;
+  /** Where the StormTrack piece stands, and its number. */
+  storm: { square: Square; number: number } | undefined;
+  snow: Snow | undefined;
+}
+
+/** `unsupported`: this device draws no 3D. `failed`: a file did not come, or the graphics chip gave up. */
+export type StageState = 'ready' | 'unsupported' | 'failed';
+
+export interface StageEvents {
+  tell(state: StageState): void;
+  /** A piece was chosen that can move. */
+  pick(): void;
+  move(from: Square, to: Square): void;
+  /** The player has turned the board or has come nearer, and lifted the finger. */
+  look(camera: Camera): void;
+}
+
+/** The snow of one square as heights, row after row; loaded in winter only. */
+export type Fall = (column: number, row: number, amount: number, points: number) => Float32Array;
+
+export interface Stage {
+  /** Shows the position. What is new in it goes to its place. */
+  show(position: Position): void;
+  /** Lets snow lie where the position has it. */
+  winter(fall: Fall | undefined): void;
+  /** The camera goes back to where it was at first. */
+  home(): void;
+  /** Where the middle of a square is seen, in parts of the picture. */
+  placeOf(square: Square): [number, number];
+  close(): void;
+}
+
+/** A king is 1.9 high in its own units; on the board its foot fills four fifths of a square. */
+const SCALE = 0.72;
+/** The widest place of a foot, in the units of the piece. */
+const FEET: Record<Piece, number> = { p: 0.42, n: 0.45, b: 0.5, r: 0.47, q: 0.55, k: 0.55 };
+/** The horses look to the side, where they are known best, and a little ahead. */
+const TURNS: Record<Piece, number> = { p: 0, n: 0.5, b: 0, r: 0, q: 0, k: 0 };
+/** The window of the counter looks at the player. */
+const STORM_TURN = STILL.yaw;
+/** How a move, the way home of the camera and the lifting of a piece take their time, in milliseconds. */
+const MOVE_MS = 260;
+const HOME_MS = 380;
+const LIFT_MS = 110;
+const LIFT = 0.13;
+/** A finger that goes farther than this turns the board and is no tap. */
+const TAP_PX = 9;
+/** More points than this cost more than anybody sees. */
+const DENSEST = 2.5;
+/** The chip may come back after the app was in the background; longer than this the player does not wait. */
+const LOST_MS = 2500;
+
+interface Finger {
+  x: number;
+  y: number;
+}
+
+const ease = (share: number): number => share * share * (3 - 2 * share);
+
+export function openStage(canvas: HTMLCanvasElement, first: Camera, events: StageEvents): Stage {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const closing = new AbortController();
+  const { signal } = closing;
+  let scene: Scene | undefined;
+  /** What the scene needs again when the chip has lost everything. */
+  const shapes = new Map<Figure['shape'], { shape: Shape; look?: Look }>();
+  const outlines = new Map<Piece, Outline>();
+  let ready = false;
+
+  let position: Position | undefined;
+  let men: Man[] = [];
+  /** When the pieces set off, when a piece was chosen, and when the camera started home. */
+  let setOff = 0;
+  let chosen: { square: Square; at: number } | undefined;
+  let going: { from: Camera; at: number } | undefined;
+  let camera = kept(first);
+  let fall: Fall | undefined;
+  /** The snow that lies on every square now, by its place on the screen. */
+  let fallen: (number | undefined)[] = [];
+  let frame = 0;
+  let stale = true;
+
+  const aspect = (): number => (canvas.height > 0 ? canvas.width / canvas.height : 1);
+  const indexOf = (square: Square, black: boolean): number => {
+    const [x, z] = spotOf(square, black);
+    return x + 3.5 + (z + 3.5) * 8;
+  };
+
+  /** Puts the snow of the position on the squares where it has changed. */
+  const cover = (): void => {
+    const ground = position?.snow?.ground;
+    scene?.snowy(ground !== undefined && fall !== undefined);
+    if (!ground || !fall || !scene || !position) return;
+    for (const [square, amount] of Object.entries(ground) as [Square, number][]) {
+      const index = indexOf(square, position.black);
+      if (fallen[index] === amount) continue;
+      fallen[index] = amount;
+      scene.fall(index % 8, Math.floor(index / 8), fall(index % 8, Math.floor(index / 8), amount, HEIGHTS));
+    }
+  };
+
+  const marksOf = ({ black, dests, lastMove, check, hint }: Position, feet: { man: Man; x: number; z: number }[]): Marks => {
+    const marks: Marks = { squares: new Float32Array(128), walking: new Float32Array(6), arrow: new Float32Array(4) };
+    const add = (square: Square, mark: number): void => {
+      const at = indexOf(square, black) * 2;
+      marks.squares[at] = (marks.squares[at] ?? 0) + mark;
+    };
+    let walking = 0;
+    for (const { man, x, z } of feet) {
+      const wide = (FEET[man.kind] + (man.storm ? 0.055 : 0)) * SCALE;
+      if (man.from === man.square && !man.taken) marks.squares[indexOf(man.square, black) * 2 + 1] = wide;
+      else if (!man.taken && walking < 2) marks.walking.set([x, z, wide], 3 * walking++);
+    }
+    for (const square of lastMove ?? []) add(square, MARK.last);
+    if (check) add(check, MARK.check);
+    if (chosen) {
+      add(chosen.square, MARK.chosen);
+      const taken = new Set(men.map(({ square }) => square));
+      for (const square of dests.get(chosen.square) ?? []) add(square, taken.has(square) ? MARK.prize : MARK.target);
+    }
+    if (hint?.kind === 'piece') add(hint.square, MARK.hint);
+    if (hint?.kind === 'move') {
+      // Pieces may stand on the arrow, so both ends are marked too.
+      for (const square of [hint.from, hint.to]) add(square, MARK.hint);
+      marks.arrow.set([...spotOf(hint.from, black), ...spotOf(hint.to, black)]);
+    }
+    return marks;
+  };
+
+  /** Hands the pieces over as they stand at this moment; tells whether some are still on their way. */
+  const arrange = (now: number): boolean => {
+    if (!position || !scene) return false;
+    const share = calm.matches ? 1 : (now - setOff) / MOVE_MS;
+    const lift = chosen ? (calm.matches ? 1 : Math.min(1, (now - chosen.at) / LIFT_MS)) : 0;
+    if (share >= 1 && isMoving(men)) men = settled(men);
+    const { black, snow, storm } = position;
+    const feet: { man: Man; x: number; z: number }[] = [];
+    const figures = men.map((man): Figure => {
+      const { x, y, z, size } = poseOf(man, share, black);
+      feet.push({ man, x, z });
+      const own = chosen?.square === man.square && !man.taken;
+      const mine = man.white !== black;
+      return {
+        shape: man.storm && storm && shapes.has('storm') ? 'storm' : man.kind,
+        white: man.white,
+        x,
+        y: y + (own ? LIFT * ease(lift) : 0),
+        z,
+        size: size * SCALE,
+        turn: (man.storm ? STORM_TURN : TURNS[man.kind]) + (mine ? 0 : Math.PI),
+        snow: fall && snow && !man.taken && man.from === man.square ? (snow.pieces[man.square] ?? 0) : 0,
+        glow: own ? ease(lift) : man.square === position?.check && !man.taken ? -1 : 0,
+      };
+    });
+    scene.stand(figures);
+    scene.mark(marksOf(position, feet));
+    // The snow gives way when the foot comes down, not before.
+    if (share > 0.65) cover();
+    return share < 1 || (lift > 0 && lift < 1);
+  };
+
+  const tick = (now: number): void => {
+    frame = 0;
+    if (!scene || !ready || !position) return;
+    let more = false;
+    if (going) {
+      const share = calm.matches ? 1 : Math.min(1, (now - going.at) / HOME_MS);
+      camera = between(going.from, HOME, ease(share));
+      more = share < 1;
+      if (!more) going = undefined;
+    }
+    if (stale) stale = arrange(now);
+    scene.draw(viewOf(camera, aspect()));
+    canvas.dataset.view = [camera.yaw, camera.pitch, camera.zoom, camera.x, camera.z].map((value) => value.toFixed(4)).join();
+    if (more || stale) wake();
+  };
+  const wake = (): void => {
+    if (frame === 0 && !signal.aborted) frame = requestAnimationFrame(tick);
+  };
+  /** Something on the board has changed, not only the camera. */
+  const renew = (): void => {
+    stale = true;
+    wake();
+  };
+
+  const resize = (): void => {
+    const dense = Math.min(DENSEST, window.devicePixelRatio);
+    const [width, height] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
+    if (width === 0 || height === 0 || (width === canvas.width && height === canvas.height)) return;
+    canvas.width = width;
+    canvas.height = height;
+    // A new size empties the picture: it is drawn again at once, before anyone sees that.
+    if (ready && scene) scene.draw(viewOf(camera, aspect()));
+  };
+
+  /* Fingers */
+
+  const fingers = new Map<number, Finger>();
+  /** The place where one finger came down; gone as soon as it is no tap any more. */
+  let down: Finger | undefined;
+  let looked = false;
+  const inPicture = ({ x, y }: Finger): [number, number] => {
+    const box = canvas.getBoundingClientRect();
+    return [(x - box.left) / box.width, (y - box.top) / box.height];
+  };
+  const tap = (finger: Finger): void => {
+    if (!position || !ready) return;
+    const { black, dests } = position;
+    const standing = men
+      .filter(({ taken }) => !taken)
+      .flatMap(({ square, kind }) => {
+        const outline = outlines.get(kind);
+        const [x, z] = spotOf(square, black);
+        return outline ? [{ square, x, z, outline }] : [];
+      });
+    const meant = tapOn(squaresOn(rayAt(viewOf(camera, aspect()), ...inPicture(finger)), standing, black), chosen?.square, dests);
+    if (meant === 'nothing') return;
+    chosen = undefined;
+    if (meant !== 'drop') {
+      if ('choose' in meant) {
+        chosen = { square: meant.choose, at: performance.now() };
+        events.pick();
+      } else events.move(meant.from, meant.to);
+    }
+    renew();
+  };
+  const listen = <Name extends keyof HTMLElementEventMap>(name: Name, react: (event: HTMLElementEventMap[Name]) => void, passive = true): void =>
+    canvas.addEventListener(name, react as EventListener, { signal, passive });
+  listen('pointerdown', (event) => {
+    if (event.button !== 0 || fingers.size === 2) return;
+    canvas.setPointerCapture(event.pointerId);
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    down = fingers.size === 1 ? { x: event.clientX, y: event.clientY } : undefined;
+    if (going) looked = true;
+    going = undefined;
+  });
+  listen('pointermove', (event) => {
+    const before = fingers.get(event.pointerId);
+    if (!before) return;
+    const now = { x: event.clientX, y: event.clientY };
+    if (down && Math.hypot(now.x - down.x, now.y - down.y) < TAP_PX) return;
+    const start = down ?? before;
+    down = undefined;
+    const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1];
+    fingers.set(event.pointerId, now);
+    if (other) {
+      const [far, near] = [before, now].map((finger) => Math.max(20, Math.hypot(finger.x - other.x, finger.y - other.y))) as [number, number];
+      const [from, to] = [before, now].map((finger) => inPicture({ x: (finger.x + other.x) / 2, y: (finger.y + other.y) / 2 })) as [
+        [number, number],
+        [number, number],
+      ];
+      camera = pinched(camera, aspect(), near / far, from, to);
+    } else camera = turned(camera, (now.x - start.x) / canvas.clientWidth, (now.y - start.y) / canvas.clientWidth);
+    looked = true;
+    wake();
+  });
+  const lift = (event: PointerEvent, counts: boolean): void => {
+    if (!fingers.delete(event.pointerId)) return;
+    if (counts && down) tap(down);
+    down = undefined;
+    if (fingers.size > 0 || !looked) return;
+    looked = false;
+    events.look(camera);
+  };
+  listen('pointerup', (event) => lift(event, true));
+  listen('pointercancel', (event) => lift(event, false));
+  let turning: ReturnType<typeof setTimeout> | undefined;
+  listen(
+    'wheel',
+    (event) => {
+      const next = pinched(camera, aspect(), Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016)), inPicture({ x: event.clientX, y: event.clientY }), inPicture({ x: event.clientX, y: event.clientY }));
+      // At the end of the zoom the wheel moves the page again.
+      if (sameView(next, camera)) return;
+      event.preventDefault();
+      camera = next;
+      going = undefined;
+      wake();
+      clearTimeout(turning);
+      turning = setTimeout(() => events.look(camera), 300);
+    },
+    false,
+  );
+
+  /* The graphics chip */
+
+  const build = (): void => {
+    scene = createScene(canvas);
+    if (!scene) return;
+    fallen = [];
+    for (const [name, { shape, look }] of shapes) scene.shape(name, shape, look);
+    if (position) scene.side(position.black);
+    stale = true;
+  };
+  const give = (state: StageState, error?: unknown): void => {
+    if (signal.aborted) return;
+    if (error !== undefined) console.error(error);
+    events.tell(state);
+  };
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault();
+      // In the background nothing comes back before the player does.
+      const wait = (): void => {
+        waiting = setTimeout(() => (document.hidden ? wait() : give('failed', 'The 3D board was lost')), LOST_MS);
+      };
+      clearTimeout(waiting);
+      wait();
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      clearTimeout(waiting);
+      try {
+        build();
+        wake();
+      } catch (error) {
+        give('failed', error);
+      }
+    },
+    { signal },
+  );
+
+  const add = (name: Figure['shape'], shape: Shape, look?: Look): void => {
+    scene?.shape(name, shape, look);
+    shapes.set(name, look ? { shape, look } : { shape });
+  };
+  /** Lets the page breathe between two shapes: each of them takes a moment to make. */
+  const pause = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+  const load = async (): Promise<void> => {
+    build();
+    if (!scene) return give('unsupported');
+    for (const piece of PIECES) {
+      const shape = await shapeOf(piece, 'board');
+      if (signal.aborted) return;
+      add(piece, shape);
+      outlines.set(piece, outlineOf(shape, SCALE));
+      await pause();
+    }
+    if (position?.storm) {
+      try {
+        const { stormOf } = await import('../piece3d/storm/drums.ts');
+        const kind = men.find(({ storm }) => storm)?.kind ?? 'n';
+        const { shape, look } = await stormOf(kind, position.storm.number, 'board', TURNS[kind] - STORM_TURN);
+        if (!signal.aborted) add('storm', shape, look);
+      } catch (error) {
+        // Without its counter it is still a good piece.
+        console.error(error);
+      }
+    }
+    if (signal.aborted) return;
+    ready = true;
+    resize();
+    // The first picture is there before the board is shown.
+    tick(performance.now());
+    give('ready');
+  };
+  watchSize(canvas, resize, signal);
+  load().catch((error: unknown) => give('failed', error));
+
+  return {
+    show(next) {
+      const turnedRound = position !== undefined && position.black !== next.black;
+      const wanted = menOf(next.fen, next.storm?.square);
+      if (turnedRound) fallen = [];
+      if (!position || turnedRound) {
+        scene?.side(next.black);
+        men = wanted;
+      } else if (!sameMen(men, wanted)) {
+        men = changed(men, wanted, next.lastMove);
+        setOff = performance.now();
+      }
+      position = next;
+      if (chosen && !next.dests.has(chosen.square)) chosen = undefined;
+      renew();
+    },
+    winter(next) {
+      fall = next;
+      fallen = [];
+      renew();
+    },
+    home() {
+      if (sameView(camera, HOME)) return;
+      going = { from: camera, at: performance.now() };
+      wake();
+    },
+    placeOf: (square) => {
+      const [x, z] = spotOf(square, position?.black ?? false);
+      return project(viewOf(camera, aspect()), [x, 0, z]);
+    },
+    close() {
+      closing.abort();
+      clearTimeout(waiting);
+      clearTimeout(turning);
+      cancelAnimationFrame(frame);
+      scene?.free();
+    },
+  };
+}

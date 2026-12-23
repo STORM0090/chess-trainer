@@ -19,7 +19,7 @@ export interface Camera {
 }
 
 /** How the board stands before anybody has turned it. */
-export const HOME: Camera = { yaw: 0, pitch: 0.96, zoom: 1, x: 0, z: 0 };
+export const HOME: Camera = { yaw: 0, pitch: 0.84, zoom: 1, x: 0, z: 0 };
 
 export const LIMITS = { lowest: 0.42, highest: Math.PI / 2, farthest: 1, nearest: 3 };
 
@@ -30,7 +30,7 @@ export const THICK = 0.3;
 const TALL = 1.05;
 
 /** The view angle, from the middle to the edge of the picture. */
-const SLOPE = Math.tan((15 * Math.PI) / 180);
+const SLOPE = Math.tan((11 * Math.PI) / 180);
 /** Free room around the board, as a part of half the picture. */
 const MARGIN = 0.015;
 

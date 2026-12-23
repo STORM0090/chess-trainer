@@ -40,6 +40,12 @@ function snowHeight(column: number, row: number, x: number, y: number, amount: n
   return height * (1 + 0.16 * wave);
 }
 
+/** The snow of one square of the 3D board: `points`² heights, row after row. */
+export function heightsOf(column: number, row: number, amount: number, points: number): Float32Array {
+  const at = (index: number): number => (index + 0.5) / points - 0.5;
+  return Float32Array.from({ length: points * points }, (_, i) => snowHeight(column, row, at(i % points), at(Math.floor(i / points)), amount));
+}
+
 /** Draws the snow of one square. `size` is the side of a square in pixels of the canvas. */
 export function drawSnow(context: CanvasRenderingContext2D, size: number, column: number, row: number, amount: number, tints: Tints): void {
   // One pixel more on every side: the light needs the slope there too.

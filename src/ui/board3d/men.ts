@@ -101,6 +101,17 @@ export function changed(before: readonly Man[], after: readonly Man[], lastMove?
   return [...next, ...taken];
 }
 
+/** Whether both lists have the same pieces on the same squares, whatever way they are still on. */
+export function sameMen(a: readonly Man[], b: readonly Man[]): boolean {
+  const names = (men: readonly Man[]): string =>
+    men
+      .filter(({ taken }) => !taken)
+      .map(({ square, kind, white, storm }) => [square, kind, white, storm].join())
+      .sort()
+      .join(' ');
+  return names(a) === names(b);
+}
+
 /** The same pieces after their way. */
 export const settled = (men: readonly Man[]): Man[] =>
   men.filter(({ taken }) => !taken).map((man) => ({ ...man, from: man.square, hop: 0 }));
