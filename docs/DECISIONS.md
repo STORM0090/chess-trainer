@@ -31,6 +31,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
+| The 3D board (M15) | Where it is, what a tap means, the camera, how it is drawn, what it costs, format 11, the merge with M11 |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -807,7 +808,7 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   format 9 holds for the files of format 10 from the previews of this branch too (`tests/fixtures/backup-format-10.json`).
 - **The browser tests have a season of their own** (`e2e/test.ts`): summer by default, whatever the calendar says;
   `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge.
-- **Sizes**: precache 1,103 KiB (M12: 1,084), start-up scripts 123.4 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
+- **Sizes**: precache 1,103 KiB (M12: 1,084), start-up scripts 123.3 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
 - **What the independent review changed** (2026-12-23, on `98f749b`). The snow on the pieces was drawn in one go: with a processor
   four times slower the page stood still for 1.6 s when a game began, six times slower for 2.3 to 3.4 s, and moves made pieces stop on
   their way. It had been measured at a density of 1, the phone has 3. Now it takes a third of the time, in short stretches, and gives
@@ -816,6 +817,51 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   more (`isolation` on `.board`). A window that is pulled draws its snow once it stands still, and pictures of old sizes are let go.
   Seven browser tests more: silence with all sounds off, the time of the bells, a style that comes late, snow that grows, the window. Each of
   ten faults put in on purpose is found by a test.
+
+## The 3D board (M15, branch `m15` from `m14`, 2026-12-23)
+
+The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left open:
+
+- **Where.** Every game against the bot, free or out of a trap. The button "3D" stands in a row of its own under the board, with
+  "Вернуть вид" beside it. The choice is remembered like the camera: the next game opens as the last one was seen.
+- **Our own renderer, extended** (`src/ui/board3d/`), no library. `camera.ts`, `men.ts` and `pick.ts` are only numbers and have unit
+  tests; `scene.ts` draws; `stage.ts` brings touches, time and picture together; `Board3D.tsx` takes the same props as `Board`.
+  The pieces are those of M12 with fewer points, on the board and its shadows about 185,000 triangles.
+- **What a tap means.** The eye sees a slanted board, and a tall piece hides the square behind it. So the line of sight goes on through the
+  player's own pieces to the first square with which something can be done: a tap on the king in front of a pawn that can move means the pawn.
+  It never goes on behind a piece of the other side. A tap that hits a piece with which nothing can be done keeps the choice;
+  the chosen piece itself, or an empty square, lets it go. A piece cannot be dragged: one finger turns the board.
+- **The camera** goes all the way round, from 24 degrees above the table to straight from above, and up to three times nearer. Without zoom
+  the whole board is in the picture from every side. It is stored when the finger is lifted; `null` is the first view, and then "Вернуть вид" is
+  not active.
+- **One look for all styles**: wood, as on the screen "Фигуры". The styles of M12 are flat pictures; five sets of 3D pieces would be a stage
+  of their own.
+- **StormTrack**: until M13 the king's knight of the player stands on "Механизм" with the example 147, in previews only (`TRIAL`).
+  `src/core/track.ts` follows the piece through the moves of the game, so a take-back brings it back too. M13 has to put the
+  chosen piece and its count there (`useStorm` in `GameBoard.tsx`).
+- **The winter** takes the same numbers as the usual board (`src/core/snow.ts`). On the ground lies a cloth with the heights of
+  `winter/ground.ts`, on a piece everything that looks up is white. Flakes, bells and crunch are the same code as on the usual board.
+- **When it does not work** the usual board stays or comes back, with a message: no WebGL 2, a file that does not come, a shader that is refused,
+  a graphics chip that lost everything and does not come back within 2.5 s (in the background nobody waits). The game goes on.
+- **It opens without a pause.** A graphics chip needs 0.25 to 0.45 s for each of the big shaders, and whoever asks for the result makes the page
+  stand still: 0.65 and 0.57 s even on a fast computer. Now they are made beside the page (`KHR_parallel_shader_compile`) while the usual board
+  stays on the screen; after 5 s the page asks all the same.
+- **What it costs**, with a real graphics chip (GTX 1660) and the processor slowed down six times: open after 1.7 s, 2.0 s in
+  winter (0.7 s at full speed), the longest task 0.28 s; turning 60 frames a second; in a move the longest gap is 30 to 40 ms, once 106 ms,
+  at the first move in the snow. A picture is drawn only when something changes: a board that nobody touches takes 0.1 % of the main
+  thread, 3 to 5 % in winter, for the flakes. Density at most 2.5. **How warm a phone gets nobody has measured.**
+- **Format 11** of the progress file: `board3d` and `camera` in the settings (`tests/fixtures/backup-format-11.json`). What is written above about
+  `timeControl` and the files of formats 9 and 10 holds for format 11 too: files from the previews of this branch have no
+  `timeControl`, and a missing one must get the default.
+- **At the merge with M11** (`PlayScreen.tsx`, `Board.tsx`): `GameBoard` takes the place of `Board`. The clock of the player has to stand between
+  the board and the row with "3D", so `GameBoard` needs a place for it. `onMove` has a third argument there: the 3D board calls it with `false`.
+  Hints work already (the type `BoardHint` is the same), a take-back and a loss on time too: both only change the position and the legal moves. A move ahead
+  does not exist in 3D: taps while the bot thinks do nothing. Decide with the owner whether it is wanted there.
+- **The browser tests** draw without a graphics chip: 0.17 s for a picture, 0.25 in winter, on all cores. So `e2e/board3d.spec.ts` has a
+  density of 1, a longer limit, and moves only where the way of a piece is tested. `data-rest` on the canvas says that nothing moves, and how the
+  camera stands; from that the tests work out where a square is. Do not run that file beside the others: they starve each other.
+- **Sizes**: precache 1,137 KiB (M14: 1,103), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
+  board is a file of 29 kB (12 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
 
 ## Known open points
 
