@@ -4,10 +4,12 @@ Source code: https://github.com/STORM0090/chess-trainer
 Parts of the app and their licenses. Full texts follow; a text that is the same as an
 earlier one is not repeated.
 
-== Piece set "cburnett" by Colin M.L. Burnett (GPLv2 or later), shipped inside chessground.
-   See https://github.com/lichess-org/lila/blob/master/COPYING.md
+== Chess pieces, from https://github.com/lichess-org/lila (see COPYING.md there):
+   "cburnett" by Colin M.L. Burnett (GPLv2 or later): the style "Классика" and, redrawn as neon, "Киберпанк".
+   "merida" by Armando Hernandez Marroquin (GPLv2 or later): the style "Турнирный".
+   "mpchess" by Maxime Chupin (GPLv3 or later): the style "Минимализм".
 
-== Head of the 3D knight: made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.
+== Head of the knight in 3D and in the style "Реалистичный": made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.
    https://github.com/clarkerubber/Staunton-Pieces
 
 The MIT License (MIT)
