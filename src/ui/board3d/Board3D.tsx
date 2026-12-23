@@ -75,24 +75,24 @@ export function Board3D(props: Board3DProps) {
     });
   }, [props.fen, props.orientation, props.dests, props.waiting, props.storm, props.snow, props.hint && JSON.stringify(props.hint)]);
 
+  // Not installed yet and no network: a board without snow is a whole board.
+  const winter = () => loadPart(() => import('../winter/cover3d')).catch(() => undefined);
   const snows = useSnows();
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!snows) return;
+    stage.current?.winter(winter().then((part) => part?.heightsOf));
+    return () => stage.current?.winter(undefined);
+  }, [snows]);
+  useEffect(() => {
+    if (!snows || !shown) return;
     let alive = true;
-    loadPart(() => import('../winter/cover3d')).then(
-      ({ heightsOf, openWeather }) => {
-        if (!alive) return;
-        stage.current?.winter(heightsOf);
-        if (shown && box.current) weather.current = openWeather(box.current, () => box.current);
-      },
-      // Not installed yet and no network: a board without snow is a whole board.
-      () => undefined,
-    );
+    winter().then((part) => {
+      if (alive && part && box.current) weather.current = part.openWeather(box.current, () => box.current);
+    });
     return () => {
       alive = false;
       weather.current?.free();
       weather.current = null;
-      stage.current?.winter(undefined);
     };
   }, [snows, shown]);
 

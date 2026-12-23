@@ -51,8 +51,8 @@ export type Fall = (column: number, row: number, amount: number, points: number)
 export interface Stage {
   /** Shows the position. What is new in it goes to its place. */
   show(position: Position): void;
-  /** Lets snow lie where the position has it. */
-  winter(fall: Fall | undefined): void;
+  /** Lets snow lie where the position has it, as soon as this part has come. The first picture waits for it. */
+  winter(fall: Promise<Fall | undefined> | undefined): void;
   /** The camera goes back to where it was at first. */
   home(): void;
   /** Where the middle of a square is seen, or what is so high above it, in parts of the picture. */
@@ -109,6 +109,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   let going: { from: Camera; at: number } | undefined;
   let camera = kept(first);
   let fall: Fall | undefined;
+  let coming: Promise<Fall | undefined> | undefined;
   /** The snow that lies on every square now, by its place on the screen. */
   let fallen: (number | undefined)[] = [];
   let frame = 0;
@@ -418,6 +419,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       await pause();
     }
     await dress();
+    await coming;
     while (!signal.aborted && !able()) await pause();
     if (signal.aborted) return;
     ready = true;
@@ -452,10 +454,16 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       renew();
     },
     winter(next) {
-      fall = next;
-      fallen = [];
-      if (next) scene?.winter();
-      renew();
+      coming = next;
+      const take = (found: Fall | undefined): void => {
+        if (signal.aborted || coming !== next) return;
+        fall = found;
+        fallen = [];
+        if (found) scene?.winter();
+        renew();
+      };
+      if (next) next.then(take);
+      else take(undefined);
     },
     home() {
       going = { from: camera, at: performance.now() };

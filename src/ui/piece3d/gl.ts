@@ -14,9 +14,13 @@ export interface Program {
   place(name: string): WebGLUniformLocation | null;
 }
 
+/** A chip that never says that it has finished is asked directly after this time, in milliseconds. */
+const PATIENCE_MS = 5000;
+
 /** `attributes` get the places 0, 1, 2 and so on in every program, so one description of the points fits them all. */
 export function makeProgram(gl: WebGL2RenderingContext, points: string, colours: string, attributes: string[]): Program {
   const beside = gl.getExtension('KHR_parallel_shader_compile');
+  const started = performance.now();
   const made = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, points],
@@ -32,7 +36,7 @@ export function makeProgram(gl: WebGL2RenderingContext, points: string, colours:
   gl.linkProgram(made);
   const places = new Map<string, WebGLUniformLocation | null>();
   return {
-    ready: () => !beside || gl.getProgramParameter(made, beside.COMPLETION_STATUS_KHR) === true,
+    ready: () => !beside || gl.getProgramParameter(made, beside.COMPLETION_STATUS_KHR) === true || performance.now() - started > PATIENCE_MS,
     check() {
       if (gl.getProgramParameter(made, gl.LINK_STATUS) || gl.isContextLost()) return;
       const logs = gl.getAttachedShaders(made)?.map((shader) => gl.getShaderInfoLog(shader));
