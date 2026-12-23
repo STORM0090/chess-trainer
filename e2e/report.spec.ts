@@ -103,6 +103,17 @@ test('the report of a game, the badge on the board, and its sound', async ({ pag
   await page.getByRole('button', { name: 'Повернуть' }).tap();
   expect((await place())?.y).not.toBe(before?.y);
 
+  // The switch of the sounds holds for badges too, and a review survives a look at the settings.
+  await page.goto('./#/settings');
+  await page.getByText('Звуки ходов').tap();
+  await heard(page);
+  await page.goto('./#/report/moves');
+  await page.getByRole('button', { name: 'Назад' }).tap();
+  await next(page).tap();
+  await expect(title(page)).toHaveText('Ход 5 белых');
+  await page.waitForTimeout(400);
+  expect(await heard(page)).toEqual([]);
+
   // Back in the report, and from there back to the list of games.
   await page.getByRole('link', { name: 'Отчёт' }).tap();
   await expect(row).toBeVisible();
@@ -117,6 +128,11 @@ test('a mistake: the next one, the best move, and finding it oneself', async ({ 
   // The game can be opened while the engine works.
   await page.getByRole('link', { name: 'Смотреть партию' }).tap();
   await expect(title(page)).toHaveText('Ход 1 белых');
+  // Badges that arrive do not push the current move out of the row.
+  const far = page.locator('.report-move').nth(7);
+  await far.evaluate((button: HTMLElement) => button.click());
+  await expect(far.locator('svg')).toBeVisible({ timeout: 60_000 });
+  await expect(far).toBeInViewport({ ratio: 1 });
   await page.getByRole('link', { name: 'Отчёт' }).tap();
   await finished(page);
   await page.getByRole('link', { name: 'Смотреть партию' }).tap();
@@ -131,9 +147,9 @@ test('a mistake: the next one, the best move, and finding it oneself', async ({ 
   await page.getByRole('button', { name: 'Найди сам' }).tap();
   await expect(page.getByText('Найдите ход сильнее. Ходят белые.')).toBeVisible();
   await playMove(page, 'a2a3', 'white');
-  await expect(page.getByText('a3 не лучше. Попробуйте ещё раз.')).toBeVisible();
+  await expect(page.getByText('a3: есть ход сильнее. Попробуйте ещё раз.')).toBeVisible();
   await playMove(page, 'f3f6', 'white');
-  await expect(page.getByText('Qf6 не лучше. Попробуйте ещё раз.')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Qf6: есть ход сильнее. Попробуйте ещё раз.')).toBeVisible({ timeout: 20_000 });
   await playMove(page, 'f3f7', 'white');
   await expect(page.getByText('Верно: Qxf7# — хороший ход.')).toBeVisible();
 

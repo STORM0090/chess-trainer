@@ -84,14 +84,17 @@ export function parseEvaluation(output: string[]): Evaluation & { nodes: number 
   let nodes = 0;
   let last: ReturnType<typeof parseInfo>;
   let best: string | undefined;
+  const lines = new Map<string, string[]>();
   for (const line of output) {
     const info = parseInfo(line);
     nodes = Math.max(nodes, info?.nodes ?? 0);
     if (info?.score && !info.bound) last = info;
+    // The move may change after the last finished score: its line is then in a line with a bound.
+    if (info?.pv?.[0]) lines.set(info.pv[0], info.pv);
     best ??= parseBestMove(line)?.bestMove;
   }
   if (!last?.score || best === undefined) throw new Error('The engine gave no evaluation');
-  const pv = last.pv?.[0] === best ? last.pv : [best];
+  const pv = last.pv?.[0] === best ? last.pv : (lines.get(best) ?? [best]);
   return { [last.score.type]: last.score.value, best, pv, nodes };
 }
 

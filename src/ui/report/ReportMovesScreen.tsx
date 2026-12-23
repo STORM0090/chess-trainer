@@ -258,7 +258,8 @@ function MoveRow({ review, ply, onPick }: { review: Review; ply: number; onPick:
               onClick={() => onPick(move.ply + 1)}
             >
               {text}
-              {badge && <BadgeIcon badge={badge} />}
+              {/* The place is kept from the start: a badge that arrives does not move the row. */}
+              {badge ? <BadgeIcon badge={badge} /> : <span class="badge-icon" />}
             </button>
           </li>
         );

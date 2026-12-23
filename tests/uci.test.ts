@@ -70,6 +70,15 @@ describe('the evaluation of a review search', () => {
     expect(found).toEqual({ cp: 31, best: 'e2e4', pv: ['e2e4', 'e7e5'], nodes: 200_000 });
   });
 
+  it('takes the line of the best move also from an unfinished depth', () => {
+    const found = parseEvaluation([
+      'info depth 9 multipv 1 score cp 31 nodes 90000 time 100 pv e2e4 e7e5',
+      'info depth 10 multipv 1 score cp 45 lowerbound nodes 150000 time 170 pv d2d4 d7d5',
+      'bestmove d2d4 ponder d7d5',
+    ]);
+    expect(found).toEqual({ cp: 31, best: 'd2d4', pv: ['d2d4', 'd7d5'], nodes: 150_000 });
+  });
+
   it('keeps the distance of a mate, and never a line of another move', () => {
     const lines = ['info depth 5 score mate -2 nodes 500 time 3 pv e8e7 h5f7', 'bestmove e8d8'];
     expect(parseEvaluation(lines)).toEqual({ mate: -2, best: 'e8d8', pv: ['e8d8'], nodes: 500 });

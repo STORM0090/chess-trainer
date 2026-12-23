@@ -177,12 +177,13 @@ const LINE_LIMIT = 8;
  * Points of material the mover has lost at the last quiet position of the engine's line after
  * the move (nobody in check, no capture next); 0 when nothing is lost.
  */
-export function materialLost(move: GameMove, line: string[]): number {
+export function materialLost(move: GameMove, line: string[], limit = LINE_LIMIT): number {
   const chess = new Chess(move.after);
   const start = balance(move.before, move.side);
   let quiet = start;
+  let last: Move | undefined;
   for (let index = 0; ; index++) {
-    const uci = index < LINE_LIMIT ? line[index] : undefined;
+    const uci = line[index];
     let next: Move | undefined;
     if (uci) {
       try {
@@ -192,9 +193,12 @@ export function materialLost(move: GameMove, line: string[]): number {
         // The line of the engine ends here.
       }
     }
-    if (!chess.isCheck() && !(next && (next.captured || next.promotion))) quiet = balance(chess.fen(), move.side);
-    if (!next) break;
-    chess.move(next);
+    // Where the line ends after a capture, the piece may still be taken back.
+    const pending = next ? next.captured || next.promotion : last?.captured && exchange(chess, last.to) > 0;
+    if (!chess.isCheck() && !pending) quiet = balance(chess.fen(), move.side);
+    // The move after the limit was only looked at, to know whether the position is quiet.
+    if (!next || index >= limit) break;
+    last = chess.move(next);
   }
   return Math.max(0, start - quiet);
 }
@@ -277,7 +281,8 @@ export async function judge(
   if (isBook(move.after)) return { badge: 'book' };
   if (before.best !== move.uci) return { badge: lossOf(before, after) < LOSS.good ? 'excellent' : 'good' };
 
-  const win = winOf(before);
+  // The two searches may disagree: praise only what both of them find good.
+  const win = Math.min(winOf(before), 100 - winOf(after));
   if (win < ONLY.minWin) return { badge: 'best' };
   const offer = offerOf(move.before, move.uci);
   const offers = offer.points >= SACRIFICE.points && win >= SACRIFICE.minWin;
@@ -299,7 +304,7 @@ export async function judge(
   ) {
     return { badge: 'brilliant', sacrificed: offer.capture.captured };
   }
-  return { badge: !obvious && win - secondWin >= ONLY.gap ? 'only' : 'best' };
+  return { badge: !obvious && winOf(before) - secondWin >= ONLY.gap ? 'only' : 'best' };
 }
 
 /** After the capture and the best answer the material is still gone, or it is mate. */
@@ -384,12 +389,14 @@ export function explain(move: GameMove, before: Evaluation, after: Evaluation): 
   if (after.best) {
     const gain = gainOf(playUci(new Chess(move.before), move.uci));
     const reply = playUci(chess, after.best);
-    const undefended = !chess.moves({ verbose: true }).some((answer) => answer.to === reply.to);
+    // A pinned defender is seen on the board: then nothing is said about a missing defence.
+    const undefended = chess.attackers(reply.to, chess.turn()).length === 0;
     if (reply.captured && reply.captured !== 'p' && undefended && VALUE[reply.captured] - gain >= 2) {
       return { kind: 'hanging', piece: reply.captured, square: reply.to };
     }
   }
-  const points = materialLost(move, after.pv);
+  // Not when the longer line wins it back.
+  const points = Math.min(materialLost(move, after.pv), materialLost(move, after.pv, Infinity));
   return points > 0 ? { kind: 'material', points } : { kind: 'better' };
 }
 

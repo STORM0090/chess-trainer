@@ -93,6 +93,12 @@ describe('material', () => {
     expect(materialLost(move, ['c6e5', 'd2d4', 'e5g6']), 'a knight for a pawn').toBe(2);
     expect(materialLost(move, ['a7a6']), 'nothing taken').toBe(0);
     expect(materialLost(move, ['not a move'])).toBe(0);
+    expect(materialLost(lastMove('e4 d5 exd5 Qxd5 a3'), ['d5g2']), 'the bishop can take back').toBe(0);
+    // Eight half-moves end in the middle of a trade: the recapture is seen, not counted as quiet.
+    const long = lastMove('e4 e5 Nf3 Nc6 a3');
+    const line = ['a7a6', 'b2b3', 'b7b6', 'c2c3', 'g7g6', 'd2d3', 'f7f6', 'f3e5', 'c6e5'];
+    expect(materialLost(long, line), 'a pawn won by a knight that is taken next').toBe(0);
+    expect(materialLost(long, line, Infinity), 'and the whole line').toBe(2);
     // The trade is not over while captures go on.
     expect(materialLost(lastMove('e4 d5 exd5'), ['d8d5', 'b1c3', 'd5a5'])).toBe(0);
   });
@@ -173,6 +179,11 @@ describe('badges', () => {
     expect(await badgeOf(played, cp(cpFor(44), 'f1b5'), cp(50))).toEqual({ badge: 'best' });
   });
 
+  it('no praise when the search after the move disagrees', async () => {
+    expect(await badgeOf(LEGAL, cp(5, 'f3e5'), cp(150))).toEqual({ badge: 'best' });
+    expect(await badgeOf('e4 e5 Nf3 Nc6 Bb5', cp(0, 'f1b5'), cp(300))).toEqual({ badge: 'best' });
+  });
+
   it('an obvious move is no "!": taking back, or taking what is free', async () => {
     expect(await badgeOf('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6', cp(0, 'd7c6'), cp(0))).toEqual({ badge: 'best' });
     expect(await badgeOf('e4 e5 Nf3 Nc6 Bb5 Qg5 Nxg5', cp(900, 'f3g5'), cp(-900))).toEqual({ badge: 'best' });
@@ -208,6 +219,14 @@ describe('explanations', () => {
     expect(explain(defended, cp(30, 'f1b5'), cp(300, 'c6e5', 'd2d4', 'e5g6'))).toEqual({ kind: 'hanging', piece: 'n', square: 'e5' });
     const guarded = lastMove('e4 d5 Nc3 dxe4 Bc4 Nf6 Qh5');
     expect(explain(guarded, cp(0, 'c3e4'), cp(900, 'f6h5')).kind).toBe('hanging');
+  });
+
+  it('a pinned defender is not called a missing one', () => {
+    const before = new Chess('6k1/p5p1/5n2/8/8/2B3R1/8/6K1 b - - 0 1');
+    const fen = before.fen();
+    before.move('a5');
+    const move: GameMove = { ...QUIET, ply: 1, side: 'black', san: 'a5', uci: 'a7a5', from: 'a7', to: 'a5', before: fen, after: before.fen() };
+    expect(explain(move, cp(0, 'g8f7'), cp(400, 'c3f6')).kind).toBe('material');
   });
 
   it('otherwise there is a better move, and nothing is claimed', () => {
