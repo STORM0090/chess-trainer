@@ -197,6 +197,8 @@ body {
   align-items: center;
   gap: 0.5rem;
   width: var(--board-size);
+  /* On a phone held sideways the board is narrower than two buttons. */
+  min-width: min-content;
   padding: 0 0.5rem;
 }
 
