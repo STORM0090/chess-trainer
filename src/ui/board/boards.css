@@ -169,7 +169,8 @@ cg-board,
   background-image: var(--piece);
 }
 .cg-wrap piece.black,
-.sample .black {
+.sample .black,
+.promotion-piece.black::before {
   filter: var(--halo);
 }
 

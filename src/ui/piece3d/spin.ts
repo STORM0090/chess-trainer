@@ -24,6 +24,10 @@ const UP_AND_DOWN = 2.4;
 const LOWEST = -0.45;
 const HIGHEST = 1.4;
 const FASTEST = 20;
+/** A key that is held turns the piece about once in a second. */
+const FASTEST_KEY = 6;
+/** With less motion a key turns the piece by this part of what it adds to the speed. */
+const STEP = 0.1;
 /** A swipe to the side is never quite level. Without the finger the tilt goes on with this part of its speed. */
 const TILT_ON = 0.25;
 /** The speed of the finger is taken from its last moves. */
@@ -56,6 +60,17 @@ export function release(spin: Spin, touches: Touch[], now: number, width: number
     ...spin,
     yawSpeed: within((last.x - first.x) * perSecond * ACROSS, -FASTEST, FASTEST),
     pitchSpeed: within((last.y - first.y) * perSecond * UP_AND_DOWN, -FASTEST, FASTEST) * TILT_ON,
+  };
+}
+
+/** A key gives the piece a push, or, with less motion, turns it by a step. */
+export function pushed(spin: Spin, yaw: number, pitch: number, calm: boolean): Spin {
+  if (calm) return { ...STILL, yaw: spin.yaw + yaw * STEP, pitch: within(spin.pitch + pitch * STEP, LOWEST, HIGHEST) };
+  return {
+    ...spin,
+    yawSpeed: within(spin.yawSpeed + yaw, -FASTEST_KEY, FASTEST_KEY),
+    pitchSpeed: within(spin.pitchSpeed + pitch, -FASTEST_KEY, FASTEST_KEY),
+    glide: STILL.glide,
   };
 }
 

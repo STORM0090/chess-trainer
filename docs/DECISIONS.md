@@ -731,7 +731,9 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
 Built in a parallel chat, before M11, on the owner's word. The plan and the mockups are in `docs/PLAN.md`, "M12" and "M13".
 
 - **At the merge after M11.** The file format is 9; 8 belongs to M11, whose fields have to be read for
-  every format from 8 on. The colours of premoves are already in `boards.css` for all boards: the
+  every format from 8 on. M11 calls a file without `timeControl` damaged, but the files of format 9 that were saved in
+  the previews of this branch have none: there a missing one has to get the default, as `soundVolume ?? 'normal'` does
+  for format 7. `tests/fixtures/backup-format-9.json` is such a file; it must stay as it is and open. The colours of premoves are already in `boards.css` for all boards: the
   library's `chessground.brown.css`, which had them, is not used any more.
 - **The owner's choice after the pass on the S24 (2026-12-23).** Of the three looks of StormTrack "Механизм" stays;
   "Молния" and "Циклон" are deleted. The style "Реалистичный" is deleted with its pictures and the scripts that drew
@@ -758,10 +760,16 @@ Built in a parallel chat, before M11, on the owner's word. The plan and the mock
 - **The counter of StormTrack** (`src/ui/piece3d/storm/`) is a file of its own, loaded when it is wanted. Until M13
   counts, it can be seen on the pieces screen with a switch and the example number 147, and only where the test clock
   is: previews and test builds (`TRIAL` in `build-info.ts`).
-- **Sizes** after the choice, with T1: precache 1,083 of 1,200 KiB (before: 1,123 without T1), start-up scripts
-  121.9 of 130 kB. The budget is not raised.
+- **Sizes** after the choice, with T1: precache 1,084 of 1,200 KiB (before: 1,123 without T1), start-up scripts
+  122.1 of 130 kB. The budget is not raised.
 - **Every working folder has its own port for the browser tests**, and a server that is already running is
   never used: two chats may test at the same time.
+- **What the independent review changed** (2026-12-23, on `1206aef`). The line about the mixture is always there and
+  always two lines high, so the buttons below it do not jump. Vite asks for a style sheet only once, also when it did not
+  come: `loadPart` (`src/ui/load-part.ts`) asks for the missing ones again before any lazy part is opened. A board no
+  longer waits for the pieces of its style. Black pieces have their light edge in the promotion dialog too. The brass
+  rings of the counter had small holes. With less motion the arrow keys turn a piece by steps, and a held key has a top
+  speed. A window that goes to a denser screen gets a finer picture (`watch-size.ts`). Two tests proved less than they said.
 
 ## Winter mode (M14, branch `m14` from `m12`, 2026-12-23)
 
