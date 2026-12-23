@@ -146,7 +146,8 @@ describe('reviews', () => {
 });
 
 describe('unlocking', () => {
-  const order = ['a', 'b', 'c', 'd'];
+  const ids = ['a', 'b', 'c', 'd'];
+  const order = ids.map((id) => ({ id }));
 
   it('opens the first trap and then one trap after each mastered one', () => {
     expect([...unlockedIds(order, {})]).toEqual(['a']);
@@ -189,8 +190,8 @@ describe('unlocking', () => {
     const a = learned('a', 1, EVENING);
     const b = learned('b', 1, EVENING - 3 * DAY_MS);
     const traps = { a, b, c: emptyProgress('c') };
-    expect(dueReviews(order, traps, EVENING)).toEqual(['b']);
-    expect(dueReviews(order, traps, NEXT_MORNING)).toEqual(['b', 'a']);
+    expect(dueReviews(ids, traps, EVENING)).toEqual(['b']);
+    expect(dueReviews(ids, traps, NEXT_MORNING)).toEqual(['b', 'a']);
   });
 });
 

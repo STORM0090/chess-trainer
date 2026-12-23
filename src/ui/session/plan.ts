@@ -10,7 +10,7 @@ import { trapOrder } from '../trap/access';
 
 /** The open trap that is not learned yet and may be practised today. */
 export function trapOfTheDay(data: AppData, day: DayRecord): { id: string; stepsLeft: number; isNew: boolean } | undefined {
-  const open = unlockedIds(trapOrder(), data.traps);
+  const open = unlockedIds(allTraps(), data.traps);
   const candidates = allTraps()
     .filter((trap) => open.has(trap.id) && (data.traps[trap.id]?.learnedAt ?? null) === null)
     .map((file) => {
@@ -65,7 +65,7 @@ export function isPlayable(item: SessionItem, data: AppData, pool: PuzzleEntry[]
   const progress = data.traps[item.id] ?? emptyProgress(item.id);
   if (item.kind === 'trapReview') return isReviewDue(progress, now);
   return (
-    unlockedIds(trapOrder(), data.traps).has(item.id) &&
+    unlockedIds(allTraps(), data.traps).has(item.id) &&
     progress.learnedAt === null &&
     nextChainStep(trap, progress) !== undefined
   );

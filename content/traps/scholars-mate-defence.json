@@ -118,6 +118,68 @@
         "end": "checkmated",
         "ok": true
       }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Qh5 Bc5?? 3.Qxe5+",
+      "explanation": {
+        "ru": "Так нельзя: пешка e5 осталась без защиты. Ферзь берёт её с шахом и нападает на слона c5.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -344,
+        "best": "c5e7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Bc4 Bc5 3.Qh5 g6?? 4.Qxe5+",
+      "explanation": {
+        "ru": "Так нельзя: ферзь нападает не только на f7, но и на e5. Он берёт эту пешку с шахом и нападает на ладью h8.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -873,
+        "best": "e8f8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Bc4 Bc5 3.Qh5 Nf6?? 4.Qxf7#",
+      "explanation": {
+        "ru": "Так нельзя: конь напал на ферзя, но не защитил f7, и ферзь ставит там мат.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmated",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Qh5 d6 3.Bc4 Nf6?? 4.Qxf7#",
+      "explanation": {
+        "ru": "Так нельзя: пешка d6 защитила e5, но f7 защищает только король. Конь на f6 этого не меняет, и ферзь ставит на f7 мат.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "end": "checkmated",
+        "ok": true
+      }
     }
   ],
   "sources": [

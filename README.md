@@ -3,7 +3,7 @@
 Learn chess opening traps and basic tactics in five minutes a day.
 A phone-first PWA for beginner-level players. The UI is in Russian.
 
-**Status:** early development. Stage M3 is done: 32 verified opening traps with a View mode, a
+**Status:** early development. Stage M3 is done: 40 verified opening traps with a View mode, a
 Learn mode with hints and a backward chain; progress is saved on the device, learned traps
 come back in spaced reviews, and the progress file can be exported and imported.
 Stages M4 to M8a are done too: puzzles from the Lichess database (CC0) in nine themes with an

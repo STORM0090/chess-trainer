@@ -1,7 +1,7 @@
 import type { TrapFile } from '../../../shared/trap-types.ts';
 import { allTraps, getTrap } from '../../content/traps';
 import { chainLength, nextChainStep } from '../../core/chain';
-import { dueReviews, emptyProgress, trapStatus, unlockedIds, type AppData } from '../../core/progress';
+import { dueReviews, emptyProgress, trapInHand, trapStatus, unlockedIds, type AppData } from '../../core/progress';
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { appNow, useStore } from '../../storage/store';
@@ -20,13 +20,13 @@ function byStage(traps: TrapFile[]): [number, TrapFile[]][] {
 }
 
 /** What to do now: due reviews first, then the next step of the trap in progress. */
-function Today({ data, open }: { data: AppData; open: Set<string> }) {
+function Today({ data }: { data: AppData }) {
   const traps = allTraps();
   const now = appNow();
   const due = dueReviews(trapOrder(), data.traps, now);
   const mastered = traps.filter((trap) => trapStatus(data.traps[trap.id]) === 'mastered').length;
-  // The open trap that is not learned yet. With one trap opening at a time there is one at most.
-  const current = traps.find((trap) => open.has(trap.id) && (data.traps[trap.id]?.learnedAt ?? null) === null);
+  const currentId = trapInHand(traps, data.traps);
+  const current = traps.find((trap) => trap.id === currentId);
   const compiled = current && getTrap(current.id);
   const step = compiled && nextChainStep(compiled, data.traps[compiled.file.id] ?? emptyProgress(compiled.file.id));
   // Learned but not reviewed yet: the trap everything is waiting for.
@@ -66,13 +66,13 @@ function Today({ data, open }: { data: AppData; open: Set<string> }) {
 /** Every trap, grouped by ladder stage, with the player's status. Viewing is always open. */
 export function TrapListScreen() {
   const { data } = useStore();
-  const open = unlockedIds(trapOrder(), data.traps);
+  const open = unlockedIds(allTraps(), data.traps);
   const worked = new Set(data.games.filter((game) => game.outcome === 'worked').map((game) => game.trapId));
 
   return (
     <div class="screen list-screen">
       <h1 class="screen-title">{t.traps.title}</h1>
-      <Today data={data} open={open} />
+      <Today data={data} />
       <p class="hint">{t.traps.intro}</p>
       {byStage(allTraps()).map(([stage, traps]) => (
         <section key={stage} class="stage">

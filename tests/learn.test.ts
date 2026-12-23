@@ -12,7 +12,7 @@ function trap(id: string) {
 describe('trap content in the app', () => {
   it('loads every verified trap, ordered by stage', () => {
     const traps = allTraps();
-    expect(traps.length).toBeGreaterThanOrEqual(32);
+    expect(traps.length).toBe(40);
     const stages = traps.map((file) => file.stage);
     expect(stages).toEqual([...stages].sort((a, b) => a - b));
     // Inside a stage the `order` field decides: 1, 2, 3 with no gaps and no repeats.
@@ -30,6 +30,7 @@ describe('trap content in the app', () => {
       'legal-mate',
       'mortimer-trap',
       'englund-trap',
+      'early-queen-nd4',
     ]);
     expect(getTrap('no-such-trap')).toBeUndefined();
   });
