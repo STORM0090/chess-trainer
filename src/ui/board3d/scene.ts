@@ -203,6 +203,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     gl.uniformMatrix4fv(place('camera'), false, view.matrix);
     gl.uniformMatrix4fv(place('lamp'), false, lamp);
     gl.uniform3fv(place('eye'), view.eye);
+    gl.uniform1f(place('steep'), view.back[1]);
     if (!marks) return;
     gl.uniform2fv(place('squares'), marks.squares);
     gl.uniform3fv(place('walking'), marks.walking);

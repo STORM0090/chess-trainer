@@ -41,13 +41,19 @@ void main() {
   gl_Position = camera * vec4(place, 1);
 }`;
 
-/** The snow on a piece: it lies where the surface looks up, a little of it in patches. */
+/**
+ * The snow on a piece: it lies where the surface looks up, a little of it in patches. Seen from
+ * straight above there is nothing else, and White would look like Black. So the higher the eye, the
+ * less snow on what is above the foot.
+ */
 const CAP = `
+uniform float steep;
 void snowed(inout Surface s, float amount, vec3 up, vec3 p) {
   if (amount <= 0.) return;
   float rough = noise(p * 9.) * .6 + noise(p * 23.) * .4 - .5;
   float edge = mix(1.05, .62, amount);
   float cover = smoothstep(edge - .1, edge + .1, up.y + rough * mix(.9, .35, amount));
+  cover *= 1. - smoothstep(.86, .97, steep) * smoothstep(.22, .34, wood.y);
   s.base = mix(s.base, vec3(.62, .66, .72), cover);
   s.metal *= 1. - cover;
   s.lacquer *= 1. - cover;
