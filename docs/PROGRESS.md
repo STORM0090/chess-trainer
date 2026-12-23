@@ -19,8 +19,8 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
 | M8b batch 5 texts | `m8b` | merged into `main` (2026-12-22), no tag: the version is still 0.9.0 |
 | Release APK | tag `v0.9.0` | published and installed on the S24 (2026-12-23) |
-| M10 sounds, vibration, drag | `m10` | built; first pass by the owner on 2026-12-23, the changes asked for are in (calmer sounds, volume, smaller circle); waits for "Second pass" in `docs/QA/M10.md` |
-| M9 game review | none | plan approved; "!!", "!", "excellent", "good", badge sounds, game report and accuracy added and measured (2026-12-23); no code; next after M10 |
+| M10 sounds, vibration, drag | `m10` | passed on the S24 in the second pass, merged into `main`, `v0.10.0` (2026-12-23); iPad and Windows not checked |
+| M9 game review | none | plan approved; "!!", "!", "excellent", "good", badge sounds, game report and accuracy added, measured and approved (2026-12-23); no code; **starts when the owner says that the APK 0.10.0 installed over 0.9.0 and the progress is there** |
 | M11 clocks, M12 styles, M13 StormTrack, traps T1 and T2 | none | plan approved with six corrections (2026-12-23); no code |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
@@ -38,9 +38,9 @@ Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by 
 `main`.
 
 Step 6, the release APK: `v0.9.0` is published (2026-12-23), signed with the owner's key; the owner
-installed it on the S24, everything works. **Next: the owner checks M10 on
-the preview (`docs/QA/M10.md`): are the sounds good, is the drag pleasant.** After the "ok": merge, the
-signed APK 0.10.0, then M9 (section "M9") and the traps T1. The stability check of the
+installed it on the S24, everything works. M10 is in `main` with the tag
+`v0.10.0`. **Next: the owner installs the signed APK 0.10.0 over 0.9.0 and checks that the progress is
+still there.** After that word: M9 (section "M9"), and the traps T1. The stability check of the
 badges on the owner's 22 real games is done (local only); decided: 200,000 nodes in one pass.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
@@ -66,6 +66,9 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 - 2026-12-23: the owner made the signing key and the secrets; `v0.9.0` is the first signed release,
   installed on the S24. `cross-spawn`, `tar`, `terser` updated in the lock file. Plan of M10 to M13 and
   of 16 traps written from the owner's wishes, with counts from the Lichess database and mockups.
+
+  M10 (sounds, vibration, drag) passed on the S24 after a second pass and merged into `main`, `v0.10.0`.
+  Additions to M9 approved: badges "excellent" and "good", game report, accuracy, seven badge sounds.
 
 ## Working notes
 
