@@ -42,11 +42,6 @@ Things that only the owner decides or checks. Nothing here was done on the owner
 
 ## The APK
 
-- **The release APK on the phone** (`docs/QA/M7.md`, C3): save a progress file, uninstall the
-  debug APK, install `v0.9.0` from the Releases page, load the file.
-- **Build tools with advisories** (`npm audit`, 2026-12-23): 12, none in what is shipped.
-  `cross-spawn`, `tar` and `terser` have fixes without `--force`; a separate change, on the
-  owner's word.
 - **A debug APK cannot be installed over the debug APK of another run** (a new debug key
   every run): uninstall first and move the progress by file. A stable debug key would need a
   secret; say so if you want one.

@@ -18,8 +18,9 @@ project; `docs/DECISIONS.md` keeps the reasons. Every stage has its own branch, 
 | M7 (built; nothing installed on a device yet) | Capacitor project, debug APK in GitHub Actions, prepared signed release, local notifications, files through the share sheet, full license texts; explanations, batch 4 | `docs/QA/M7.md`: install, move the progress over, get a notification the next morning | medium |
 | M8a (merged into `main`, 2026-12-22) | Exercises from the owner's own games (PGN, on the device only) | `docs/QA/M8a.md`: import a real chess.com export | medium |
 | M8b (batch 5 texts only; merged into `main`, 2026-12-22) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
-| M9 (approved, not started; after the release APK) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | the checklist in "M9" below | medium |
-| M8c (on hold; after M9) | Basic mates and simple pawn endgames against the engine | to be written | large |
+| M10 to M13, traps T1 and T2 (proposed 2026-12-23) | Sounds, clocks, styles, StormTrack with a 3D piece, 16 traps | section "Stages after the first release" | |
+| M9 (approved, not started; after M10) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | the checklist in "M9" below | medium |
+| M8c (on hold; after M13) | Basic mates and simple pawn endgames against the engine | to be written | large |
 
 Dependencies that need the owner's approval when their stage starts: `@playwright/test` (M2,
 the smoke test; approved and added on 2026-11-13), `idb` and `ts-fsrs` (M3; approved and added on
@@ -48,12 +49,13 @@ goes on the earliest branch that has the problem and is merged forward along the
 4. **M8a**: finish the independent review (fresh context, the diff from `m7` to `m8a` only),
    the owner imports a real chess.com export, merge.
 5. **M8b, batch 5**: review of the texts by a fresh context, the owner reads them, merge.
-6. **Release APK**: the owner makes the signing key and the secrets (`docs/APK-SIGNING.md`).
-7. **M9, game review** (added by the owner on 2026-12-22; section "M9" below). Its release is
+6. **Release APK**: done, `v0.9.0` on 2026-12-23; installed on the S24.
+7. **M9, game review** (added by the owner on 2026-12-22; section "M9" below), after M10 (2026-12-23). The first of the two is
    the first update installed over the release APK, so it also checks that the progress stays.
 8. **M8c**, if the owner wants it: the reviews will show whether endgames cost points.
 
-On hold: **M8c** (basic mates and pawn endgames), decided after M9.
+On hold: **M8c** (basic mates and pawn endgames), decided after M13. The order since 2026-12-23 is
+in "Stages after the first release".
 Deferred: **batches 6 and 7**. Dropped: a separate opening-principles module; four or five
 principles go into the ШВУ checklist later.
 
@@ -172,6 +174,205 @@ test looks for the names in IndexedDB, localStorage and the progress file.
 
 Not in M9: stored reviews, opening names (the book has them in English), an evaluation graph,
 accuracy in percent.
+
+## Stages after the first release (owner's wishes of 2026-12-23; waits for the owner's "ok")
+
+`v0.9.0` is installed on the S24 and works. Order of the next stages:
+
+| # | Stage | Branch | Why here |
+| --- | --- | --- | --- |
+| 1 | M10: sounds, vibration, drag | `m10` | Small; M9 needs the sound code for its badges |
+| 2 | M9: game review, now also for games with the bot | `m9` | Approved earlier; section "M9" |
+| 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
+| 4 | M12: styles | `m12` | Its "realistic" pieces and M13 share the 3D models |
+| 5 | M13: StormTrack and the 3D piece | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
+| 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
+| in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1 |
+
+Every stage ends with a stop, a checklist and an APK installed over the previous one.
+
+### Storage and the progress file
+
+| Stage | Progress file | What is added |
+| --- | --- | --- |
+| M10 | format 7 | settings: sound on, vibration on |
+| M9 | no change | nothing is stored |
+| M11 | format 8 | settings: the last chosen time control |
+| M12 | format 9 | settings: piece set, board |
+| M13 | format 10 | StormTrack: the active piece, a counter per piece, skins |
+| T1, T2 | no change | progress of a trap is already stored by its id |
+
+IndexedDB stays at **version 4**: settings are one record, and StormTrack becomes a new key in the
+same store, as the tactics level is today. Missing fields get defaults, so old files (formats 1
+to 9) still open; each format gets a fixture from the real build. An older app refuses a newer
+file, as now.
+
+### Size
+
+| | Precache, KiB | Start-up scripts, gzipped kB |
+| --- | --- | --- |
+| Now (measured) | 814 | 109.6 |
+| M10 sounds, made in code | +6 | +2 |
+| M9 review and opening book | +67 | 0 (loaded with the screen) |
+| M11 clocks | +12 | +2 |
+| M12 five new piece sets, boards in CSS | +125 | +1 |
+| M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
+| 16 traps | +39 | +11 |
+| **Estimate** | **about 1,130 of 1,200** | **about 126 of 130** |
+
+It fits without raising the budget. The narrow place is the start-up scripts, so M10 first moves
+the bot game and "Мои партии" into chunks loaded with their screens. The APK grows from 4.8 to about
+5.2 MB. Measured: the sets, the models, the trap files; the lines for code are estimates.
+
+### M10: sounds, vibration, drag
+
+- **Sounds are synthesised in the app (Web Audio), no files**: our own work, no licences, offline.
+  Lichess sounds are not taken: AGPL, non-free or non-commercial.
+- Eight: move, capture, check, castling, promotion, mate, wrong move, end of the game. One sound
+  per move, the most important one: mate, check, promotion, castling, capture, move. They work
+  on every board: traps, puzzles, the bot.
+- Vibration: short on a move, longer on a capture, double on a wrong move. Android only: Safari
+  has no vibration, there the switch is hidden. The APK needs the `VIBRATE` permission (granted
+  without a question). No new package.
+- Settings: switches "Звуки" and "Вибрация", and a list to listen to every sound.
+- **Drag.** Today the piece stays under the finger at its normal size. Planned: it grows about
+  1.8 times and sits above the finger, the target square is lit, a light tick on pick-up and on
+  drop, an illegal move glides back. Tap-tap stays. The feel cannot be judged without the phone:
+  the owner decides on the preview, and size and lift are one number each.
+
+Checklist: every sound by ear, also with music playing and in silent mode; both switches, after
+a restart too; twenty drags in a row, to the edge squares and with the thumb; no scrolling of the
+page; no late sound; the file from v0.9.0 loads.
+
+### M9, additions
+
+- After a game with the bot the button **"Разобрать"** opens the same review. It replaces the
+  present short review (three mistakes at 20,000 nodes). Taken-back moves are not in it.
+- **A sound for each of the seven badges**: best, book, ?!, ?, ??, missed mate, missed win. It plays
+  when a move is opened step by step, not when jumping through the game, and obeys the switch.
+- Checklist, in addition: review a won, a lost and a resigned bot game; tell the badges apart by ear.
+
+### M11: clocks
+
+| | No clock | 10 minutes | Bullet, 1 minute |
+| --- | --- | --- | --- |
+| Take-back, hint | yes | no | no |
+| Premove | no | no | yes, one |
+| ШВУ checklist | by the setting | by the setting | off |
+| Moves the bot level | yes, unless a hint or a take-back was used | yes | no |
+
+- **Take-back and hints do not exist in the bot game today**: they are built here. A take-back
+  returns the player's last move with the bot's answer; a hint shows the piece first, then the move.
+- No increment. The clocks start after the first move of each side. The clock keeps running
+  when the app is in the background. Time out is a loss, or a draw when the winner could not
+  mate (bare king, lone knight or bishop).
+- **The bot spends time too**: about 5 s a move at 10 minutes and about 1.2 s in bullet, less for
+  a recapture, more in a complicated position, hurried when low; it can lose on time. Never
+  less than the search really took.
+- Premove: a tap on the board cancels it, a move that became illegal is dropped, a pawn becomes
+  a queen.
+- The levels were calibrated without a clock; that is why bullet does not move the level.
+
+Checklist: one game of each kind; a premove that works, one that is dropped, one cancelled; time out
+on both sides; the screen locked for 20 seconds; take-back after a capture, castling and promotion.
+
+### M12: styles
+
+![Six ready-made styles](mockups/m12-styles.png)
+
+Pieces and board are chosen separately, or together as a ready-made style:
+
+| Style | Pieces | Licence |
+| --- | --- | --- |
+| Классика | cburnett, as now | GPLv2+ |
+| Реалистичный | pictures rendered from our own 3D models; the knight from Staunton-Pieces | ours; knight MIT |
+| Ретро | our own pixel version of cburnett | GPLv2+ |
+| Киберпанк | our own neon version of cburnett | GPLv2+ |
+| Турнирный | merida, green board | GPLv2+ |
+| Минимализм | mpchess, grey-blue board | GPLv3+ |
+
+- All are compatible with GPL-3.0-or-later (list of the sets: `COPYING.md` of lila, read on
+  2026-12-23). Not taken: sets "for non-commercial use" (staunty, california, fresca and others),
+  AGPL sets (pixel, pirouetti), the pieces of chess.com. Boards are our own CSS.
+- Each style has its own colours for the last move, check, hints and badges.
+
+Checklist: every style in daylight and in the dark; pieces told apart at a glance, above all
+"Киберпанк"; a mixed choice; the choice after a restart; arrows and badges visible; no lag.
+
+### M13: StormTrack and the 3D piece
+
+![Screen of the piece](mockups/m13-piece.png)
+
+- The player picks one piece of the starting position. It counts what this piece captures in
+  **finished games with the bot**: mate, draw, time out, resignation. A closed game is not counted.
+- Counted once at the end, from the final moves: taken-back moves never get in. En passant
+  counts; the rook is followed through castling; a promoted pawn stays the same piece.
+- Playing Black, the piece is its mirror: g1 becomes g8. Each piece keeps its own number, so
+  changing the piece loses nothing. It starts at 0: earlier games were not stored.
+- **Trap practice does not count**: there the bot loses pieces by the book.
+- Screen: the model turned by a finger, the number on a plate on its base, five skins, totals by
+  kind of piece. The other pieces get skins without a plate.
+- Skins show on this screen and in the "Реалистичный" style; the flat sets have no material to
+  change.
+- **Our own small WebGL renderer, not three.js**: a prototype drew the mockup with 4 kB gzipped,
+  three.js needs 142 kB gzipped (620 KiB in the precache, over the budget). Five pieces are turned
+  shapes made in code; the knight is the MIT model, reduced from 62,500 to 5,474 triangles.
+- It draws only while the piece moves; without WebGL there is a still picture.
+
+Checklist: a game with captures and a take-back, counted by hand; a game with Black; resignation;
+a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
+export and import.
+
+### 16 new traps
+
+**How they were chosen.** 201,504 blitz, rapid and classical games of 1 and 2 November 2026 from the open
+Lichess database (CC0) with at least one player rated 400 to 900: the first 1.8 of 30.9 GB of the
+file. Names were not kept, no game goes into the repository. Counted by position, for the moves
+of these players only. Lichess ratings are usually higher than chess.com ones, so the match with the
+owner's opponents is approximate.
+
+**Famous traps hardly happen at this level.** In these games: Tennison Gambit with 5...h6 once;
+the Greco trap, the Philidor with 4...Be7, the Dutch with 4...f4 and the Dragon with 6...Ng4 never.
+So the list goes by what really happens; most entries have no traditional name, and none is invented.
+
+"Falls": of the players who reached the position, how many made the mistake. "Correct play": the
+evaluation for the trap's side when the opponent does not fall for it. "After": the evaluation
+after the mistake. Stockfish 19.0.1, full network, 2,000,000 nodes; the label by the rule of
+`scripts/verify.ts`.
+
+| # | Trap | Side | Falls | Per 10,000 games | Correct play | After | Label |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| | **T1** | | | | | | |
+| 1 | 1.e4 e5 2.Qh5 g6? 3.Qxe5+ and the rook h8; also 2...Bc5 | White | 22% of 6,721 | 74 | -0.32 | +7.54 | risky |
+| 2 | Early queen on f3: ...Nd4 hits f3 and c2. 1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Nh3? Nd4; also 5.g4, and by 2.Bc4, 3.Qf3 | Black | 31% of 593; 43% of 984 | 30 | +0.24 | +4.66 | solid |
+| 3 | 1.e4 e5 2.Bc4 Bc5 3.Qh5 g6? 4.Qxe5+; also 3...Nf6 4.Qxf7# | White | 62% of 796 | 24 | -0.14 | +8.85 | risky |
+| 4 | Italian: 3...Bc5 4.Ng5? Qxg5; also 3...d6 | Black | 13% of 2,426 | 16 | -0.22 | +6.98 | solid |
+| 5 | 1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3, the knight has no way out | White | 54% of 393 | 11 | +0.70 | +6.39 | solid |
+| 6 | Alekhine: 1.e4 Nf6 2.e5 Ne4? 3.d3 Nc5 4.d4 Ne4? 5.f3 | White | 35% of 567, then 22 of 26 | 10, then 1 | +1.36 | +6.43 | solid |
+| 7 | 1.e4 e5 2.Bc4 Qh4 3.g3? Qxe4+ and the rook h1; also 2.Nf3 Bc5 3.Nxe5 Qh4 | Black | 20% of 486; 43% of 240 | 10 | -0.85 | +8.83 | risky; the second way (-3.47) dubious |
+| 8 | Petrov: 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+; also 4...d6, 4...Qh4 | White | 30% of 483 | 7 | -0.44 | +4.02 | risky |
+| | **T2** | | | | | | |
+| 9 | Vienna: 2...Bc5 3.Nf3 Qf6? 4.Nd5 | White | 18% of 785 | 7 | +0.26 | +3.35 | solid |
+| 10 | 1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ | White | 23% of 500 | 6 | -1.33 | +4.01 | dubious |
+| 11 | 1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ | White | 101 of 112 | 5 | +1.65 | +8.13 | solid |
+| 12 | Petrov: 3.Nxe5 Nxe4 4.f3? Qh4+ | Black | 8% of 1,085 | 5 | -0.65 | +6.24 | risky |
+| 13 | Scandinavian: 3.Nc3 Qc6? 4.Bb5 | White | 2% of 2,211 | 2 | +0.64 | +7.91 | solid |
+| 14 | Scotch: 4...Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 | White | 35 of 75 | 2 | +2.44 | +5.88 | solid |
+| 15 | Centre Game: 3.Qxd4 Nc6 4.Qc3? Bb4 | Black | 6% of 603 | 2 | +0.08 | +7.51 | solid |
+| 16 | Philidor: 3.d4 Bg4 4.dxe5 dxe5? 5.Qxd8+ and 6.Nxe5 | White | 19 of 36 | 1 | +1.02 | +3.30 | solid |
+
+- Checked now: the position before the mistake, after it, and after the refutation, for the first way
+  of each trap. The full lines with `decline` and `sound`, the sources and `verified: true` come with
+  the batch, so a label may still change; a trap that fails `verify` is replaced, not bent to fit.
+- Number 4 is plain attention ("is the square defended?"), not a trick; it is here because it is common.
+- Each batch: 8 trap files with texts in `docs/explanations/`, a review by a fresh context, then
+  the owner reads. **Into `main` only after the owner's "ok".** The counting script joins `scripts/`
+  with T1, so the numbers can be repeated.
+- New traps go into the ladder by their stage. What is already open or learned must not close
+  again; a test covers it. The collection counts to 40, then 48.
+
+Checklist for each batch: read the texts; play every trap in Learn; the traps opened before are
+still open; one trap against the bot.
 
 ## Rules for every stage
 
