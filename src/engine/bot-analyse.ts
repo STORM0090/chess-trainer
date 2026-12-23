@@ -15,6 +15,8 @@ import { noteTrouble } from './trouble';
 export const MOVE_TIME_LIMIT_MS = 1500;
 
 let starting: Promise<UciEngine> | undefined;
+/** The engine of `starting` has answered. */
+let running = false;
 /** Searches run one after another: the engine can do one at a time. */
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -22,12 +24,22 @@ function engine(): Promise<UciEngine> {
   if (!starting) {
     const attempt = startEngine().then(({ engine: uci }) => uci);
     starting = attempt;
-    // A failed start (offline before the engine was ever cached) can be tried again later.
-    attempt.catch(() => {
-      if (starting === attempt) starting = undefined;
-    });
+    attempt.then(
+      () => {
+        if (starting === attempt) running = true;
+      },
+      // A failed start (offline before the engine was ever cached) can be tried again later.
+      () => {
+        if (starting === attempt) starting = undefined;
+      },
+    );
   }
   return starting;
+}
+
+/** Whether the engine runs already, so that a screen has nothing to say about its start. */
+export function engineRuns(): boolean {
+  return running;
 }
 
 /** Starts the engine early, so the first move of the bot does not wait for the download. */
@@ -42,7 +54,9 @@ export function warmUpEngine(): Promise<void> {
 function discard(uci: UciEngine): void {
   uci.terminate();
   void starting?.then((current) => {
-    if (current === uci) starting = undefined;
+    if (current !== uci) return;
+    starting = undefined;
+    running = false;
   });
 }
 

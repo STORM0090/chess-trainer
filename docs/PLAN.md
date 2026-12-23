@@ -301,6 +301,8 @@ worked in below. Each stage still starts only after an "ok".
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1 |
 
+Since 2026-12-23 the visual part of M12 and M13 is made in a parallel chat (branch `m12`). Here the order is T1, then M11.
+
 Every stage ends with a stop, a checklist and an APK installed over the previous one.
 
 ### Storage and the progress file

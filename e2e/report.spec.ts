@@ -201,6 +201,24 @@ test('a mistake: the next one, the best move, and finding it oneself', async ({ 
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
+test('a review that ends just while the report opens is shown as finished', async ({ page }) => {
+  // The effects of a new screen run in a timeout without a delay. Made slow, the last search ends before them.
+  await page.addInitScript(() => {
+    const original = window.setTimeout;
+    const slow = (handler: () => void, delay?: number) =>
+      original(handler, delay === undefined && document.documentElement.dataset.slow ? 3_000 : delay);
+    window.setTimeout = slow as typeof window.setTimeout;
+  });
+  await chooseGame(page, 'rival-two');
+  await page.getByRole('link', { name: 'Смотреть партию' }).tap();
+  // The last move but one has its badge; the engine is at the last one.
+  await expect(page.locator('.report-move').nth(7).locator('svg')).toBeVisible({ timeout: 60_000 });
+  await page.evaluate(() => (document.documentElement.dataset.slow = '1'));
+  await page.getByRole('link', { name: 'Отчёт' }).tap();
+  await expect(title(page)).toHaveText('Отчёт о партии');
+  await expect(page.locator('[data-accuracy="own"]')).toHaveText(/%/, { timeout: 15_000 });
+});
+
 test('a game with the bot is reviewed after it, resigned or not', async ({ page }) => {
   const problems = watchForErrors(page);
   await page.goto('./#/play');

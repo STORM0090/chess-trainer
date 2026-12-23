@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './test.ts';
+import { chesscomFile, chesscomGame } from '../tests/fixtures/chesscom.ts';
 
 // Bad starts of the engine in a real browser: the files are swapped for ones that fail or say nothing.
 const WRAPPER = /\/assets\/engine-worker-[^/]+\.js$/;
@@ -69,6 +70,42 @@ test('a silent worker: a second one takes over after ten seconds', async ({ page
   expect(requests).toBe(2);
   await expectDiagnostics(page, 'ошибок при запуске 0, молчаний 1, сбоев в работе 0, не запустился 0', 'движок молчал; обёртка не ответила');
 });
+
+for (const screen of ['games', 'play'] as const) {
+  test(`nothing moves under the finger when the engine gets ready (${screen})`, async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(WASM, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`./#/${screen}`);
+    if (screen === 'games') {
+      await page.getByRole('textbox').fill(
+        chesscomFile([
+          chesscomGame({ white: 'tester-name', black: 'rival-one', moves: ['e4', 'e5'], day: 2 }),
+          chesscomGame({ white: 'tester-name', black: 'rival-two', moves: ['d4', 'd5'], day: 1 }),
+        ]),
+      );
+      await page.getByRole('button', { name: 'Прочитать' }).tap();
+    }
+    const choices = page.getByRole('radio');
+    await expect(choices).toHaveCount(3);
+    await expect(ready(page)).toBeVisible();
+    const places = () => choices.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
+    const before = await places();
+    release();
+    await expect(ready(page)).toHaveCount(0, { timeout: 30_000 });
+    expect(await places()).toEqual(before);
+    // The engine runs already: the next visit has no word about it.
+    await page.goto('./#/more');
+    await expect(choices).toHaveCount(0);
+    await page.goto(`./#/${screen}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(screen === 'games' ? 'Мои партии' : 'Игра с ботом');
+    await expect(ready(page)).toHaveCount(0);
+    await expect(page.getByText('Движок готов.')).toHaveCount(0);
+  });
+}
 
 test.describe('with the service worker', () => {
   test.use({ serviceWorkers: 'allow' });

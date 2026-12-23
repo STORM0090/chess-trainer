@@ -1,7 +1,7 @@
 // The one game under review. It lives in memory while the app is open: nothing of it is stored,
 // and it has no names. The engine works only while one of the two review screens is open.
 
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import type { OpeningBook } from '../../../shared/position-key.ts';
 import { positionKey, readBook } from '../../../shared/position-key.ts';
 import { continueReview, isComplete, newReview, type Review, type Side } from '../../core/review';
@@ -78,10 +78,14 @@ export function runReview(): void {
     });
 }
 
-/** For the two screens of the review: the current one, and the engine at work while they are open. */
+/**
+ * For the two screens of the review: the current one, and the engine at work while they are open.
+ * A layout effect listens from the moment the screen is there. An ordinary effect runs a little later, and a
+ * review that ended in between stayed "8 из 9" on the screen for good.
+ */
 export function useReview(): OpenReview | undefined {
   const [, setRevision] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const listener = () => setRevision((revision) => revision + 1);
     listeners.add(listener);
     viewers++;

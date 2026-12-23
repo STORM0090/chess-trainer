@@ -22,7 +22,10 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M10 sounds, vibration, drag | `m10` | passed on the S24 in the second pass, merged into `main`, `v0.10.0` (2026-12-23), installed over 0.9.0 with the progress kept; iPad and Windows not checked |
 | M9 game review | `m9` | passed on the S24, merged into `main`, `v0.11.0` (2026-12-23); iPad and Windows not checked |
 | Start of the engine: causes, second start | `m9a` | passed on the S24, merged into `main` after `m9`, `v0.11.0` (2026-12-23); iPad not checked |
-| M11 clocks, M12 styles, M13 StormTrack, traps T1 and T2 | none | plan approved with six corrections (2026-12-23); no code |
+| Two faults found by the tests after the merge: buttons that jumped when the engine got ready; a report that stayed "8 из 9" | `m9b` | fixed and tested, merged into `main` on the owner's word, `v0.11.0` (2026-12-23) |
+| Traps T1, then M11 clocks | none | plan approved (2026-12-23); no code; the next two stages here, in this order |
+| M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here** |
+| Traps T2 | none | plan approved; after the owner has read T1 |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
 ## Next
@@ -41,9 +44,10 @@ Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by 
 Step 6, the release APK: `v0.9.0` is published (2026-12-23), signed with the owner's key; the owner
 installed it on the S24, everything works. `v0.10.0` (M10) went over it without losing the progress.
 
-Step 7, M9 with the protection of the engine start (`m9a`), passed on the S24 and is in `main` as `v0.11.0`.
-**Next: the owner installs the APK 0.11.0 over 0.10.0; then, after an "ok", the traps T1 or M11** (`docs/PLAN.md`,
-"Stages after the first release"). The time of a review on the S24 (step A4 of `docs/QA/M9.md`) was not
+Step 7, M9 with the protection of the engine start (`m9a`), passed on the S24 and is in `main`.
+**CI of `main` failed (run 51350317760): a real fault of the app since M8a; a second one, of M9, came up in the local
+run. Both were fixed on `m9b` and are in `main`. The tag `v0.11.0` follows a green CI. Next: the owner installs the APK
+0.11.0 over 0.10.0; then T1, then M11** (the owner's order of 2026-12-23; `docs/PLAN.md`, "Stages after the first release"). The time of a review on the S24 (step A4 of `docs/QA/M9.md`) was not
 reported; if it is ever over 30 s for 40 moves: 100,000 nodes, `REVIEW_NODES` in `src/core/review.ts`.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
@@ -74,7 +78,8 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
   Additions to M9 approved: badges "excellent" and "good", game report, accuracy, seven badge sounds.
 
 - 2026-12-23: APK 0.10.0 installed over 0.9.0, progress, sounds and vibration fine. M9 built on `m9`.
-  Start of the engine protected on `m9a`. Both passed on the S24; `m9`, then `m9a` merged into `main`, `v0.11.0`.
+  Start of the engine protected on `m9a`. Both passed on the S24; `m9`, then `m9a` merged into `main`; the tests found two faults, fixed on
+  `m9b` and merged; `v0.11.0`. The owner gave the visual part of M12 and M13 to a parallel chat.
 
 ## Working notes
 

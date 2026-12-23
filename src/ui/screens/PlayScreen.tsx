@@ -6,7 +6,7 @@ import { getTrap } from '../../content/traps';
 import { bookMoves, gameEnd, insideTrapLines, resultFor, type GameEnd } from '../../core/bot-game';
 import { isPromotionMove, lastMoveSquares, legalDests, turnColor, type Dests, type PromotionPiece } from '../../core/chess-helpers';
 import type { CompiledTrap } from '../../core/trap-model';
-import { browserAnalyse, warmUpEngine } from '../../engine/bot-analyse';
+import { browserAnalyse, engineRuns, warmUpEngine } from '../../engine/bot-analyse';
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { recordBotGame, updateSettings, useStore } from '../../storage/store';
@@ -24,11 +24,10 @@ const BOT_MIN_DELAY_MS = 650;
 export type EngineState = 'loading' | 'ready' | 'failed';
 
 export function useEngine(): [EngineState, () => void] {
-  const [state, setState] = useState<EngineState>('loading');
+  const [state, setState] = useState<EngineState>(() => (engineRuns() ? 'ready' : 'loading'));
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    setState('loading');
     warmUpEngine().then(
       () => alive && setState('ready'),
       () => alive && setState('failed'),
@@ -37,15 +36,25 @@ export function useEngine(): [EngineState, () => void] {
       alive = false;
     };
   }, [attempt]);
-  return [state, () => setAttempt((current) => current + 1)];
+  const retry = () => {
+    setState('loading');
+    setAttempt((current) => current + 1);
+  };
+  return [state, retry];
 }
 
+/**
+ * What the start of the engine does. A line that was shown stays when the engine is ready: without it
+ * everything below jumps up, and a tap at that moment lands on the wrong button.
+ */
 export function EngineNotice({ state, retry }: { state: EngineState; retry: () => void }) {
-  if (state === 'ready') return null;
+  const shown = useRef(false);
+  if (state !== 'ready') shown.current = true;
+  if (!shown.current) return null;
   return (
     <section class="panel" role="status">
       <p class={state === 'failed' ? 'verdict verdict-bad' : 'hint-text'}>
-        {state === 'failed' ? t.play.engineFailed : t.play.engineLoading}
+        {{ loading: t.play.engineLoading, ready: t.play.engineReady, failed: t.play.engineFailed }[state]}
       </p>
       {state === 'failed' && (
         <button type="button" class="button" onClick={retry}>
