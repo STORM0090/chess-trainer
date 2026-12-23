@@ -19,8 +19,9 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M8a exercises from own games (PGN) | `m8a` | merged into `main`, `v0.9.0-m8a` (2026-12-22) |
 | M8b batch 5 texts | `m8b` | merged into `main` (2026-12-22), no tag: the version is still 0.9.0 |
 | Release APK | tag `v0.9.0` | published and installed on the S24 (2026-12-23) |
-| M10 sounds, M11 clocks, M12 styles, M13 StormTrack, traps T1 and T2 | none | plan written (2026-12-23), waits for the owner's "ok"; no code |
-| M9 game review | none | plan approved (2026-12-22), additions of 2026-12-23 wait for "ok"; no code; after M10 |
+| M10 sounds, vibration, drag | `m10` | built (2026-12-23); waits for the owner's checklist `docs/QA/M10.md` |
+| M9 game review | none | plan and additions approved (2026-12-23); no code; next after M10 |
+| M11 clocks, M12 styles, M13 StormTrack, traps T1 and T2 | none | plan approved with six corrections (2026-12-23); no code |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
 ## Next
@@ -37,8 +38,9 @@ Step 5, M8b (batch 5), is done: reviewed by a fresh context, corrected, read by 
 `main`.
 
 Step 6, the release APK: `v0.9.0` is published (2026-12-23), signed with the owner's key; the owner
-installed it on the S24, everything works. **Next: the owner's "ok" for the order and the plan in
-`docs/PLAN.md`, "Stages after the first release"; then M10 (sounds).** M9 follows: section "M9". The stability check of the
+installed it on the S24, everything works. **Next: the owner checks M10 on
+the preview (`docs/QA/M10.md`): are the sounds good, is the drag pleasant.** After the "ok": merge, the
+signed APK 0.10.0, then M9 (section "M9") and the traps T1. The stability check of the
 badges on the owner's 22 real games is done (local only); decided: 200,000 nodes in one pass.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
