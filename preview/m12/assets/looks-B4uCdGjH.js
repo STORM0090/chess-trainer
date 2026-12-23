@@ -15,10 +15,11 @@ vec2 stroke(vec3 p, vec3 up) {
     if (line < 0) break;
     vec4 a = texelFetch(lines, ivec2(0, line), 0), b = texelFetch(lines, ivec2(1, line), 0);
     vec3 way = b.xyz - a.xyz, q = p - a.xyz;
-    way -= up * dot(way, up);
-    q -= up * dot(q, up);
-    float share = clamp(dot(q, way) / max(dot(way, way), 1e-6), 0., 1.);
-    float thick = mix(a.w, b.w, share), far = length(q - way * share) - thick;
+    vec3 flatWay = way - up * dot(way, up), flatQ = q - up * dot(q, up);
+    float share = clamp(dot(flatQ, flatWay) / max(dot(flatWay, flatWay), 1e-6), 0., 1.);
+    // What is on the other side of a thin part is not near.
+    if (abs(dot(q - way * share, up)) > .03) continue;
+    float thick = mix(a.w, b.w, share), far = length(flatQ - flatWay * share) - thick;
     if (far < found.x) found = vec2(far, thick);
   }
   return found;
