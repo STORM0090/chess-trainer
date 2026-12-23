@@ -659,9 +659,10 @@ The rules and their measurements are in `docs/PLAN.md`, "M9"; here only what was
   button is grey at the end of what is known.
 - **"Найди сам" and "Показать лучший ход" also stand at the opponent's mistakes**; "Следующая ошибка" goes through
   the player's own only, as planned.
-- **Open, for the owner** (found in the review, both change the plan): a move that allows a forced mate is explained only
-  by "Есть ход лучше." (29 of 396 marked moves in the 22 games); "!" also comes when the second-best move
-  still wins easily (3 of 13).
+- **Two rules changed by the owner after the review** (2026-12-23): a fourth explanation, "Этот ход пропускает мат в N
+  ходов", only when chess.js confirms that the engine's line ends in mate; no "!" when the position is still won
+  (from +3.0, or a forced mate) after the second-best move. On the 22 games: 41 of 396 marked moves have the new
+  text, 29 of them had "Есть ход лучше." before; 10 "!" instead of 13.
 - The short review after a bot game (`findMistakes`, three mistakes at 20,000 nodes) is removed with its tests.
 
 ## Known open points
