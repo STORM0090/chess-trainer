@@ -26,7 +26,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | Traps T1: eight new traps, new lines of Scholar's Mate | `traps-1` | built (2026-12-23); **waits for the owner: read `docs/explanations/batch-8.md`, then `docs/QA/T1.md`; into `main` only on the word "вливай"** |
 | M11 clocks | none | plan approved (2026-12-23); no code; the next stage here, after T1 |
 | M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here** |
-| Traps T2 | none | plan approved; after the owner has read T1 |
+| Traps T2 | none | plan approved; after the owner has read T1. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
 ## Next

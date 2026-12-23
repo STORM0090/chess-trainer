@@ -721,7 +721,8 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
   while a wanted position can still come (pawns at home, castling rights, number of pieces), which changes
   no count: `early-queen-nd4` gives the 1,396 and 1,146 of the plan.
 - **Start-up scripts grew from 113.5 to 120.3 kB** of the 130 kB budget, because all trap files load at the start.
-  T2 of the same size would leave about 3 kB: to be decided before T2 (load the trap lines later, or a new budget).
+  T2 of the same size would leave about 3 kB. Owner's decision (2026-12-23): the limit is not raised; the lines
+  of the traps load on demand before T2 (`docs/PLAN.md`, "16 new traps").
 
 ## Known open points
 
