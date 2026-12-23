@@ -175,7 +175,12 @@ test looks for the names in IndexedDB, localStorage and the progress file.
 Not in M9: stored reviews, opening names (the book has them in English), an evaluation graph,
 accuracy in percent.
 
-## Stages after the first release (owner's wishes of 2026-12-23; waits for the owner's "ok")
+## Stages after the first release (approved by the owner on 2026-12-23)
+
+Approved with the order and four decisions: trap practice does not count for StormTrack and a
+resigned game does; for Black the piece is the mirror one (g1, g8); skins show only on the piece
+screen and in "Реалистичный"; bullet does not move the bot level. The owner's six corrections are
+worked in below. Each stage still starts only after an "ok".
 
 `v0.9.0` is installed on the S24 and works. Order of the next stages:
 
@@ -211,23 +216,28 @@ file, as now.
 
 | | Precache, KiB | Start-up scripts, gzipped kB |
 | --- | --- | --- |
-| Now (measured) | 814 | 109.6 |
-| M10 sounds, made in code | +6 | +2 |
+| v0.9.0 (measured) | 814 | 117.8 |
+| M10, more screens loaded on demand (measured) | +17 | -7.2 |
 | M9 review and opening book | +67 | 0 (loaded with the screen) |
 | M11 clocks | +12 | +2 |
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
 | 16 traps | +39 | +11 |
-| **Estimate** | **about 1,130 of 1,200** | **about 126 of 130** |
+| **Estimate** | **about 1,145 of 1,200** | **about 125 of 130** |
 
-It fits without raising the budget. The narrow place is the start-up scripts, so M10 first moves
-the bot game and "Мои партии" into chunks loaded with their screens. The APK grows from 4.8 to about
+It fits without raising the budget. The narrow place is the start-up scripts. The plan first said
+109.6 kB: `check:size` missed imports written without a space by the minifier, so two files were not
+counted; fixed in M10. M10 therefore loads the bot game, "Мои партии" and the screens under "Ещё"
+only when they are opened. The APK grows from 4.8 to about
 5.2 MB. Measured: the sets, the models, the trap files; the lines for code are estimates.
 
 ### M10: sounds, vibration, drag
 
 - **Sounds are synthesised in the app (Web Audio), no files**: our own work, no licences, offline.
   Lichess sounds are not taken: AGPL, non-free or non-commercial.
+- **If they sound cheap on the phone, CC0 recordings replace them** (owner, 2026-12-23): real wooden
+  pieces, each file with its source and licence in `THIRD_PARTY_NOTICES.md`, at most 60 KiB in all.
+  Only the source of the sample changes; the rest of the code stays.
 - Eight: move, capture, check, castling, promotion, mate, wrong move, end of the game. One sound
   per move, the most important one: mate, check, promotion, castling, capture, move. They work
   on every board: traps, puzzles, the bot.
@@ -295,6 +305,12 @@ Pieces and board are chosen separately, or together as a ready-made style:
   2026-12-23). Not taken: sets "for non-commercial use" (staunty, california, fresca and others),
   AGPL sets (pixel, pirouetti), the pieces of chess.com. Boards are our own CSS.
 - Each style has its own colours for the last move, check, hints and badges.
+- **"Реалистичный": king, queen and bishop are larger and easier to tell apart** (owner, 2026-12-23).
+  They were tall and thin, so at 48 pixels a square their heads were specks. Now they are shorter
+  and wider; the king has a large cross, the queen a crown of eight balls, the bishop a round head
+  with a dark slit. At the size of the phone board, before and after:
+
+![Realistic pieces at phone size, before and after](mockups/m12-realistic-phone.png)
 
 Checklist: every style in daylight and in the dark; pieces told apart at a glance, above all
 "Киберпанк"; a mixed choice; the choice after a restart; arrows and badges visible; no lag.
@@ -310,6 +326,11 @@ Checklist: every style in daylight and in the dark; pieces told apart at a glanc
 - Playing Black, the piece is its mirror: g1 becomes g8. Each piece keeps its own number, so
   changing the piece loses nothing. It starts at 0: earlier games were not stored.
 - **Trap practice does not count**: there the bot loses pieces by the book.
+- **During the game the chosen piece is marked on the board**, in every style: a small amber mark on
+  its square that moves with it, through castling and promotion too (owner, 2026-12-23). When it
+  captures, a "+1" rises from the square. The mark must not be taken for a hint, the last move or
+  a check. The counter is still written once, after the game, so a take-back or a closed game
+  never leaves a wrong number; no running total is shown during the game.
 - Screen: the model turned by a finger, the number on a plate on its base, five skins, totals by
   kind of piece. The other pieces get skins without a plate.
 - Skins show on this screen and in the "Реалистичный" style; the flat sets have no material to
@@ -319,21 +340,21 @@ Checklist: every style in daylight and in the dark; pieces told apart at a glanc
   shapes made in code; the knight is the MIT model, reduced from 62,500 to 5,474 triangles.
 - It draws only while the piece moves; without WebGL there is a still picture.
 
-Checklist: a game with captures and a take-back, counted by hand; a game with Black; resignation;
+Checklist: the mark is easy to see in all six styles and gone when the piece is captured; "+1" on
+every capture and only for this piece; a game with captures and a take-back, counted by hand; a game with Black; resignation;
 a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
 export and import.
 
 ### 16 new traps
 
-**How they were chosen.** 201,504 blitz, rapid and classical games of 1 and 2 November 2026 from the open
-Lichess database (CC0) with at least one player rated 400 to 900: the first 1.8 of 30.9 GB of the
-file. Names were not kept, no game goes into the repository. Counted by position, for the moves
-of these players only. Lichess ratings are usually higher than chess.com ones, so the match with the
-owner's opponents is approximate.
+**How they were chosen.** 336,297 blitz, rapid and classical games of 1 November 2026 from the open
+Lichess database (CC0) with at least one player rated **800 to 1200**: the first 900 MB of 30.9 GB.
+The owner is about 435 on chess.com, and Lichess ratings are higher; the first count, for 400 to 900,
+did not allow for that. Names were not kept, no game goes into the repository. Counted by position,
+for the moves of these players only. The match with the owner's opponents is still approximate.
 
-**Famous traps hardly happen at this level.** In these games: Tennison Gambit with 5...h6 once;
-the Greco trap, the Philidor with 4...Be7, the Dutch with 4...f4 and the Dragon with 6...Ng4 never.
-So the list goes by what really happens; most entries have no traditional name, and none is invented.
+**Each batch of eight has six frequent traps and two beautiful ones** (owner, 2026-12-23). The
+beautiful ones are rare, and the app says so on the page of the trap: "Красивая, но редкая".
 
 "Falls": of the players who reached the position, how many made the mistake. "Correct play": the
 evaluation for the trap's side when the opponent does not fall for it. "After": the evaluation
@@ -342,32 +363,63 @@ after the mistake. Stockfish 19.0.1, full network, 2,000,000 nodes; the label by
 
 | # | Trap | Side | Falls | Per 10,000 games | Correct play | After | Label |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | **T1** | | | | | | |
-| 1 | 1.e4 e5 2.Qh5 g6? 3.Qxe5+ and the rook h8; also 2...Bc5 | White | 22% of 6,721 | 74 | -0.32 | +7.54 | risky |
-| 2 | Early queen on f3: ...Nd4 hits f3 and c2. 1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Nh3? Nd4; also 5.g4, and by 2.Bc4, 3.Qf3 | Black | 31% of 593; 43% of 984 | 30 | +0.24 | +4.66 | solid |
-| 3 | 1.e4 e5 2.Bc4 Bc5 3.Qh5 g6? 4.Qxe5+; also 3...Nf6 4.Qxf7# | White | 62% of 796 | 24 | -0.14 | +8.85 | risky |
-| 4 | Italian: 3...Bc5 4.Ng5? Qxg5; also 3...d6 | Black | 13% of 2,426 | 16 | -0.22 | +6.98 | solid |
-| 5 | 1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3, the knight has no way out | White | 54% of 393 | 11 | +0.70 | +6.39 | solid |
-| 6 | Alekhine: 1.e4 Nf6 2.e5 Ne4? 3.d3 Nc5 4.d4 Ne4? 5.f3 | White | 35% of 567, then 22 of 26 | 10, then 1 | +1.36 | +6.43 | solid |
-| 7 | 1.e4 e5 2.Bc4 Qh4 3.g3? Qxe4+ and the rook h1; also 2.Nf3 Bc5 3.Nxe5 Qh4 | Black | 20% of 486; 43% of 240 | 10 | -0.85 | +8.83 | risky; the second way (-3.47) dubious |
-| 8 | Petrov: 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+; also 4...d6, 4...Qh4 | White | 30% of 483 | 7 | -0.44 | +4.02 | risky |
-| | **T2** | | | | | | |
-| 9 | Vienna: 2...Bc5 3.Nf3 Qf6? 4.Nd5 | White | 18% of 785 | 7 | +0.26 | +3.35 | solid |
-| 10 | 1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ | White | 23% of 500 | 6 | -1.33 | +4.01 | dubious |
-| 11 | 1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ | White | 101 of 112 | 5 | +1.65 | +8.13 | solid |
-| 12 | Petrov: 3.Nxe5 Nxe4 4.f3? Qh4+ | Black | 8% of 1,085 | 5 | -0.65 | +6.24 | risky |
-| 13 | Scandinavian: 3.Nc3 Qc6? 4.Bb5 | White | 2% of 2,211 | 2 | +0.64 | +7.91 | solid |
-| 14 | Scotch: 4...Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 | White | 35 of 75 | 2 | +2.44 | +5.88 | solid |
-| 15 | Centre Game: 3.Qxd4 Nc6 4.Qc3? Bb4 | Black | 6% of 603 | 2 | +0.08 | +7.51 | solid |
-| 16 | Philidor: 3.d4 Bg4 4.dxe5 dxe5? 5.Qxd8+ and 6.Nxe5 | White | 19 of 36 | 1 | +1.02 | +3.30 | solid |
+| | **T1, frequent** | | | | | | |
+| 1 | Early queen on f3: ...Nd4 hits f3 and c2. 1.e4 e5 2.Bc4 Nc6 3.Qf3 Nf6 4.g4? Nd4; also 4.Nh3, and by 2.Qh5 | Black | 31% of 1,396; 23% of 1,146 | 20.5 | +0.24 | +4.66 | solid |
+| 2 | 1.e4 e5 2.d4 Nc6 3.d5 Nd4? 4.c3, the knight has no way out | White | 49% of 879 | 12.7 | +0.70 | +6.39 | solid |
+| 3 | Italian: 3...Bc5 4.Ng5? Qxg5; also 3...d6 | Black | 6% of 6,638 | 12.5 | -0.22 | +6.98 | solid |
+| 4 | 1.e4 d5 2.Nf3 dxe4 3.Ne5 f6? 4.Qh5+ | White | 23% of 900 | 6.2 | -1.33 | +4.01 | dubious |
+| 5 | 1.e4 e5 2.d4 f6 3.dxe5 fxe5? 4.Qh5+ | White | 186 of 203 | 5.5 | +1.65 | +8.13 | solid |
+| 6 | Alekhine: 1.e4 Nf6 2.e5 Ne4? 3.d3 Nc5 4.d4 Ne4? 5.f3 | White | 22% of 674, then 8 of 17 | 4.4, then 0.2 | +1.36 | +6.43 | solid |
+| | **T1, beautiful** | | | | | | |
+| 7 | Tennison Gambit: 1.e4 d5 2.Nf3 dxe4 3.Ng5 Nf6 4.d3 exd3 5.Bxd3 h6? 6.Nxf7 Kxf7 7.Bg6+ and the queen | White | 15 of 64 | 0.4 | -1.02 | +4.00 | dubious |
+| 8 | From's Gambit: 1.f4 e5 2.fxe5 d6 3.exd6 Bxd6 4.Nc3? Qh4+ 5.g3 Qxg3+ 6.hxg3 Bxg3#, a queen sacrifice | Black | 2 of 8 | 0.1 | -0.41 | mate in 3 | solid |
+| | **T2, frequent** | | | | | | |
+| 9 | Four Knights, Scotch: 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 | White | 18% of 600 | 3.3 | +1.22 | +3.61 | solid |
+| 10 | Vienna: 2...Bc5 3.Nf3 Qf6? 4.Nd5 | White | 12% of 820 | 2.8 | +0.26 | +3.35 | solid |
+| 11 | Petrov: 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+; also 4...d6, 4...Qh4 | White | 18% of 495 | 2.7 | -0.44 | +4.02 | risky |
+| 12 | Scotch: 4...Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 | White | 34% of 265 | 2.7 | +2.44 | +5.88 | solid |
+| 13 | Scandinavian: 3.Nc3 Qc6? 4.Bb5 | White | 1% of 6,815 | 2.6 | +0.64 | +7.91 | solid |
+| 14 | Centre Game: 3.Qxd4 Nc6 4.Qc3? Bb4 | Black | 5% of 1,854 | 2.6 | +0.08 | +7.51 | solid |
+| | **T2, beautiful** | | | | | | |
+| 15 | Modern Defence: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nd7? 5.Bxf7+ Kxf7 6.Ng5+: the king runs into mate or the queen is trapped | White | 5 of 101 | 0.1 | +0.43 | +6.48 | solid |
+| 16 | Greco: 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3? 10.Ba3, two pawns and a rook for the attack | White | 14 of 14 | 0.4 | +0.10 | +2.87 | solid |
 
+**What changed against the count for 400 to 900** (first number: old "per 10,000 games"):
+
+| Trap | Was | Now | |
+| --- | --- | --- | --- |
+| 2.Qh5 g6 (old 1) | 74 | 17 | out: Scholar's Mate, its missing moves go into the old files |
+| 2.Bc4 Bc5 3.Qh5 (old 3) | 24 | 7 | out: the same |
+| 2.Bc4 Qh4 3.g3 (old 7) | 10 | 2.6 | out: the more frequent of its two ways is dubious (-3.47) |
+| Petrov 4.f3 (old 12) | 5 | 0.7 | out: hardly happens |
+| Philidor 3...Bg4 (old 16) | 1 | 0.8 | out: hardly happens |
+| Four Knights 6...b6 | not found | 3.3 | in, frequent |
+| Tennison, From, Modern, Greco | not counted, or 0 to 1 game | 0.1 to 0.4 | in, beautiful |
+| ...Nd4 against Qf3 | 30 | 20.5 | now first |
+| 3.d5 Nd4 | 11 | 12.7 | up to second |
+| 4.Ng5 Qxg5 | 16 | 12.5 | falls 6% instead of 13% |
+| 3.Ne5 f6 | 6 | 6.2 | same, moved to T1 |
+| 2...f6 | 5 | 5.5 | same, moved to T1 |
+| Alekhine 2...Ne4 | 10 | 4.4 | rarer |
+| Vienna 3...Qf6 | 7 | 2.8 | rarer |
+| Petrov 3.Bc4 | 7 | 2.7 | rarer, moved to T2 |
+| Scotch, Scandinavian, Centre Game | 2 each | 2.7, 2.6, 2.6 | about the same |
+
+- Stronger players fall for many of these traps two to four times less often. "Frequent" in T2 means
+  about one game in 3,500.
+- Left out although it is more frequent than T2: Petrov 3.Bc4 h6 4.Nxe5 (4.2). It wins only a pawn.
+- **New lines for the old files, with T1** (texts are read by the owner as well). `scholars-mate`:
+  2.Qh5 Bc5 3.Qxe5+ (3.5 per 10,000 games); 2.Qh5 d6 3.Bc4 Nf6 4.Qxf7# (1.2); 2.Bc4 Bc5 3.Qh5 g6
+  4.Qxe5+ (3.0), 3...Nf6 4.Qxf7# (1.1), 3...Nh6 4.d4 (2.7). The mirror errors join
+  `scholars-mate-defence` where they are missing.
+- Number 1 has one line in common with `scholars-mate-defence` (5.Qb3 Nd4); that line stays there.
 - Checked now: the position before the mistake, after it, and after the refutation, for the first way
   of each trap. The full lines with `decline` and `sound`, the sources and `verified: true` come with
   the batch, so a label may still change; a trap that fails `verify` is replaced, not bent to fit.
-- Number 4 is plain attention ("is the square defended?"), not a trick; it is here because it is common.
+- Number 3 is plain attention ("is the square defended?"), not a trick; it is here because it is common.
 - Each batch: 8 trap files with texts in `docs/explanations/`, a review by a fresh context, then
   the owner reads. **Into `main` only after the owner's "ok".** The counting script joins `scripts/`
-  with T1, so the numbers can be repeated.
+  with T1, so the numbers can be repeated. The CI workflows get the branch names `traps-*`.
 - New traps go into the ladder by their stage. What is already open or learned must not close
   again; a test covers it. The collection counts to 40, then 48.
 
