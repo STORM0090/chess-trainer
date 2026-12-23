@@ -105,13 +105,14 @@ float toArrow(vec2 p) {
   float head = max((side - (tip - along) * .62) * .85, neck - along);
   return min(shaft, head);
 }
-vec3 marked(vec3 base, vec2 p) {
+/** Snow is 1 where the mark lies on snow, which is so bright that it needs more of the colour. */
+vec3 marked(vec3 base, vec2 p, float snow) {
   vec2 q = fract(p + 4.) - .5;
   int marks = int(squares[squareOf(p)].x);
   float far = length(q), edge = max(abs(q.x), abs(q.y));
   float fine = max(fwidth(p.x), fwidth(p.y)) * .8 + .002;
-  if ((marks & ${MARK.last}) != 0) base = mix(base, vec3(.62, .58, .03), .5);
-  if ((marks & ${MARK.chosen}) != 0) base = mix(base, vec3(.1, .42, .1), .68);
+  if ((marks & ${MARK.last}) != 0) base = mix(base, vec3(.62, .58, .03), .5 + .34 * snow);
+  if ((marks & ${MARK.chosen}) != 0) base = mix(base, vec3(.1, .42, .1), .68 + .16 * snow);
   if ((marks & ${MARK.check}) != 0) base = mix(base, vec3(.9, .015, .01), .92 * smoothstep(.72, .3, far));
   if ((marks & ${MARK.target}) != 0) {
     base = mix(base, vec3(.9, .92, .8), .55 * smoothstep(.2 + fine, .2 - fine, far));
@@ -190,7 +191,7 @@ void main() {
     }
     s.base = mix(s.base, vec3(.72, .58, .38), ink);
   } else if (!frame) {
-    s.base = marked(s.base, p);
+    s.base = marked(s.base, p, 0.);
     // A fine dark joint between two squares.
     vec2 joint = abs(fract(p + .5) - .5);
     s.base *= mix(.72, 1., smoothstep(0., fine + .008, min(joint.x, joint.y)));
@@ -236,7 +237,7 @@ void main() {
   float dark = mod(cell.x + cell.y, 2.);
   dark = mix(.5, dark, soft.x * soft.y);
   vec3 base = mix(vec3(.42, .45, .5), vec3(.17, .235, .34), dark);
-  Surface s = Surface(marked(base, p), vec3(0), n, .0, .5, 0.);
+  Surface s = Surface(marked(base, p, 1.), vec3(0), n, .0, .5, 0.);
   float seen = dot(n, KEY) > 0. ? lit(place + vec3(0, .02, 0), .0045) : 0.;
   colour = vec4(shine(s, n, normalize(eye - place), beside(p), seen), 1);
 }`;

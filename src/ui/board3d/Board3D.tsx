@@ -1,7 +1,7 @@
 import type { Square } from 'chess.js';
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import type { Camera } from '../../core/progress';
+import type { Camera } from '../../core/camera';
 import { t } from '../../i18n';
 import type { BoardProps } from '../board/Board';
 import { useMoveSound } from '../board/useMoveSound';

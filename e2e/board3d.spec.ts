@@ -1,0 +1,359 @@
+import { expect, test, type Page } from './test.ts';
+import { expectNoSidewaysScroll, playMove, watchForErrors, type Side } from './helpers.ts';
+import { HOME, LIMITS, project, viewOf, type Camera } from '../src/ui/board3d/camera.ts';
+import { spotOf } from '../src/ui/board3d/men.ts';
+
+// The test machines draw without a graphics chip: one point per pixel is nine times less work.
+test.use({ deviceScaleFactor: 1 });
+
+declare global {
+  interface Window {
+    draws: number;
+  }
+}
+
+type Square = Parameters<typeof spotOf>[0];
+type Colour = [red: number, green: number, blue: number];
+
+const canvasOf = (page: Page) => page.locator('.board3d canvas[role=img]');
+const button = (page: Page) => page.getByRole('button', { name: '3D-доска' });
+const homeButton = (page: Page) => page.getByRole('button', { name: 'Вернуть вид' });
+
+/** The camera, as soon as nothing on the 3D board moves any more. */
+async function rest(page: Page): Promise<Camera> {
+  await expect(canvasOf(page)).toHaveAttribute('data-rest', /yaw/, { timeout: 20_000 });
+  return JSON.parse((await canvasOf(page).getAttribute('data-rest')) ?? '') as Camera;
+}
+
+/** Where a place over a square is on the page: `right` and `near` go from its middle, in squares. */
+async function placeOf(page: Page, square: string, side: Side, { height = 0, right = 0, near = 0 } = {}): Promise<[number, number]> {
+  const view = viewOf(await rest(page), 1);
+  const box = await canvasOf(page).boundingBox();
+  if (!box) throw new Error('The 3D board is not on the page');
+  const [x, z] = spotOf(square as Square, side === 'black');
+  const [across, down] = project(view, [x + right, height, z + near]);
+  return [box.x + across * box.width, box.y + down * box.height];
+}
+
+async function tap3D(page: Page, square: string, side: Side, height = 0): Promise<void> {
+  await page.touchscreen.tap(...(await placeOf(page, square, side, { height })));
+}
+
+/** A move with two taps: the piece at the height of its body, then the square. */
+async function move3D(page: Page, move: string, side: Side): Promise<void> {
+  await tap3D(page, move.slice(0, 2), side, 0.35);
+  await tap3D(page, move.slice(2, 4), side);
+}
+
+/** The colour that is seen at this place over a square. */
+async function colourAt(page: Page, square: string, side: Side, at = {}): Promise<Colour> {
+  const [x, y] = await placeOf(page, square, side, at);
+  const picture = (await page.screenshot({ clip: { x: Math.round(x) - 1, y: Math.round(y) - 1, width: 3, height: 3 } })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3) as Colour;
+  }, picture);
+}
+
+/** What the colours of the 3D board mean, with the colour itself for the message of a failed test. */
+const MEANING: Record<string, (colour: Colour) => boolean> = {
+  target: ([red, green, blue]) => green > red + 25 && green > blue + 15,
+  'last move': ([red, green, blue]) => Math.min(red, green) > blue + 50 && Math.abs(red - green) < 40,
+  check: ([red, green, blue]) => red > green + 50 && red > blue + 40,
+  wood: ([red, green, blue]) => red > green + 12 && green > blue + 12,
+  snow: ([red, , blue]) => blue >= red - 4 && red > 120,
+  'black piece': ([red, green, blue]) => red + green + blue < 260,
+};
+
+/** Starts the practice of Fool's Mate against the bot: the player is Black, 1.f3 is played at once. */
+async function startGame(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    // The bot takes the first line of the trap.
+    Math.random = () => 0;
+  });
+  await page.goto('./#/play/trap/fools-mate');
+  await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход', { timeout: 30_000 });
+}
+
+async function open3D(page: Page): Promise<void> {
+  await button(page).tap();
+  await expect(page.locator('.board3d:not(.board3d-coming)')).toBeVisible({ timeout: 20_000 });
+  await rest(page);
+}
+
+/** Moves fingers over the 3D board: each from one place to another, in parts of its picture. */
+async function fingers(page: Page, ways: { from: [number, number]; to: [number, number] }[]): Promise<void> {
+  const box = await canvasOf(page).boundingBox();
+  if (!box) throw new Error('The 3D board is not on the page');
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove', share: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: ways.map(({ from, to }, id) => ({
+        id,
+        x: box.x + (from[0] + (to[0] - from[0]) * share) * box.width,
+        y: box.y + (from[1] + (to[1] - from[1]) * share) * box.height,
+      })),
+    });
+  await touch('touchStart', 0);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', i / 8);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+/** An engine that answers with these moves, one after another. */
+async function scriptedBot(page: Page, moves: string[]): Promise<void> {
+  await page.addInitScript((list) => {
+    // The bot plays what the engine finds best, and does not look around.
+    Math.random = () => 0.999;
+    class Scripted {
+      onmessage: ((event: { data: string }) => void) | null = null;
+      postMessage(text: unknown) {
+        const say = (data: string) => setTimeout(() => this.onmessage?.({ data }));
+        if (text === 'uci') say('id name Scripted\nuciok');
+        if (text === 'isready') say('readyok');
+        if (typeof text === 'string' && text.startsWith('go ')) {
+          const move = list.shift();
+          say(`info depth 1 multipv 1 nodes 1 score cp 0 pv ${move}\nbestmove ${move}`);
+        }
+      }
+      terminate() {}
+    }
+    window.Worker = Scripted as unknown as typeof Worker;
+  }, moves);
+}
+
+/** The names of what a colour can be, and the colour, so that a failed test says what was seen. */
+async function expectSeen(page: Page, square: string, side: Side, what: keyof typeof MEANING, at = {}, seen = true): Promise<void> {
+  const colour = await colourAt(page, square, side, at);
+  const name = `${square}: ${what}, colour ${colour.join(' ')}`;
+  expect(name + (MEANING[what]?.(colour) ? ' seen' : ' not seen')).toBe(name + (seen ? ' seen' : ' not seen'));
+}
+
+/** How often the graphics chip was asked to draw something. */
+async function countDraws(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const { drawElementsInstanced } = WebGL2RenderingContext.prototype;
+    window.draws = 0;
+    WebGL2RenderingContext.prototype.drawElementsInstanced = function (...args) {
+      window.draws++;
+      return drawElementsInstanced.apply(this, args);
+    };
+  });
+  return () => page.evaluate(() => window.draws);
+}
+
+for (const season of ['summer', 'winter'] as const) {
+  test.describe(`in ${season}`, () => {
+    test.use({ season });
+
+    test('a game is played on the 3D board with two taps a move, and everything is marked', async ({ page }) => {
+      const problems = watchForErrors(page);
+      await startGame(page);
+      await expect(button(page)).toHaveAttribute('aria-pressed', 'false');
+      await open3D(page);
+      await expect(button(page)).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.board')).toHaveCount(0);
+      await expectNoSidewaysScroll(page);
+      // The bot has just played 1.f3.
+      await expectSeen(page, 'f2', 'black', 'last move');
+      await expectSeen(page, 'f3', 'black', 'last move', { right: 0.4, height: 0.05 });
+      await expectSeen(page, 'e5', 'black', 'target', {}, false);
+
+      // The king stands in front of the pawn and cannot move: the pawn is meant.
+      await tap3D(page, 'e7', 'black', 0.3);
+      await expectSeen(page, 'e6', 'black', 'target');
+      await expectSeen(page, 'e5', 'black', 'target');
+      await expectSeen(page, 'e4', 'black', 'target', {}, false);
+      // Another tap lets it go.
+      await tap3D(page, 'e7', 'black', 0.55);
+      await expectSeen(page, 'e5', 'black', 'target', {}, false);
+
+      await move3D(page, 'e7e5', 'black');
+      await expect(page.locator('.movelist-item')).toHaveCount(3);
+      await expectSeen(page, 'e5', 'black', 'black piece', { height: 0.3 });
+      await expectSeen(page, 'g2', 'black', 'last move');
+
+      await move3D(page, 'd8h4', 'black');
+      await expect(page.locator('.learn-screen .status')).toHaveText('Мат. Вы выиграли');
+      await expectSeen(page, 'e1', 'black', 'check', { right: 0.42, height: 0.05 });
+
+      // The same game on the usual board.
+      await button(page).tap();
+      await expect(canvasOf(page)).toHaveCount(0);
+      await expect(page.locator('.board cg-board piece')).toHaveCount(32);
+      await expect(page.locator('.board square.check')).toHaveCount(1);
+      expect(problems, 'errors in the browser console').toEqual([]);
+    });
+  });
+}
+
+test('one finger turns the board, two bring it nearer, a button brings the view back, and it is remembered', async ({ page }) => {
+  await startGame(page);
+  await open3D(page);
+  expect(await rest(page)).toEqual(HOME);
+  await expect(homeButton(page)).toBeDisabled();
+
+  await fingers(page, [{ from: [0.3, 0.5], to: [0.6, 0.6] }]);
+  const turned = await rest(page);
+  expect(Math.abs(turned.yaw), 'to the side').toBeGreaterThan(0.4);
+  expect(turned.pitch, 'and higher').toBeGreaterThan(HOME.pitch + 0.05);
+  expect(turned.zoom).toBe(1);
+  expect(await page.evaluate(() => window.scrollY), 'the page stays').toBe(0);
+  await expect(page.locator('.movelist-item'), 'and no piece moves').toHaveCount(1);
+
+  await fingers(page, [
+    { from: [0.45, 0.5], to: [0.3, 0.5] },
+    { from: [0.55, 0.5], to: [0.7, 0.5] },
+  ]);
+  const near = await rest(page);
+  expect(near.zoom).toBeGreaterThan(2);
+  expect(near.zoom).toBeLessThanOrEqual(LIMITS.nearest);
+
+  // A move from here, on squares that are in the picture.
+  await move3D(page, 'e7e5', 'black');
+  await expect(page.locator('.movelist-item')).toHaveCount(3);
+  expect(await rest(page), 'a tap does not turn the board').toEqual(near);
+
+  // The next game is seen from there.
+  await page.reload();
+  await expect(page.locator('.board3d:not(.board3d-coming)')).toBeVisible({ timeout: 30_000 });
+  expect(await rest(page)).toEqual(near);
+  await homeButton(page).tap();
+  await expect(homeButton(page)).toBeDisabled();
+  await expect.poll(() => rest(page)).toEqual(HOME);
+});
+
+test('a pawn waits on the last rank while the player chooses, and goes back when they do not', async ({ page }) => {
+  // 1.a4 b5 2.axb5 a6 3.bxa6 Bb7 4.axb7 Nc6 5.bxa8
+  await scriptedBot(page, ['b7b5', 'a7a6', 'c8b7', 'b8c6', 'd8a8']);
+  await page.goto('./#/play');
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  await open3D(page);
+  for (const [index, move] of ['a2a4', 'a4b5', 'b5a6', 'a6b7'].entries()) {
+    await move3D(page, move, 'white');
+    await expect(page.locator('.movelist-item')).toHaveCount(2 * index + 2);
+  }
+  await expectSeen(page, 'a8', 'white', 'black piece', { height: 0.35 });
+  await move3D(page, 'b7a8', 'white');
+  const choice = page.getByRole('dialog');
+  await expect(choice).toBeVisible();
+  // The dialog darkens the board: the white pawn is still much lighter than a black rook.
+  const light = async (square: string) => (await colourAt(page, square, 'white', { height: 0.35 })).reduce((sum, part) => sum + part);
+  expect(await light('a8')).toBeGreaterThan(2 * (await light('h8')));
+  await choice.getByRole('button', { name: 'Отмена' }).tap();
+  await expect(choice).toHaveCount(0);
+  await expectSeen(page, 'a8', 'white', 'black piece', { height: 0.35 });
+
+  await move3D(page, 'b7a8', 'white');
+  await choice.getByRole('button', { name: 'Ферзь' }).tap();
+  await expect(page.locator('.movelist-item').nth(8)).toContainText('bxa8=Q');
+});
+
+test('nothing is drawn while nothing changes, and a phone in the background rests', async ({ page }) => {
+  const draws = await countDraws(page);
+  await startGame(page);
+  await open3D(page);
+  const before = await draws();
+  expect(before).toBeGreaterThan(0);
+  await page.waitForTimeout(600);
+  expect(await draws(), 'a board that nobody touches').toBe(before);
+  await tap3D(page, 'd7', 'black', 0.4);
+  await rest(page);
+  expect(await draws()).toBeGreaterThan(before);
+});
+
+test('a device without WebGL keeps the usual board', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === 'webgl2' ? null : (getContext as (...args: unknown[]) => RenderingContext | null).call(this, kind, ...rest);
+    } as typeof getContext;
+  });
+  await startGame(page);
+  await button(page).tap();
+  await expect(page.getByText('Это устройство не показывает 3D, поэтому здесь обычная доска.')).toBeVisible();
+  await expect(button(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(canvasOf(page)).toHaveCount(0);
+  await playMove(page, 'e7e5', 'black');
+  await expect(page.locator('.movelist-item')).toHaveCount(3);
+  // The next game does not try again by itself.
+  await page.reload();
+  await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход', { timeout: 30_000 });
+  await expect(page.locator('.board-tools')).toHaveText('3D');
+});
+
+test('a 3D board that does not load leaves the usual one, and can be asked for again', async ({ page }) => {
+  await page.route(/\/knight-[^/]*\.js$/, (route) => route.abort());
+  await startGame(page);
+  await button(page).tap();
+  const message = page.getByText(/^3D-доска не показывается/);
+  await expect(message).toBeVisible({ timeout: 20_000 });
+  await playMove(page, 'e7e5', 'black');
+  await expect(page.locator('.movelist-item')).toHaveCount(3);
+  await page.unroute(/\/knight-[^/]*\.js$/);
+  await open3D(page);
+  await expect(message).toHaveCount(0);
+  await expectSeen(page, 'e5', 'black', 'black piece', { height: 0.3 });
+});
+
+test('a graphics chip that gives up: the 3D board comes back with it, or the usual board takes its place', async ({ page }) => {
+  await startGame(page);
+  await open3D(page);
+  const lose = (back: boolean) =>
+    canvasOf(page).evaluate(async (node, returns) => {
+      const chip = (node as HTMLCanvasElement).getContext('webgl2')?.getExtension('WEBGL_lose_context');
+      delete (node as HTMLCanvasElement).dataset.rest;
+      chip?.loseContext();
+      if (!returns) return;
+      await new Promise((done) => setTimeout(done, 300));
+      chip?.restoreContext();
+    }, back);
+  await lose(true);
+  await expectSeen(page, 'f2', 'black', 'last move');
+  await move3D(page, 'e7e5', 'black');
+  await expect(page.locator('.movelist-item')).toHaveCount(3);
+
+  await lose(false);
+  await expect(page.getByText(/^3D-доска не показывается/)).toBeVisible();
+  await expect(page.locator('.board cg-board piece')).toHaveCount(32);
+  await playMove(page, 'd8h4', 'black');
+  await expect(page.locator('.learn-screen .status')).toHaveText('Мат. Вы выиграли');
+});
+
+test.describe('winter on the 3D board', () => {
+  test.use({ season: 'winter' });
+
+  test('snow lies where the rules say, a piece shakes it off, and flakes fall', async ({ page }) => {
+    const draws = await countDraws(page);
+    await startGame(page);
+    await open3D(page);
+    await expectSeen(page, 'e5', 'black', 'snow');
+    await expectSeen(page, 'd4', 'black', 'snow');
+    await expectSeen(page, 'd7', 'black', 'snow', { height: 0.62 });
+    await expect(page.locator('.board3d .snow-air')).toHaveCount(1);
+    // The flakes have a canvas of their own: the 3D board rests under them.
+    const before = await draws();
+    await page.waitForTimeout(500);
+    expect(await draws()).toBe(before);
+
+    await move3D(page, 'd7d5', 'black');
+    await expect(page.locator('.movelist-item')).toHaveCount(3);
+    await expectSeen(page, 'd7', 'black', 'snow', {}, false);
+    await expectSeen(page, 'd5', 'black', 'black piece', { height: 0.62 });
+    await expectSeen(page, 'd5', 'black', 'snow', { right: 0.46, height: 0.05 });
+  });
+
+  test('without motion the snow lies, and nothing falls', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await startGame(page);
+    await open3D(page);
+    await expectSeen(page, 'e5', 'black', 'snow');
+    await expect(page.locator('.snow-air')).toHaveCount(0);
+  });
+});

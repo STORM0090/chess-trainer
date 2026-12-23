@@ -1,6 +1,7 @@
 // The progress file for export and import. It is plain JSON with a format number, and every
 // field is checked on the way in: an imported file replaces what is on the device.
 
+import type { Camera } from './camera';
 import { DAILY_NORMS, type DailyNorm, type DayRecord, type SessionItem } from './daily';
 import { isDayKey, type DayKey } from './days';
 import { isReminderTime } from './ics';
@@ -12,7 +13,6 @@ import {
   SOUND_VOLUMES,
   styleOf,
   type AppData,
-  type Camera,
   type GameEntry,
   type GameOutcome,
   type LineStat,

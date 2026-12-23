@@ -1,6 +1,7 @@
 // What the app remembers about the player, and how one finished run changes it.
 // Pure functions over plain objects: storage and UI live elsewhere.
 
+import type { Camera } from './camera';
 import type { ChainStep } from './chain';
 import { previousInLadder, type LadderStep } from '../../shared/ladder.ts';
 import { firstCard, nextReviewDay, reviewCard, type Grade, type StoredCard } from './schedule';
@@ -68,15 +69,6 @@ export type Style = (typeof STYLES)[number];
  */
 export const styleOf = (name: unknown): Style | undefined =>
   name === 'realistic' ? 'classic' : STYLES.find((style) => style === name);
-
-/** Where the eye stands over the 3D board. What the numbers mean: ui/board3d/camera.ts. */
-export interface Camera {
-  yaw: number;
-  pitch: number;
-  zoom: number;
-  x: number;
-  z: number;
-}
 
 export interface Settings {
   /**

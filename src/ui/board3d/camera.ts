@@ -3,13 +3,8 @@
 //
 // The board as the player sees it from their side: a square is 1 wide, x goes to the right, z towards
 // the player, y up; the middle of the board is 0 and its surface is at y = 0.
-//
-// The camera: `yaw` is how far the player has walked around the board, in radians, 0 is their own
-// side; `pitch` how high the eye stands, 1.57 is straight from above; `zoom` 1 shows the whole board
-// from wherever one looks; `x` and `z` are the place on the board in the middle of the picture, 0 and 0
-// when all of it is seen.
 
-import type { Camera } from '../../core/progress.ts';
+import type { Camera } from '../../core/camera.ts';
 import type { Vec } from '../piece3d/shape.ts';
 
 export type { Camera };
