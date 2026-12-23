@@ -58,6 +58,10 @@ export interface GameEntry {
 export const SOUND_VOLUMES = ['quiet', 'normal', 'loud'] as const;
 export type SoundVolume = (typeof SOUND_VOLUMES)[number];
 
+/** Clocks of a game against the bot: none, ten minutes, one minute. The rules are in clock.ts. */
+export const TIME_CONTROLS = ['none', 'ten', 'bullet'] as const;
+export type TimeControl = (typeof TIME_CONTROLS)[number];
+
 export interface Settings {
   /**
    * Test tool: the app's clock runs this many days ahead of the device, so reviews can be
@@ -86,6 +90,8 @@ export interface Settings {
   soundVolume: SoundVolume;
   /** Vibration on the player's own moves; Android only. */
   vibrationOn: boolean;
+  /** The time control chosen last for a game against the bot. */
+  timeControl: TimeControl;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -104,6 +110,7 @@ export function defaultSettings(): Settings {
     soundOn: true,
     soundVolume: 'normal',
     vibrationOn: true,
+    timeControl: 'none',
   };
 }
 

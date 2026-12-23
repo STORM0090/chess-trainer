@@ -43,6 +43,7 @@ function sample(): AppData {
       soundOn: false,
       soundVolume: 'loud',
       vibrationOn: false,
+      timeControl: 'bullet',
     },
     puzzles: {
       '0000D': applyPuzzleStat(undefined, '0000D', { errors: 0, hints: 0 }, NOW),
@@ -282,6 +283,15 @@ describe('progress file', () => {
     expect(parsed.ok && Object.keys(parsed.data.days)).toEqual(['2026-11-14']);
   });
 
+  it('reads a file without a time control (format 7): no clock', () => {
+    const text = fileWith((file) => {
+      file.format = 7;
+      delete file.data.settings.timeControl;
+    });
+    const parsed = parseBackup(text);
+    expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, timeControl: 'none' });
+  });
+
   it('writes a file that an import brings back unchanged after an older file was read', () => {
     const old = parseBackup(fixture('backup-format-2.json'));
     if (!old.ok) throw new Error('fixture');
@@ -317,6 +327,8 @@ describe('progress file', () => {
       (file) => delete file.data.settings.soundOn,
       (file) => (file.data.settings.vibrationOn = 'yes'),
       (file) => (file.data.settings.soundVolume = 'deafening'),
+      (file) => (file.data.settings.timeControl = 'blitz'),
+      (file) => delete file.data.settings.timeControl,
       (file) => (file.data.traps['fools-mate'].chainDepth = -1),
       (file) => (file.data.traps['fools-mate'].chainDepth = '2'),
       (file) => (file.data.traps['fools-mate'].id = 'legal-mate'),
