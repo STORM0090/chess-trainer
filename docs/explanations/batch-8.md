@@ -47,7 +47,7 @@ result; no numbers; "большой перевес" from +2.0, "лучше" from
 | 23 | 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.Bxf7+ Kxf7 6.Qf3+ Qf6 | Белые отдают ещё и слона ради шахов: король берёт его, а от шаха с f3 закрывается ферзь. У вас две лишние фигуры за пешку. | по доске | 6...Qf6 blocks the check. Material at the end: +5. Engine: +9.47. |
 | 24 | 1.e4 e5 2.Nf3 Nc6 3.Bc4 d6 4.Ng5? Qxg5 5.d4 Qxg2 | С пешкой на d6 всё так же: ферзь забирает коня g5, а потом пешку g2 с нападением на ладью. | по доске | 4...Qxg5 captures an undefended knight; 5...Qxg2 attacks h1. Engine: +9.57. |
 | 25 | 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 | Белые рокируют, и брать пока нечего. Вы выводите коня на f6, позиция примерно равна. | по доске; по оценке движка | No white piece is attacked and undefended before 4...Nf6. Engine: -0.24. |
-| 26 | 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6 | Белые играют d3, вы выводите коня. Запомните: с этого хода ваш конь закрывает ферзю поле g5. Позиция примерно равна. | по доске; по оценке движка | Checked with chess.js directly: with a knight on f6 no black piece attacks g5. Engine: -0.27. |
+| 26 | 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6 | Белые играют d3, вы выводите коня. Запомните: теперь конь на f6 стоит между вашим ферзём и полем g5, и белого коня на g5 ферзь уже не заберёт. Позиция примерно равна. | по доске; по оценке движка | Checked with chess.js directly: f6 is between d8 and g5; with a knight there no black piece attacks g5. Engine: -0.27. |
 | 27 | 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ng5? Qxg5 5.d4 exd4?? 6.Bxg5 | Так нельзя: ход d4 открыл слона c1, и ваш ферзь g5 под ударом. Сначала уведите ферзя, например на g2. | по доске | 6.Bxg5 captures the queen, defended by nobody. Engine: -7.57. |
 
 ## 4. Гамбит Теннисона: пешка f6 и шах с h5 (`tennison-ne5-f6`), вы играете белыми
@@ -131,6 +131,10 @@ result; no numbers; "большой перевес" from +2.0, "лучше" from
 | 72 | 1.e4 e5 2.Bc4 Bc5 3.Qh5 g6?? 4.Qxe5+ | Так нельзя: ферзь нападает не только на f7, но и на e5. Он берёт эту пешку с шахом и нападает на ладью h8. | по доске | 4.Qxe5+ is check and attacks h8. Engine: -8.73. |
 | 73 | 1.e4 e5 2.Bc4 Bc5 3.Qh5 Nf6?? 4.Qxf7# | Так нельзя: конь напал на ферзя, но не защитил f7, и ферзь ставит там мат. | по доске | 4.Qxf7 is checkmate. |
 | 74 | 1.e4 e5 2.Qh5 d6 3.Bc4 Nf6?? 4.Qxf7# | Так нельзя: пешка d6 защитила e5, но f7 защищает только король. Конь на f6 этого не меняет, и ферзь ставит на f7 мат. | по доске | 4.Qxf7 is checkmate. |
+
+## The owner's changes (2026-12-23)
+
+- Text 26 could be read in two ways ("закрывает ферзю поле g5"). The new wording is the owner's.
 
 ## Independent review (2026-12-23)
 
