@@ -11,7 +11,7 @@ import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import type { Color, Dests } from '../../core/chess-helpers';
 import { moveEffect } from '../../core/move-sound';
 import { moveFeedback, pickFeedback } from '../feedback';
-import { glideBack } from './glide';
+import { improveDrag } from './drag';
 
 export interface BoardProps {
   fen: string;
@@ -113,10 +113,10 @@ export function Board(props: BoardProps) {
     const refreshBounds = () => board.state.dom.bounds.clear();
     wrap.addEventListener('touchstart', refreshBounds, { capture: true, passive: true });
     wrap.addEventListener('mousedown', refreshBounds, { capture: true });
-    const stopGlide = glideBack(wrap);
+    const stopDrag = improveDrag(wrap, board);
 
     return () => {
-      stopGlide();
+      stopDrag();
       wrap.removeEventListener('touchstart', refreshBounds, { capture: true });
       wrap.removeEventListener('mousedown', refreshBounds, { capture: true });
       board.destroy();

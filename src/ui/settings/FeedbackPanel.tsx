@@ -1,8 +1,11 @@
 import { SOUND_NAMES } from '../../core/sound-synthesis';
 import { t } from '../../i18n';
-import { playSound } from '../../platform/sound';
+import { playSound, releaseSpeaker } from '../../platform/sound';
 import { canVibrate, vibrate } from '../../platform/vibration';
 import { updateSettings, useStore } from '../../storage/store';
+
+/** A sound asked for by a button may wait for a slow speaker. */
+const ASKED_FOR_MS = 1500;
 
 /** Sounds and vibration: two switches and a list to hear every sound. */
 export function FeedbackPanel() {
@@ -17,7 +20,8 @@ export function FeedbackPanel() {
           onChange={(event) => {
             const on = event.currentTarget.checked;
             updateSettings({ soundOn: on });
-            if (on) playSound('move');
+            if (on) playSound('move', ASKED_FOR_MS);
+            else releaseSpeaker();
           }}
         />
         <span>{t.sounds.soundToggle}</span>
@@ -41,7 +45,7 @@ export function FeedbackPanel() {
         <div class="sound-buttons">
           {SOUND_NAMES.map((name) => (
             // Plays with the switch off as well: this is where one listens before deciding.
-            <button key={name} type="button" class="button" onClick={() => playSound(name)}>
+            <button key={name} type="button" class="button" onClick={() => playSound(name, ASKED_FOR_MS)}>
               {t.sounds.names[name]}
             </button>
           ))}

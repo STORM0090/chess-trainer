@@ -164,28 +164,33 @@ body {
 
 /*
  * A finger hides the piece it holds, so the piece grows and moves up. Width and margins, not
- * `transform`: chessground writes its own there. A mouse hides nothing and changes nothing.
+ * `transform`: chessground writes its own there. `board-lifted` is set by board/drag.ts for a
+ * finger that really moved: a tap and a mouse change nothing.
  */
-@media (pointer: coarse) {
-  .board piece.dragging {
-    width: calc(12.5% * var(--drag-size));
-    height: calc(12.5% * var(--drag-size));
-    margin-left: calc(12.5% * (1 - var(--drag-size)) / 2);
-    margin-top: calc(12.5% * ((1 - var(--drag-size)) / 2 - var(--drag-lift)));
-    transition:
-      width 80ms ease-out,
-      height 80ms ease-out,
-      margin 80ms ease-out;
-  }
+.board-lifted piece.dragging {
+  width: calc(12.5% * var(--drag-size));
+  height: calc(12.5% * var(--drag-size));
+  margin-left: calc(12.5% * (1 - var(--drag-size)) / 2);
+  margin-top: calc(12.5% * ((1 - var(--drag-size)) / 2 - var(--drag-lift)));
+  transition:
+    width 80ms ease-out,
+    height 80ms ease-out,
+    margin 80ms ease-out;
+}
 
-  /* The target square is under the finger as well: a circle wider than the square shows it. */
-  .board square.move-dest.hover::after {
-    content: '';
-    position: absolute;
-    inset: -50%;
-    border-radius: 50%;
-    background: rgb(20 85 30 / 0.28);
+@media (prefers-reduced-motion: reduce) {
+  .board-lifted piece.dragging {
+    transition: none;
   }
+}
+
+/* The target square is under the finger as well: a circle wider than the square shows it. */
+.board-lifted square.move-dest.hover::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  border-radius: 50%;
+  background: rgb(20 85 30 / 0.28);
 }
 
 /*

@@ -92,7 +92,7 @@ function Screen({ route }: { route: Route }) {
     case 'play':
       return <PlayScreen />;
     case 'playTrap':
-      return <PlayTrapScreen id={route.id} />;
+      return <PlayTrapScreen key={route.id} id={route.id} />;
     case 'settings':
       return <SettingsScreen />;
     case 'licenses':

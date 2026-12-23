@@ -8,7 +8,9 @@ const LATEST_START_MS = 150;
 
 let context: AudioContext | undefined;
 let failed = false;
+let isOn = (): boolean => false;
 const buffers = new Map<SoundName, AudioBuffer>();
+const playing = new Set<AudioBufferSourceNode>();
 
 /** For the diagnostics page: is it the app or the phone that is silent? */
 export const soundLog = { played: 0, dropped: 0 };
@@ -22,18 +24,24 @@ export function soundState(): string {
  * Browsers start audio only from a touch or a key. The context is made on the first one, and
  * woken again after a call or another app had the speaker (iOS leaves it "interrupted").
  */
-function wake(): Promise<void> {
-  if (failed) return Promise.resolve();
+async function wake(awake: () => void = () => undefined): Promise<void> {
+  if (failed) return;
   try {
     // "interactive" asks for the shortest delay between the call and the speaker.
     context ??= new AudioContext({ latencyHint: 'interactive' });
-    if (context.state === 'running') prepare();
-    else return context.resume().then(prepare, () => undefined);
-    return Promise.resolve();
   } catch {
     failed = true;
-    return Promise.resolve();
+    return;
   }
+  try {
+    if (context.state !== 'running') await context.resume();
+  } catch {
+    return;
+  }
+  awake();
+  prepare();
+  // The page may have been left while the speaker was waking up.
+  releaseSpeaker();
 }
 
 function bufferFor(audio: AudioContext, name: SoundName): AudioBuffer {
@@ -47,8 +55,9 @@ function bufferFor(audio: AudioContext, name: SoundName): AudioBuffer {
   return buffer;
 }
 
-/** Computes the sounds ahead, one at a time between other work, so the first ones are not late. */
 let preparing = false;
+
+/** Computes the sounds ahead, one at a time between other work, so the first ones are not late. */
 function prepare(): void {
   if (preparing) return;
   preparing = true;
@@ -61,8 +70,20 @@ function prepare(): void {
   setTimeout(step, 30);
 }
 
-/** Call once at start. Listens for as long as the page lives; costs nothing when sound is off. */
-export function initSound(isOn: () => boolean): void {
+/** Lets the speaker go when nobody needs it: the page is hidden, or sounds are off. */
+export function releaseSpeaker(): void {
+  if (context?.state !== 'running') return;
+  if (document.hidden) {
+    // Otherwise the rest of a long sound would be heard on coming back.
+    for (const source of playing) source.stop();
+    playing.clear();
+  }
+  if (document.hidden || (!isOn() && playing.size === 0)) context.suspend().catch(() => undefined);
+}
+
+/** Call once at start. Listens for as long as the page lives. */
+export function initSound(soundOn: () => boolean): void {
+  isOn = soundOn;
   const onGesture = () => {
     if (isOn()) void wake();
   };
@@ -70,9 +91,7 @@ export function initSound(isOn: () => boolean): void {
     window.addEventListener(type, onGesture, { capture: true, passive: true });
   }
   // In the background the speaker is let go; the next touch or move wakes it.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && context?.state === 'running') context.suspend().catch(() => undefined);
-  });
+  document.addEventListener('visibilitychange', releaseSpeaker);
 }
 
 function start(name: SoundName): void {
@@ -80,19 +99,35 @@ function start(name: SoundName): void {
   const source = context.createBufferSource();
   source.buffer = bufferFor(context, name);
   source.connect(context.destination);
+  source.onended = () => {
+    playing.delete(source);
+    releaseSpeaker();
+  };
+  playing.add(source);
   source.start();
   soundLog.played++;
 }
 
-export function playSound(name: SoundName): void {
+/**
+ * Plays a sound now or not at all. `latest` is how long it may wait for the speaker to wake up;
+ * a sound the player asked for in the settings may wait longer.
+ */
+export function playSound(name: SoundName, latest = LATEST_START_MS): void {
+  // A bot's answer after the phone was locked.
+  if (document.hidden) {
+    soundLog.dropped++;
+    return;
+  }
   if (context?.state === 'running') {
     start(name);
     return;
   }
-  // The very first sound comes with the touch that wakes the speaker: a few milliseconds.
   const asked = performance.now();
-  void wake().then(() => {
-    if (context?.state === 'running' && performance.now() - asked < LATEST_START_MS) start(name);
-    else soundLog.dropped++;
+  let started = false;
+  void wake(() => {
+    started = !document.hidden && performance.now() - asked < latest;
+    if (started) start(name);
+  }).then(() => {
+    if (!started) soundLog.dropped++;
   });
 }

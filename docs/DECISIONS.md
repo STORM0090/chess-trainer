@@ -621,7 +621,8 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
   wrong move. A capture with check sounds as a check and vibrates as a capture.
 - **Drag.** Touch only: 1.8 times larger, 0.75 of a square above the finger (`--drag-size`,
   `--drag-lift` in `styles.css`). Done with width and margins: chessground writes `transform` itself.
-  A mouse drag stays as it was. The way back after an illegal drop is ours (`glide.ts`).
+  A mouse drag and a tap stay as they were. The way back after an illegal drop, the light on the
+  target square and the end of a broken-off drag are ours (`src/ui/board/drag.ts`).
 - **Screens outside the daily session are loaded when opened** (`src/ui/lazy.tsx`, no new package). They
   are in the precache, so they work offline.
 - **`check:size` undercounted the start-up scripts**: the minifier writes `}from"./x.js"` without a
@@ -630,6 +631,9 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
 
 ## Known open points
 
+- **Two open tabs overwrite each other's settings** (found in the review of M10, older than it): each tab
+  writes the whole settings record. A sound switched off in one tab can come back after a bot game in
+  the other. Fix: read, merge and write in one transaction.
 - **`npm audit` on 2026-12-23, before the release APK: 12 (1 critical, 6 high, 5 moderate), 0 in
   what is shipped.** All in build tools: `cross-spawn` (critical, on Windows), `tar`, `plist` and
   what depends on it (Capacitor CLI), `terser`, `glob`, `minimatch`, `workbox-build`,

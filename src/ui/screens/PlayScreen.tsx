@@ -254,8 +254,8 @@ function Game({ side, level, trap, onAgain }: GameProps) {
   // The result is recorded once, when the game ends.
   useEffect(() => {
     if (!end || recorded) return;
-    // A mate was heard with its move.
-    if (end.kind !== 'mate') endFeedback();
+    // A mate was heard with its move. A draw comes with a move too: first the move, then the end.
+    if (end.kind !== 'mate') setTimeout(endFeedback, end.kind === 'resign' ? 0 : 300);
     const result = resultFor(end, side);
     // A trap game does not move the level: in the book the bot plays the trap's mistakes
     // whatever its level, so a win there says little about the bot's own play.

@@ -79,15 +79,40 @@ test('a wrong move, the answer and the mate of a trap have their own sounds', as
   await page.goto('./#/trap/fools-mate/learn');
   // 1.f3 is the opponent's: heard, not felt.
   await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход');
-  await playMove(page, 'a7a6', 'black');
-  await expect.poll(async () => (await heard(page)).at(-1)).toBe(LENGTH.wrong);
-  expect((await felt(page)).at(-1)).toBe('28,70,28');
-  await playMove(page, 'e7e5', 'black');
-  await expect.poll(async () => (await heard(page)).length, { message: 'own move and the answer' }).toBeGreaterThan(0);
-  await expect(page.locator('.move-current')).toHaveText(/g4/);
+  await page.waitForTimeout(300);
+  expect(await felt(page), 'the opponent moves without a vibration').toEqual([]);
   await heard(page);
+  await playMove(page, 'a7a6', 'black');
+  await expect.poll(() => heard(page)).toEqual([LENGTH.wrong]);
+  expect(await felt(page)).toEqual(['8', '28,70,28']);
+  await playMove(page, 'e7e5', 'black');
+  await expect(page.locator('.move-current')).toHaveText(/g4/);
+  await page.waitForTimeout(100);
+  expect(await heard(page), 'own move and the answer').toEqual([LENGTH.move, LENGTH.move]);
+  expect(await felt(page), 'only the own move').toEqual(['8', '14']);
   await playMove(page, 'd8h4', 'black');
   await expect.poll(() => heard(page)).toEqual([LENGTH.mate]);
+});
+
+test('nothing is heard while the app is in the background', async ({ page }) => {
+  await listen(page);
+  await page.goto('./#/trap/fools-mate/learn');
+  await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход');
+  await playMove(page, 'e7e5', 'black');
+  // The phone is locked before the answer comes.
+  const hide = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await hide(true);
+  await heard(page);
+  await expect(page.locator('.move-current')).toHaveText(/g4/);
+  await page.waitForTimeout(300);
+  expect(await heard(page)).toEqual([]);
+  await hide(false);
+  await playMove(page, 'd8h4', 'black');
+  await expect.poll(() => heard(page), { message: 'the speaker wakes up again' }).toEqual([LENGTH.mate]);
 });
 
 test('a dragged piece grows above the finger, lights the target and glides back', async ({ page }) => {
@@ -102,7 +127,7 @@ test('a dragged piece grows above the finger, lights the target and glides back'
     y: box.y + (8.5 - Number(square[1])) * size,
   });
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', square?: string) =>
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', square?: string) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: square ? [at(square)] : [] });
   const drag = async (from: string, over: string[]) => {
     await touch('touchStart', from);
@@ -112,6 +137,14 @@ test('a dragged piece grows above the finger, lights the target and glides back'
     }
     await page.waitForTimeout(120);
   };
+
+  await touch('touchStart', 'e2');
+  await page.waitForTimeout(150);
+  const held = await page.locator('.board piece.dragging').boundingBox();
+  expect((held?.width ?? 0) / size, 'a tap alone changes nothing').toBeCloseTo(1, 1);
+  await touch('touchEnd');
+  await touch('touchStart', 'e2');
+  await touch('touchEnd');
 
   await drag('e2', ['e3', 'e4']);
   const piece = await page.locator('.board piece.dragging').boundingBox();
@@ -132,8 +165,19 @@ test('a dragged piece grows above the finger, lights the target and glides back'
   await expect(page.locator('.moves')).toContainText('h5');
 
   // Not a legal square: no move, no sound, and the piece is on its way home.
-  await heard(page);
+  await expect.poll(() => heard(page), { message: 'both moves' }).toHaveLength(2);
   await drag('g1', ['g2', 'g4', 'g5']);
+  // Every painted frame from letting go to the end of the way back.
+  await page.evaluate(() => {
+    const piece = document.querySelector('.board piece.dragging');
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const note = () => {
+      if (piece) seen.push(Math.round(piece.getBoundingClientRect().bottom));
+      if (seen.length < 60) requestAnimationFrame(() => setTimeout(note));
+    };
+    window.addEventListener('touchend', () => requestAnimationFrame(() => setTimeout(note)), { once: true });
+  });
   await touch('touchEnd');
   await expect
     .poll(() => page.evaluate(() => document.querySelector('.board')?.getAnimations({ subtree: true }).length ?? 0), {
@@ -145,4 +189,33 @@ test('a dragged piece grows above the finger, lights the target and glides back'
   await expect(page.locator('.moves')).not.toContainText('Ng5');
   const home = await page.locator('.board piece.white.knight:not(.ghost)').last().boundingBox();
   expect(home?.width ?? 0).toBeCloseTo(size, 0);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.length).toBeGreaterThan(3);
+  expect(seen[0], 'not painted at home first').toBeLessThan((seen.at(-1) ?? 0) - size);
+  expect([...seen].sort((a, b) => a - b), 'only ever closer to home').toEqual(seen);
+
+  // The system takes the touch away in the middle: nothing is left hanging.
+  await drag('g1', ['g2', 'f3']);
+  await touch('touchCancel');
+  await expect(page.locator('.board piece.dragging')).toHaveCount(0);
+  await expect(page.locator('.moves')).not.toContainText('Nf3');
+
+  // chessground hides squares it no longer needs and leaves their old key on them. In a long
+  // game such a square can come first in the page and take the light of the real one.
+  await touch('touchStart', 'g1');
+  await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    const stale = document.createElement('square');
+    stale.className = 'move-dest';
+    stale.dataset['key'] = 'f3';
+    stale.style.display = 'none';
+    document.querySelector('.board cg-board')?.prepend(stale);
+  });
+  for (const square of ['g2', 'f3']) {
+    await touch('touchMove', square);
+    await page.waitForTimeout(60);
+  }
+  await expect(page.locator('.board square.move-dest.hover:visible')).toHaveCount(1);
+  await touch('touchEnd');
+  await expect(page.locator('.moves')).toContainText('Nf3');
 });
