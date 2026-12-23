@@ -1,10 +1,10 @@
-// What all three looks share: the base under the piece, and where its front is.
+// The base under the piece that counts, and where its front is.
 
 import type { Look } from '../renderer.ts';
 import { join, lathe, madeOf, moved, type Shape, type Vec, type Vertex } from '../shape.ts';
 import { STILL } from '../spin.ts';
 
-/** A piece in one of the looks: with everything around it, and what the renderer needs to draw it. */
+/** A piece with everything around it, and what the renderer needs to draw it. */
 export interface Dressed {
   shape: Shape;
   look: Look;
@@ -17,11 +17,11 @@ const RIM = 0.055;
 
 /** The side that looks at the player when nobody touches the piece, and what is to the right of it. */
 export const FRONT: Vec = [-Math.sin(STILL.yaw), 0, Math.cos(STILL.yaw)];
-export const SIDE: Vec = [Math.cos(STILL.yaw), 0, Math.sin(STILL.yaw)];
-export const vec3 = (v: Vec): string => `vec3(${v.map((value) => value.toFixed(5)).join()})`;
+const SIDE: Vec = [Math.cos(STILL.yaw), 0, Math.sin(STILL.yaw)];
+const vec3 = (v: Vec): string => `vec3(${v.map((value) => value.toFixed(5)).join()})`;
 export const DIRECTIONS = `const vec3 FRONT = ${vec3(FRONT)}, SIDE = ${vec3(SIDE)};`;
 
-export const footOf = ({ vertices }: Shape): number =>
+const footOf = ({ vertices }: Shape): number =>
   vertices.reduce((widest, { at: [x, y, z] }) => (y === 0 ? Math.max(widest, Math.hypot(x, z)) : widest), 0);
 
 /** A point on the wall of the base: `along` is the way to the right of the front, `out` stands out of the wall. */

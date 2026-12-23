@@ -10,14 +10,13 @@ import {
   BOT_RESULTS_KEPT,
   defaultSettings,
   SOUND_VOLUMES,
-  STYLES,
+  styleOf,
   type AppData,
   type GameEntry,
   type GameOutcome,
   type LineStat,
   type Settings,
   type SoundVolume,
-  type Style,
   type TrapProgress,
 } from './progress';
 import type { StoredCard } from './schedule';
@@ -245,8 +244,9 @@ function readSettings(value: unknown, format: number): Settings | undefined {
   const sounds = { ...reminders, soundOn: value.soundOn, soundVolume: volume as SoundVolume, vibrationOn: value.vibrationOn };
   // Format 8 had one style only.
   if (format < 9) return sounds;
-  if (!STYLES.includes(value.pieces as Style) || !STYLES.includes(value.board as Style)) return undefined;
-  return { ...sounds, pieces: value.pieces as Style, board: value.board as Style };
+  const [pieces, board] = [styleOf(value.pieces), styleOf(value.board)];
+  if (!pieces || !board) return undefined;
+  return { ...sounds, pieces, board };
 }
 
 const PUZZLE_ID = /^[A-Za-z0-9]{1,12}$/;

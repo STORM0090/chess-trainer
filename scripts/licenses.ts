@@ -88,7 +88,7 @@ sections.push(
   '',
 );
 sections.push(
-  '== Head of the knight in 3D and in the style "Реалистичный": made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.',
+  '== Head of the knight in 3D: made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.',
   '   https://github.com/clarkerubber/Staunton-Pieces',
   '',
   readFileSync(join(ROOT, 'content', 'models', 'LICENSE-knight.txt'), 'utf8').replace(/\r\n/g, '\n').trim(),

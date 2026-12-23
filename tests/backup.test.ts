@@ -296,6 +296,14 @@ describe('progress file', () => {
     }
   });
 
+  it('gives the classic look to whoever saved the realistic one, which is gone', () => {
+    for (const change of [{ pieces: 'realistic' }, { board: 'realistic' }, { pieces: 'realistic', board: 'realistic' }]) {
+      const parsed = parseBackup(fileWith((file) => Object.assign(file.data.settings, change)));
+      const classic = Object.fromEntries(Object.keys(change).map((name) => [name, 'classic']));
+      expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, ...classic });
+    }
+  });
+
   it('writes a file that an import brings back unchanged after an older file was read', () => {
     const old = parseBackup(fixture('backup-format-2.json'));
     if (!old.ok) throw new Error('fixture');

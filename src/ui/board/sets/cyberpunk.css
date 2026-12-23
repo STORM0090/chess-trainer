@@ -11,7 +11,6 @@
   --bR: url('../../../../content/styles/cyberpunk/bR.svg');
   --bQ: url('../../../../content/styles/cyberpunk/bQ.svg');
   --bK: url('../../../../content/styles/cyberpunk/bK.svg');
-  --shadow: none;
 }
 
 /* These glow by themselves. The attribute stands twice, so this wins over the board. */

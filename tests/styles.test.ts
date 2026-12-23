@@ -4,7 +4,6 @@ import { STYLES } from '../src/core/progress';
 const PIECES = ['w', 'b'].flatMap((side) => ['P', 'N', 'B', 'R', 'Q', 'K'].map((piece) => side + piece));
 
 const drawings = import.meta.glob<string>('../content/styles/*/*.svg', { eager: true, query: '?raw', import: 'default' });
-const pictures = Object.keys(import.meta.glob('../content/styles/*/*.webp'));
 const sets = import.meta.glob<string>('../src/ui/board/sets/*.css', { eager: true, query: '?raw', import: 'default' });
 const boards = import.meta.glob<string>('../src/ui/board/boards.css', { eager: true, query: '?raw', import: 'default' });
 
@@ -18,23 +17,19 @@ function variables(css: string, selector: string): Map<string, string> {
 
 describe('styles of the pieces and of the board', () => {
   for (const style of STYLES) {
-    it(`${style}: twelve pictures of its own, and a shadow or none`, () => {
+    it(`${style}: twelve pictures of its own`, () => {
       const set = variables(sets[`../src/ui/board/sets/${style}.css`] ?? '', `[data-pieces='${style}']`);
-      const kind = style === 'realistic' ? 'webp' : 'svg';
-      const files = [...Object.keys(drawings), ...pictures];
       for (const piece of PIECES) {
-        expect(set.get(`--${piece}`)).toBe(`url('../../../../content/styles/${style}/${piece}.${kind}')`);
-        expect(files).toContain(`../content/styles/${style}/${piece}.${kind}`);
+        expect(set.get(`--${piece}`)).toBe(`url('../../../../content/styles/${style}/${piece}.svg')`);
+        expect(Object.keys(drawings)).toContain(`../content/styles/${style}/${piece}.svg`);
       }
-      // Without a value of its own a small sample would show the shadow of the set that is chosen now.
-      expect(set.has('--shadow')).toBe(true);
-      expect(set.size).toBe(PIECES.length + 1);
+      expect(set.size).toBe(PIECES.length);
     });
 
     it(`${style}: the board has a colour for everything that is drawn on it`, () => {
       const css = boards['../src/ui/board/boards.css'] ?? '';
       const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1] ?? ''));
-      for (const own of [...PIECES.map((piece) => `--${piece}`), '--piece', '--shadow', '--across']) used.delete(own);
+      for (const own of [...PIECES.map((piece) => `--${piece}`), '--piece', '--across']) used.delete(own);
       const board = variables(css, `[data-board='${style}']`);
       for (const name of used) expect([...board.keys()]).toContain(name);
       // The coordinates and the rims of the badges are drawn elsewhere.
@@ -47,7 +42,7 @@ describe('styles of the pieces and of the board', () => {
   });
 
   it('the drawings hold nothing but shapes', () => {
-    expect(Object.keys(drawings)).toHaveLength(5 * PIECES.length);
+    expect(Object.keys(drawings)).toHaveLength(STYLES.length * PIECES.length);
     for (const [file, svg] of Object.entries(drawings)) {
       expect(svg, file).toMatch(/^<svg [^>]*viewBox="/);
       expect(svg.replaceAll('http://www.w3.org/2000/svg', ''), file).not.toMatch(/<script|<image|<text|<style|<!|https?:|\son\w+=/i);

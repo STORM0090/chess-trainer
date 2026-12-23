@@ -5,30 +5,30 @@ import { Choice } from '../Choice';
 import { PIECES, type Piece } from '../piece3d/pieces.ts';
 import { PieceView } from '../piece3d/PieceView';
 import type { Colour } from '../piece3d/renderer.ts';
-import type { Storm } from '../piece3d/storm/looks.ts';
 
 const COLOURS: Colour[] = ['white', 'black'];
-/** The looks of StormTrack that the owner picks from. The number is only an example: nothing counts yet. */
-const LOOKS: ('none' | Storm)[] = ['none', 'bolt', 'drums', 'cyclone'];
+/** On the counter of StormTrack. Only an example: nothing counts yet. */
 const EXAMPLE = 147;
 
 /** Every piece of the set in 3D, one at a time. */
 export function PiecesScreen() {
   const [piece, setPiece] = useState<Piece>('n');
   const [colour, setColour] = useState<Colour>('white');
-  const [storm, setStorm] = useState<'none' | Storm>('none');
-  const counter = storm === 'none' ? undefined : { storm, number: EXAMPLE };
+  const [counts, setCounts] = useState(false);
   return (
     <div class={`screen list-screen pieces-screen${TRIAL ? ' pieces-trial' : ''}`}>
       <h1 class="screen-title">{t.pieces.title}</h1>
       <PieceView
         piece={piece}
         colour={colour}
-        counter={counter}
-        help={counter ? fmt(t.pieces.stormHelp, { number: EXAMPLE }) : t.pieces.help}
+        number={counts ? EXAMPLE : undefined}
+        help={counts ? fmt(t.pieces.stormHelp, { number: EXAMPLE }) : t.pieces.help}
       />
       {TRIAL && (
-        <Choice label={t.pieces.chooseStorm} names={LOOKS} texts={t.pieces.storms} chosen={storm} choose={setStorm} kind="pieces-looks" />
+        <label class="toggle">
+          <input type="checkbox" checked={counts} onChange={(event) => setCounts(event.currentTarget.checked)} />
+          <span>{t.pieces.storm}</span>
+        </label>
       )}
       <Choice label={t.pieces.choosePiece} names={PIECES} texts={t.pieces.names} chosen={piece} choose={setPiece} kind="pieces-choice" />
       <Choice label={t.pieces.chooseColour} names={COLOURS} texts={t.pieces.colours} chosen={colour} choose={setColour} kind="choice-row" />

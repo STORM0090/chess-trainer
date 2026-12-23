@@ -59,8 +59,15 @@ export const SOUND_VOLUMES = ['quiet', 'normal', 'loud'] as const;
 export type SoundVolume = (typeof SOUND_VOLUMES)[number];
 
 /** Ready-made styles. Pieces and board are chosen together, or each from another style. */
-export const STYLES = ['classic', 'realistic', 'retro', 'cyberpunk', 'tournament', 'minimal'] as const;
+export const STYLES = ['classic', 'retro', 'cyberpunk', 'tournament', 'minimal'] as const;
 export type Style = (typeof STYLES)[number];
+
+/**
+ * The style behind a saved name; `undefined` when there never was one with this name. The
+ * realistic style was taken out again: where it was chosen, there is the classic one now.
+ */
+export const styleOf = (name: unknown): Style | undefined =>
+  name === 'realistic' ? 'classic' : STYLES.find((style) => style === name);
 
 export interface Settings {
   /**
@@ -132,6 +139,13 @@ export interface AppData {
   own: Record<string, OwnExercise>;
   /** Ids (hashes) of exercises the player took out one by one: importing the game again must not bring them back. */
   ownRemoved: string[];
+}
+
+/** Settings as an older build saved them: fields that came later are missing, and a style may be gone. */
+export function savedSettings(saved: Partial<Settings>): Settings {
+  const settings = { ...defaultSettings(), ...saved };
+  const [pieces, board] = [styleOf(settings.pieces), styleOf(settings.board)];
+  return { ...settings, pieces: pieces ?? 'classic', board: board ?? 'classic' };
 }
 
 export function emptyData(): AppData {

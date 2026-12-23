@@ -1,8 +1,8 @@
 /*
- * Six boards. The attribute `data-board` on the page, or on a small sample, names the board;
+ * Five boards. The attribute `data-board` on the page, or on a small sample, names the board;
  * everything that is drawn on it takes its colours from there:
  *
- *   --squares, --part     the picture of the squares, and how much of the board it covers
+ *   --squares             the picture of the squares
  *   --on-light, --on-dark coordinates on a light and on a dark square
  *   --last, --last-edge   squares of the last move, and a frame inside them
  *   --chosen, --chosen-edge   the same for the square of the chosen piece
@@ -18,7 +18,6 @@
 :where(:root),
 [data-board='classic'] {
   --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0d9b5' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23b58863' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
-  --part: 1;
   --on-light: #946f4d;
   --on-dark: #f0d9b5;
   --last: rgb(155 199 0 / 0.41);
@@ -38,31 +37,8 @@
   --halo: none;
 }
 
-[data-board='realistic'] {
-  --squares: url('../../../content/styles/realistic/wood.webp');
-  --part: 0.5;
-  --on-light: #7d4d2c;
-  --on-dark: #e6c99c;
-  --last: rgb(255 184 0 / 0.62);
-  --last-edge: none;
-  --chosen: rgb(24 120 62 / 0.6);
-  --chosen-edge: none;
-  --target: rgb(24 120 62 / 0.75);
-  --over: rgb(24 120 62 / 0.45);
-  --dot: radial-gradient(#1b6b39 17%, #f6e3bd 18% 22%, transparent 23%);
-  --ring: initial;
-  --premove: rgb(34 66 150 / 0.62);
-  --check: radial-gradient(#ff2a16, #e81608 30%, rgb(190 10 0 / 0) 88%);
-  --hint: #17874a;
-  --strength: 0.85;
-  --rim: #ffedc9;
-  --badge: drop-shadow(0 2px 2px rgb(20 8 0 / 0.6));
-  --halo: none;
-}
-
 [data-board='retro'] {
   --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23c5cf9a' d='M0 0h8v8H0z'/%3E%3Cpath fill='%237d8f52' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
-  --part: 1;
   --on-light: #64763a;
   --on-dark: #dbe4b4;
   --last: rgb(255 206 0 / 0.5);
@@ -85,7 +61,6 @@
 
 [data-board='cyberpunk'] {
   --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1638' d='M0 0h8v8H0z'/%3E%3Cpath fill='%230d0a1f' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3Cpath fill='none' stroke='%23ff2bd6' stroke-opacity='.28' stroke-width='.03' d='M0 0h8v8H0zM1 0v8M2 0v8M3 0v8M4 0v8M5 0v8M6 0v8M7 0v8M0 1h8M0 2h8M0 3h8M0 4h8M0 5h8M0 6h8M0 7h8'/%3E%3C/svg%3E");
-  --part: 1;
   --on-light: #a08fe6;
   --on-dark: #a08fe6;
   --last: rgb(255 226 0 / 0.2);
@@ -107,7 +82,6 @@
 
 [data-board='tournament'] {
   --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23eeeed2' d='M0 0h8v8H0z'/%3E%3Cpath fill='%236f9152' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
-  --part: 1;
   --on-light: #5d7d42;
   --on-dark: #eeeed2;
   --last: rgb(255 212 0 / 0.5);
@@ -129,7 +103,6 @@
 
 [data-board='minimal'] {
   --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23dfe5ec' d='M0 0h8v8H0z'/%3E%3Cpath fill='%238fa3b8' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
-  --part: 1;
   --on-light: #6d8199;
   --on-dark: #eef2f6;
   --last: rgb(0 178 160 / 0.38);
@@ -151,7 +124,7 @@
 
 cg-board,
 .sample {
-  background: var(--squares) 0 0 / calc(var(--across, 100%) * var(--part));
+  background: var(--squares) 0 0 / var(--across, 100%);
 }
 
 /* The nearest set of pieces above a piece draws it: `sets/*.css`. */
@@ -193,7 +166,7 @@ cg-board,
 }
 
 .cg-wrap piece {
-  background-image: var(--piece), var(--shadow);
+  background-image: var(--piece);
 }
 .cg-wrap piece.black,
 .sample .black {

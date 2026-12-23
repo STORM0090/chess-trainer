@@ -53,27 +53,19 @@ const rook = (): Shape => {
   return cut(tower, gaps, [0.6, 0.8]);
 };
 
-/** The slit in the head: how it leans, how far past the middle it goes, and the light in the middle and at the edge of its walls. */
-interface Slit {
-  width: number;
-  lean: number;
-  past: number;
-  light: [number, number];
-}
-
-export const bishop = ({ width, lean, past, light }: Slit = { width: 0.06, lean: 0.68, past: 0, light: [0.1, 0.45] }): Shape => {
+const bishop = (): Shape => {
   const mitre = lathe(
     `${foot(0.5)}C.24 .37 .19 .5 .175 .68L.2 .685Q.225 .705 .2 .725L.23 .73C.31 .735 .31 .775 .23 .785L.19 .79Q.16 .81 .165 .85` +
       'C.28 .92 .3 1.06 .255 1.17C.21 1.28 .12 1.38 .06 1.45L0 1.46',
   );
-  // A slanted slab that begins at the edge of the head.
-  const [c, s, y] = [Math.cos(lean), Math.sin(lean), 1.13];
+  // The slit is a slanted slab that begins at the edge of the head and ends in its middle.
+  const [c, s, y] = [Math.cos(0.68), Math.sin(0.68), 1.13];
   const slit: Plane[] = [
-    { out: [c, -s, 0], at: width / 2 - y * s },
-    { out: [-c, s, 0], at: width / 2 + y * s },
-    { out: [-s, -c, 0], at: past - y * c },
+    { out: [c, -s, 0], at: 0.03 - y * s },
+    { out: [-c, s, 0], at: 0.03 + y * s },
+    { out: [-s, -c, 0], at: -y * c },
   ];
-  return join(cut(mitre, [slit], light), lathe(ball(1.515, 0.075), 64));
+  return join(cut(mitre, [slit], [0.1, 0.45]), lathe(ball(1.515, 0.075), 64));
 };
 
 const queen = (): Shape => {
@@ -101,7 +93,7 @@ const king = (): Shape => {
 const knight = async (): Promise<Shape> =>
   join(lathe(`${foot(0.45)}C.23 .33 .2 .36 .195 .395L.21 .4Q.232 .42 .21 .44L${NECK + 0.01} .445Q${NECK} .45 ${NECK} .46L${NECK} .66L0 .66`), await horse());
 
-const MAKERS: Record<Piece, () => Shape | Promise<Shape>> = { p: pawn, n: knight, b: () => bishop(), r: rook, q: queen, k: king };
+const MAKERS: Record<Piece, () => Shape | Promise<Shape>> = { p: pawn, n: knight, b: bishop, r: rook, q: queen, k: king };
 const made = new Map<Piece, Promise<Shape>>();
 
 /** The shape of a piece. Made once; a failed load can be tried again. */

@@ -11,7 +11,7 @@ export interface Vertex {
   up: Vec;
   /** From 0 in a deep fold to 1 in the open. */
   light: number;
-  /** What it is made of: 0 or nothing is the wood of the piece, other numbers belong to a look. */
+  /** What it is made of: 0 or nothing is the wood of the piece, other numbers belong to its look. */
   stuff?: number;
 }
 
@@ -22,10 +22,10 @@ export interface Shape {
 }
 
 export const add = (a: Vec, b: Vec, share = 1): Vec => [a[0] + b[0] * share, a[1] + b[1] * share, a[2] + b[2] * share];
-export const sub = (a: Vec, b: Vec): Vec => add(a, b, -1);
-export const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const unit = (a: Vec): Vec => {
+const sub = (a: Vec, b: Vec): Vec => add(a, b, -1);
+const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: Vec): Vec => {
   const length = Math.hypot(...a) || 1;
   return [a[0] / length, a[1] / length, a[2] / length];
 };
@@ -60,12 +60,6 @@ export const moved = ({ vertices, triangles }: Shape, by: Vec, size = 1): Shape 
   vertices: vertices.map((vertex) => ({ ...vertex, at: add(by, vertex.at, size) })),
   triangles,
 });
-
-/** Puts a shape somewhere else: what was its x, y and z direction becomes the three given ones. */
-export function placed({ vertices, triangles }: Shape, [x, y, z]: [Vec, Vec, Vec], by: Vec): Shape {
-  const turn = (v: Vec): Vec => add(add([x[0] * v[0], x[1] * v[0], x[2] * v[0]], y, v[1]), z, v[2]);
-  return { vertices: vertices.map((vertex) => ({ ...vertex, at: add(turn(vertex.at), by), up: turn(vertex.up) })), triangles };
-}
 
 export const madeOf = (stuff: number, { vertices, triangles }: Shape): Shape => ({
   vertices: vertices.map((vertex) => ({ ...vertex, stuff })),

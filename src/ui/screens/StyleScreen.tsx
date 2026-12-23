@@ -6,7 +6,6 @@ import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { updateSettings, useStore } from '../../storage/store';
 import { Board } from '../board/Board';
-import '../board/sets/realistic.css';
 import '../board/sets/retro.css';
 import '../board/sets/cyberpunk.css';
 import '../board/sets/tournament.css';

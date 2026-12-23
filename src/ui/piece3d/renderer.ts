@@ -1,7 +1,7 @@
 // Draws one piece with WebGL 2. Nothing runs by itself: a picture is drawn when `draw` is called.
 
 import { pieceColours, PIECE_POINTS, SHADOW_COLOURS, TABLE_COLOURS, TABLE_POINTS } from './shaders.ts';
-import type { Shape, Vec } from './shape.ts';
+import type { Shape } from './shape.ts';
 
 export interface View {
   /** How far the piece is turned, in radians. */
@@ -12,11 +12,11 @@ export interface View {
 
 export type Colour = 'white' | 'black';
 
-/** A picture for the shader: shades of grey, or numbers in a row, or whole numbers in cells of space. */
-export type Picture =
-  | { kind: 'grey'; size: [number, number]; data: Uint8Array }
-  | { kind: 'row'; size: [number, number]; data: Float32Array }
-  | { kind: 'cells'; size: [number, number, number]; data: Uint16Array };
+/** A picture for the shader, in shades of grey. */
+export interface Picture {
+  size: [number, number];
+  data: Uint8Array;
+}
 
 /** What makes a piece more than plain wood. */
 export interface Look {
@@ -27,8 +27,6 @@ export interface Look {
   /** Uniforms of that code. */
   values: Record<string, number[]>;
   pictures: Record<string, Picture>;
-  /** Light on the table in front of the piece: the way there, and the colour. */
-  spill?: { at: Vec; colour: Vec };
 }
 
 export interface Renderer {
@@ -131,23 +129,18 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   /** The pictures of the look that is shown, with their places. Place 0 belongs to the shadows. */
-  const pictures: { name: string; target: number; texture: WebGLTexture }[] = [];
-  const load = (name: string, picture: Picture): void => {
-    const target = picture.kind === 'cells' ? gl.TEXTURE_3D : gl.TEXTURE_2D;
+  const pictures: { name: string; texture: WebGLTexture }[] = [];
+  const load = (name: string, { size: [width, height], data }: Picture): void => {
     const texture = gl.createTexture();
-    pictures.push({ name, target, texture });
+    pictures.push({ name, texture });
     gl.activeTexture(gl.TEXTURE0 + pictures.length);
-    gl.bindTexture(target, texture);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    const [w, h, d = 1] = picture.size;
-    if (picture.kind === 'grey') gl.texImage2D(target, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, picture.data);
-    else if (picture.kind === 'row') gl.texImage2D(target, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, picture.data);
-    else gl.texImage3D(target, 0, gl.RGBA16UI, w, h, d, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, picture.data);
-    const smooth = picture.kind === 'grey' ? gl.LINEAR : gl.NEAREST;
-    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, smooth);
-    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, smooth);
-    gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0);
   };
 
@@ -245,9 +238,6 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       gl.uniform1f(table.place('reach'), reach * 1.6);
       gl.uniform1f(table.place('foot'), foot);
       gl.uniform1f(table.place('below'), Math.min(1, pitch * 8));
-      const { at: [x, , z], colour: spill } = look?.spill ?? { at: [0, 0, 0], colour: [0, 0, 0] };
-      gl.uniform2f(table.place('spot'), cy * x + sy * z, cy * z - sy * x);
-      gl.uniform3fv(table.place('glow'), spill);
       gl.disable(gl.CULL_FACE);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.CULL_FACE);

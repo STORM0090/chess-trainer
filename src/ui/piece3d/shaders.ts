@@ -6,7 +6,6 @@ const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 precision highp sampler2DShadow;
-precision highp usampler3D;
 `;
 
 /** The key light: from the front left, high. */
@@ -95,8 +94,8 @@ float plank(vec3 p, out float rough) {
   return clamp(dark * .8 + cloud * .55 + fibre * .5, 0., 1.);
 }
 struct Surface {
-  /** What scatters light, what mirrors it like a metal, and light of its own. */
-  vec3 base, metal, glow;
+  /** What scatters light, and what mirrors it like a metal. */
+  vec3 base, metal;
   /** Its direction, before the piece is turned. */
   vec3 up;
   /** How strong the clear lacquer mirrors, and how blurred the mirror of the metal is. */
@@ -123,9 +122,9 @@ void main() {
   float rough;
   float grain = plank(wood, rough);
   vec3 base = mix(early, late, grain) * (1. - .14 * rough) * gain;
-  Surface s = Surface(base, vec3(0), vec3(0), normalize(straight), 1. - .3 * rough, .1, grain);
+  Surface s = Surface(base, vec3(0), normalize(straight), 1. - .3 * rough, .1, grain);
   adorn(s);
-  if (wood.y < .0005) s = Surface(vec3(.012, .07, .035) * (.7 + .6 * noise(wood * 160.)), vec3(0), vec3(0), s.up, 0., 1., 0.);
+  if (wood.y < .0005) s = Surface(vec3(.012, .07, .035) * (.7 + .6 * noise(wood * 160.)), vec3(0), s.up, 0., 1., 0.);
   vec3 n = normalize(turn * s.up), v = normalize(eye - place);
   float shade = open * open * (3. - 2. * open);
   float key = max(dot(n, KEY), 0.);
@@ -140,7 +139,7 @@ void main() {
   vec3 clear = studio(ray, .07, mix(.25, 1., seen)) * (.04 + .8 * edge) * away;
   vec3 dull = vec3(1., .95, .88) * pow(max(dot(n, normalize(KEY + v)), 0.), 28.) * .22 * seen;
   vec3 metal = s.metal == vec3(0) ? vec3(0) : mix(s.metal, vec3(1), edge * .6) * studio(ray, s.blur, mix(.25, 1., seen)) * mix(.3, 1., shade);
-  vec3 c = s.base * diffuse + clear * s.lacquer + dull * min(s.lacquer * 1.4, 1.) + metal + s.glow;
+  vec3 c = s.base * diffuse + clear * s.lacquer + dull * min(s.lacquer * 1.4, 1.) + metal;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
   colour = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1);
 }`;
@@ -159,9 +158,6 @@ void main() {
 export const TABLE_COLOURS = `${HEAD}
 in vec3 place;
 uniform float reach, foot, below;
-/** Light that the piece throws on the table: where, and which. */
-uniform vec2 spot;
-uniform vec3 glow;
 out vec4 colour;
 ${SHADOW}
 void main() {
@@ -169,6 +165,5 @@ void main() {
   float hidden = 1. - lit(place + vec3(0, .004, 0), .01 + .035 * smoothstep(foot, reach, far));
   float close = exp(-max(far - foot, 0.) * 9.);
   float fade = 1. - smoothstep(reach * .35, reach * .95, far);
-  float spill = exp(-dot(place.xz - spot, place.xz - spot) * 14.);
-  colour = vec4(glow * spill, .5 * hidden * fade + .55 * close * (1. - .5 * hidden)) * below;
+  colour = vec4(0, 0, 0, .5 * hidden * fade + .55 * close * (1. - .5 * hidden)) * below;
 }`;

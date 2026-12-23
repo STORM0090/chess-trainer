@@ -10,6 +10,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import {
   emptyData,
   emptyProgress,
+  savedSettings,
   type AppData,
   type GameEntry,
   type Settings,
@@ -127,7 +128,7 @@ async function readAll(db: IDBPDatabase<Schema>): Promise<AppData> {
   // Records written by an older build may lack fields that were added later.
   for (const trap of traps) data.traps[trap.id] = { ...emptyProgress(trap.id), ...trap };
   data.games = games.sort((a, b) => a.at - b.at);
-  if (settings) data.settings = { ...data.settings, ...settings };
+  if (settings) data.settings = savedSettings(settings);
   if (tactics) data.tactics = { ...data.tactics, ...tactics };
   for (const day of days) data.days[day.date] = day;
   for (const exercise of own) data.own[exercise.id] = exercise;

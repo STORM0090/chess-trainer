@@ -3,10 +3,8 @@
 
 import { outline } from '../shape.ts';
 
-export type Digits = Record<string, string>;
-
 /** Round, as on an old instrument. */
-export const ROUND: Digits = {
+const DIGITS: Record<string, string> = {
   0: 'M.3 .93C.49 .93 .53 .74 .53 .5C.53 .26 .49 .07 .3 .07C.11 .07 .07 .26 .07 .5C.07 .74 .11 .93 .3 .93',
   1: 'M.14 .75L.35 .93L.35 .07',
   2: 'M.08 .7C.08 .85 .17 .93 .3 .93C.44 .93 .52 .84 .52 .71C.52 .5 .3 .38 .08 .07L.54 .07',
@@ -19,21 +17,7 @@ export const ROUND: Digits = {
   9: 'M.12 .16C.16 .1 .21 .07 .28 .07C.45 .07 .53 .25 .53 .58C.53 .81 .45 .93 .3 .93C.16 .93 .07 .83 .07 .68C.07 .53 .16 .43 .29 .43C.4 .43 .49 .5 .53 .62',
 };
 
-/** Struck by lightning: only straight cuts, and the seven is a bolt. */
-export const STRUCK: Digits = {
-  0: 'M.2 .93L.53 .93L.53 .22L.4 .07L.07 .07L.07 .78L.2 .93',
-  1: 'M.12 .72L.33 .93L.33 .07',
-  2: 'M.07 .8L.2 .93L.53 .93L.53 .62L.07 .28L.07 .07L.53 .07',
-  3: 'M.07 .93L.53 .93L.26 .56L.53 .42L.53 .2L.4 .07L.07 .07',
-  4: 'M.44 .07L.44 .5M.28 .93L.07 .3L.56 .3',
-  5: 'M.53 .93L.09 .93L.07 .55L.4 .6L.53 .45L.53 .2L.4 .07L.07 .07',
-  6: 'M.42 .93L.07 .46L.07 .2L.2 .07L.4 .07L.53 .2L.53 .4L.4 .52L.12 .52',
-  7: 'M.07 .93L.53 .93L.27 .5L.44 .5L.17 .04',
-  8: 'M.2 .93L.42 .93L.5 .82L.5 .66L.37 .53L.2 .53L.09 .66L.09 .82L.2 .93M.2 .53L.07 .38L.07 .2L.2 .07L.4 .07L.53 .2L.53 .38L.37 .53',
-  9: 'M.18 .07L.53 .54L.53 .8L.4 .93L.2 .93L.07 .8L.07 .6L.2 .48L.48 .48',
-};
-
-/** Free room around the text, in heights of a digit. The light of the digits needs it. */
+/** Free room around the text, in heights of a digit. */
 export const MARGIN = 0.3;
 /** From one digit to the next. */
 export const STEP = 0.74;
@@ -51,11 +35,11 @@ export interface DigitPicture {
 }
 
 /** The text as a picture. `half` is half the thickness of the lines. */
-export function drawDigits(text: string, digits: Digits, half: number, height = 96): DigitPicture {
+export function drawDigits(text: string, half: number, height: number): DigitPicture {
   const lines: number[][] = [];
   [...text].forEach((letter, i) => {
     let last: [number, number] | undefined;
-    for (const { at, before } of outline(digits[letter] ?? '', 0.2)) {
+    for (const { at, before } of outline(DIGITS[letter] ?? '', 0.2)) {
       // Every M starts a new line.
       const start = before[0] === 0 && before[1] === 0;
       const here: [number, number] = [MARGIN + i * STEP + at[0], MARGIN + at[1]];

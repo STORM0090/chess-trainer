@@ -4,13 +4,16 @@ import {
   applyChainRun,
   applyKnown,
   applyReview,
+  defaultSettings,
   dueReviews,
   emptyProgress,
   gameCounts,
   gradeOf,
   isReviewDue,
   markSeen,
+  savedSettings,
   skipDeviation,
+  STYLES,
   trapStatus,
   unlockedIds,
   type TrapProgress,
@@ -25,6 +28,21 @@ const main = (depth: number) => ({ kind: 'main' as const, depth, key: 'aaaaaaaa'
 const deviation = { kind: 'deviation' as const, depth: 2, key: 'bbbbbbbb' };
 
 beforeAll(initSchedule);
+
+describe('settings that were saved by another build', () => {
+  it('get what they do not have yet, and keep the rest', () => {
+    expect(savedSettings({ botLevel: 5 })).toEqual({ ...defaultSettings(), botLevel: 5 });
+    for (const style of STYLES) expect(savedSettings({ pieces: style, board: style })).toMatchObject({ pieces: style, board: style });
+  });
+
+  it('show the classic look where the realistic one or an unknown one was chosen', () => {
+    for (const gone of ['realistic', 'of a later build']) {
+      const saved = JSON.parse(JSON.stringify({ ...defaultSettings(), pieces: gone, board: 'retro' }));
+      expect(savedSettings(saved)).toEqual({ ...defaultSettings(), board: 'retro' });
+      expect(savedSettings({ ...saved, pieces: 'retro', board: gone })).toEqual({ ...defaultSettings(), pieces: 'retro' });
+    }
+  });
+});
 
 /** A trap with a chain of `length` depths, learned at `at`. */
 function learned(id: string, length: number, at: number): TrapProgress {

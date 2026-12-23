@@ -5,24 +5,18 @@ import { shapeOf, type Piece } from './pieces.ts';
 import { createRenderer, type Colour, type Look, type Renderer } from './renderer.ts';
 import type { Shape } from './shape.ts';
 import { follow, glide, greeting, isStill, release, STILL, type Spin, type Touch } from './spin.ts';
-import type { Storm } from './storm/looks.ts';
-
-/** What the piece looks like when it counts, and its number. */
-export interface Counter {
-  storm: Storm;
-  number: number;
-}
 
 export interface Viewer {
-  show(piece: Piece, colour: Colour, counter?: Counter): void;
+  /** With a number the piece stands on its StormTrack counter. */
+  show(piece: Piece, colour: Colour, number?: number): void;
   close(): void;
 }
 
-/** The plain piece at once, the looks of StormTrack from a file of their own. */
-async function dressed(piece: Piece, counter?: Counter): Promise<{ shape: Shape; look?: Look }> {
-  if (!counter) return { shape: await shapeOf(piece) };
-  const { stormOf } = await import('./storm/looks.ts');
-  return stormOf(piece, counter.storm, counter.number);
+/** The plain piece at once, the counter from a file of its own. */
+async function dressed(piece: Piece, number?: number): Promise<{ shape: Shape; look?: Look }> {
+  if (number === undefined) return { shape: await shapeOf(piece) };
+  const { stormOf } = await import('./storm/drums.ts');
+  return stormOf(piece, number);
 }
 
 /** What a key adds to the speed. */
@@ -127,8 +121,8 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
   else tell('unsupported');
 
   return {
-    show(piece, chosen, counter) {
-      const name = [piece, counter?.storm, counter?.number].join();
+    show(piece, chosen, number) {
+      const name = [piece, number].join();
       nextColour = chosen;
       if (!renderer || name === wanted) {
         colour = nextColour;
@@ -136,7 +130,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
         return;
       }
       wanted = name;
-      dressed(piece, counter)
+      dressed(piece, number)
         .then((made) => {
           if (closing.signal.aborted || wanted !== name) return;
           renderer?.show(made.shape, made.look);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PIECES } from '../src/ui/piece3d/pieces';
-import { drawDigits, FAR, MARGIN, ROUND, STEP, STRUCK } from '../src/ui/piece3d/storm/digits';
-import { stormOf, STORMS } from '../src/ui/piece3d/storm/looks';
-import { FRONT, HEIGHT } from '../src/ui/piece3d/storm/base';
+import { HEIGHT } from '../src/ui/piece3d/storm/base';
+import { drawDigits, FAR, MARGIN, STEP } from '../src/ui/piece3d/storm/digits';
+import { stormOf } from '../src/ui/piece3d/storm/drums';
 
 describe('digits', () => {
   /** How far the edge of a line is from a point, in heights of a digit. */
@@ -12,26 +12,26 @@ describe('digits', () => {
   };
 
   it('know how far the next line is', () => {
-    const one = drawDigits('1', ROUND, 0.07, 160);
+    const one = drawDigits('1', 0.07, 160);
     // The stem of the one stands at .35.
     expect(read(one, MARGIN + 0.35, MARGIN + 0.4)).toBeCloseTo(-0.07, 1);
     expect(read(one, MARGIN + 0.55, MARGIN + 0.4)).toBeCloseTo(0.13, 1);
     expect(read(one, 0.02, 0.02)).toBeCloseTo(FAR, 2);
   });
 
-  it.each([['round', ROUND], ['struck', STRUCK]])('are ten different ones: %s', (_, digits) => {
-    const pictures = [...'0123456789'].map((digit) => drawDigits(digit, digits, 0.06).data.join());
+  it('are ten different ones', () => {
+    const pictures = [...'0123456789'].map((digit) => drawDigits(digit, 0.06, 96).data.join());
     expect(new Set(pictures).size).toBe(10);
     // A longer number is wider and has the same height.
-    const [short, long] = [drawDigits('7', digits, 0.06), drawDigits('777', digits, 0.06)];
+    const [short, long] = [drawDigits('7', 0.06, 96), drawDigits('777', 0.06, 96)];
     expect(long.wide - short.wide).toBeCloseTo(2 * STEP);
     expect(long.height).toBe(short.height);
   });
 });
 
-describe('the looks of StormTrack', () => {
-  it.each(STORMS.flatMap((storm) => PIECES.map((piece) => [storm, piece] as const)))('%s on %s', async (storm, piece) => {
-    const { shape, look } = await stormOf(piece, storm, 147);
+describe('the counter of StormTrack', () => {
+  it.each(PIECES)('%s stands on it', async (piece) => {
+    const { shape, look } = await stormOf(piece, 147);
     expect(shape.triangles.every((index) => index < shape.vertices.length)).toBe(true);
     const bad = shape.vertices.filter(({ at, up, light }) => !(Math.abs(Math.hypot(...up) - 1) < 1e-3 && Number.isFinite(at[0] + at[1] + at[2] + light)));
     expect(bad).toEqual([]);
@@ -45,19 +45,9 @@ describe('the looks of StormTrack', () => {
     for (const name of [...Object.keys(look.values), ...Object.keys(look.pictures)]) expect(look.code).toMatch(new RegExp(`uniform [^;]*\\b${name}\\b`));
   });
 
-  it.each(PIECES)('the lightning goes from the base to the top and leaves the digits free: %s', async (piece) => {
-    const { shape, look } = await stormOf(piece, 'bolt', 147);
-    const lines = look.pictures.lines?.data as Float32Array;
-    const [radius = 0] = look.values.wall ?? [];
-    const top = shape.vertices.reduce((highest, { at }) => Math.max(highest, at[1]), 0);
-    const ends = Array.from({ length: lines.length / 4 }, (_, i) => [...lines.subarray(i * 4, i * 4 + 4)] as [number, number, number, number]);
-    expect(ends.filter(([, , , half]) => !(half > 0 && half < 0.03))).toEqual([]);
-    expect(top - ends.reduce((most, [, y]) => Math.max(most, y), 0)).toBeLessThan(0.05);
-    // The three digits are .32 wide and .165 high, in the middle of the wall.
-    const onDigits = ends.filter(([x, y, z]) => Math.hypot(x - FRONT[0] * radius, z - FRONT[2] * radius) < 0.15 && y < HEIGHT / 2 + 0.1);
-    expect(onDigits).toEqual([]);
-    // A second time gives the same: a piece keeps its lightning.
-    const again = await stormOf(piece, 'bolt', 147);
-    expect((again.look.pictures.lines?.data as Float32Array).join()).toBe(lines.join());
+  it.each([[0, [0, 0, 0, 0]], [147, [0, 1, 4, 7]], [9999, [9, 9, 9, 9]], [12345, [9, 9, 9, 9]]])('%i on the drums', async (number, digits) => {
+    const { look } = await stormOf('p', number);
+    // The drums stand a little askew, like those of a real counter.
+    expect(look.values.shown?.map((shown) => Math.abs(Math.round(shown)))).toEqual(digits);
   });
 });

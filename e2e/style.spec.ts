@@ -22,17 +22,21 @@ test('a style for pieces and board: ready-made, mixed, and still there after a r
   const classic = await pictureOf(page, '.board piece.white.knight');
 
   // Pieces and board change together.
-  await choice(page, 'Готовый стиль', 'Реалистичный').tap();
-  await expect(choice(page, 'Готовый стиль', 'Реалистичный')).toHaveAttribute('aria-checked', 'true');
-  await expect.poll(() => pictureOf(page, '.board piece.white.knight')).toMatch(/wN[^/]*\.webp/);
-  expect(await pictureOf(page, '.board cg-board')).toMatch(/wood[^/]*\.webp/);
+  const plain = await pictureOf(page, '.board cg-board');
+  await choice(page, 'Готовый стиль', 'Киберпанк').tap();
+  await expect(choice(page, 'Готовый стиль', 'Киберпанк')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => pictureOf(page, '.board piece.white.knight')).not.toBe(classic);
+  const neon = await pictureOf(page, '.board piece.white.knight');
+  const dark = await pictureOf(page, '.board cg-board');
+  expect(dark).not.toBe(plain);
 
   // The board of another style: no ready-made one is chosen any more.
   await choice(page, 'Только доска', 'Турнирный').tap();
-  await expect(page.getByText('Сейчас своё сочетание. Фигуры: Реалистичный. Доска: Турнирный.')).toBeVisible();
+  await expect(page.getByText('Сейчас своё сочетание. Фигуры: Киберпанк. Доска: Турнирный.')).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: 'Готовый стиль' }).getByRole('radio', { checked: true })).toHaveCount(0);
-  await expect.poll(() => pictureOf(page, '.board cg-board')).not.toContain('wood');
-  expect(await pictureOf(page, '.board piece.white.knight')).toMatch(/wN[^/]*\.webp/);
+  await expect.poll(() => pictureOf(page, '.board cg-board')).not.toBe(dark);
+  expect(await pictureOf(page, '.board piece.white.knight')).toBe(neon);
+  const board = await pictureOf(page, '.board cg-board');
 
   // A piece on the sample can be moved, and goes back.
   await playMove(page, 'b8c6', 'white');
@@ -41,12 +45,11 @@ test('a style for pieces and board: ready-made, mixed, and still there after a r
   // After a restart the exercises are shown like this, and so is the choice of a promotion.
   await page.goto('./#/board');
   await page.reload();
-  await expect.poll(() => pictureOf(page, '.board piece.white.knight')).toMatch(/wN[^/]*\.webp/);
-  const board = await pictureOf(page, '.board cg-board');
-  expect(board).toContain('svg');
+  await expect.poll(() => pictureOf(page, '.board piece.white.knight')).toBe(neon);
+  expect(await pictureOf(page, '.board cg-board')).toBe(board);
   for (const move of ['a2a4', 'b7b5', 'a4b5', 'a7a6', 'b5a6', 'c8b7', 'a6b7', 'h7h5', 'b7a8']) await playMove(page, move, 'white');
   await expect(page.getByRole('dialog')).toBeVisible();
-  expect(await pictureOf(page, '.promotion-piece.queen')).toMatch(/wQ[^/]*\.webp.*svg/);
+  expect(await pictureOf(page, '.promotion-piece.queen')).toContain(board);
   await page.getByRole('button', { name: 'Конь' }).tap();
   await expect.poll(() => squaresOf(page, 'white.knight')).toEqual(['a8', 'b1', 'g1']);
 
@@ -58,10 +61,36 @@ test('a style for pieces and board: ready-made, mixed, and still there after a r
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
-test('all six styles show pieces of their own, and the board stays in sight under the finger', async ({ page }) => {
+test('whoever had chosen the realistic style, which is gone, sees the classic one', async ({ page }) => {
+  await page.goto('./#/style');
+  await choice(page, 'Готовый стиль', 'Ретро').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-pieces', 'retro');
+  // The settings as an earlier build of M12 left them.
+  await page.evaluate(async () => {
+    const [found] = await indexedDB.databases();
+    const db = await new Promise<IDBDatabase>((done, fail) => {
+      const opening = indexedDB.open(found?.name ?? '');
+      opening.onsuccess = () => done(opening.result);
+      opening.onerror = () => fail(opening.error);
+    });
+    const store = db.transaction('settings', 'readwrite').objectStore('settings');
+    await new Promise<void>((done) => {
+      const reading = store.get('settings');
+      reading.onsuccess = () => (store.put({ ...reading.result, pieces: 'realistic', board: 'realistic' }, 'settings').onsuccess = () => done());
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(choice(page, 'Готовый стиль', 'Классика')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-pieces', 'classic');
+  await expect(page.locator('html')).toHaveAttribute('data-board', 'classic');
+  await expect(page.locator('.board piece.white.knight').first()).toBeVisible();
+});
+
+test('all five styles show pieces of their own, and the board stays in sight under the finger', async ({ page }) => {
   await page.goto('./#/style');
   const seen = new Set<string>();
-  for (const name of ['Классика', 'Реалистичный', 'Ретро', 'Киберпанк', 'Турнирный', 'Минимализм']) {
+  for (const name of ['Классика', 'Ретро', 'Киберпанк', 'Турнирный', 'Минимализм']) {
     await choice(page, 'Только фигуры', name).tap();
     await expect(choice(page, 'Только фигуры', name)).toHaveAttribute('aria-checked', 'true');
     await expect
@@ -73,5 +102,5 @@ test('all six styles show pieces of their own, and the board stays in sight unde
     seen.add(await pictureOf(page, '.board piece.black.queen'));
     await expect(page.locator('.style-preview')).toBeInViewport({ ratio: 0.99 });
   }
-  expect(seen.size).toBe(6);
+  expect(seen.size).toBe(5);
 });

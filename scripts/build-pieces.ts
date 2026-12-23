@@ -1,4 +1,4 @@
-// Builds the flat piece sets of content/styles (the realistic one: scripts/build-sprites.ts).
+// Builds the flat piece sets of content/styles.
 //
 //   npm run build:pieces
 //

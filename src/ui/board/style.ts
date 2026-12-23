@@ -9,7 +9,6 @@ import { getStore, subscribeStore } from '../../storage/store';
  */
 const LOAD: Record<Style, () => Promise<unknown>> = {
   classic: () => Promise.resolve(),
-  realistic: () => import('./sets/realistic').then((set) => set.loadPictures()),
   retro: () => import('./sets/retro.css'),
   cyberpunk: () => import('./sets/cyberpunk.css'),
   tournament: () => import('./sets/tournament.css'),

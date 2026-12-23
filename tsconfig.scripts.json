@@ -15,6 +15,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["scripts", "shared", "tests/scripts"],
-  "exclude": ["scripts/page"]
+  "include": ["scripts", "shared", "tests/scripts"]
 }

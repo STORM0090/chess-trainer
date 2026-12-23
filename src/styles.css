@@ -379,9 +379,7 @@ body {
 
 .sample i {
   flex: 1;
-  background:
-    var(--piece) center / cover,
-    var(--shadow) center / cover;
+  background: var(--piece) center / cover;
 }
 
 /* Update / offline notice */
@@ -459,8 +457,7 @@ body {
   border-radius: 0.375rem;
   background:
     var(--piece) center / cover,
-    var(--shadow) center / cover,
-    var(--squares) 0 0 / calc(800% * var(--part));
+    var(--squares) 0 0 / 800%;
 }
 
 /* Diagnostics */
@@ -1450,9 +1447,7 @@ button.move {
   height: min(75%, 14rem);
   aspect-ratio: 1;
   translate: -50% -50%;
-  background:
-    var(--piece) center / contain no-repeat,
-    var(--shadow) center / 100% 100% no-repeat;
+  background: var(--piece) center / contain no-repeat;
 }
 
 .piece-message {
@@ -1487,18 +1482,7 @@ button.move {
   margin: 0;
 }
 
-/* One row more: the looks to choose from. */
+/* One row more: the counter of StormTrack. */
 .pieces-trial .piece-stage {
   height: clamp(15rem, calc(100dvh - var(--header-height) - 22.75rem), 42rem);
-}
-
-.pieces-looks {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.375rem;
-}
-
-.pieces-looks .button {
-  padding-inline: 0;
-  font-size: 0.9rem;
 }

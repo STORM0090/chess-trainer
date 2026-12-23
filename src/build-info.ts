@@ -35,5 +35,5 @@ export const TEST_CLOCK = testClockAllowed(
   import.meta.env.VITE_TEST_CLOCK,
 );
 
-/** Things the owner still has to choose from are shown in the same builds and nowhere else. */
+/** Things that are not finished are shown in the same builds and nowhere else. */
 export const TRIAL = TEST_CLOCK;

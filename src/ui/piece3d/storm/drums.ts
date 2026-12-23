@@ -1,10 +1,10 @@
-// "Механизм": an instrument from a ship. Brass rings hold the piece, and the number stands on
-// drums in the window of a counter that a hand could have built.
+// StormTrack, the piece that counts. An instrument from a ship: brass rings hold the piece, and
+// the number stands on drums in the window of a counter that a hand could have built.
 
-import type { Piece } from '../pieces.ts';
+import { shapeOf, type Piece } from '../pieces.ts';
 import { add, join, loft, madeOf, type Shape, type Vec, type Vertex } from '../shape.ts';
 import { DIRECTIONS, fitted, HEIGHT, onBase, onWall, type Dressed } from './base.ts';
-import { drawDigits, FAR, MARGIN, ROUND, STEP } from './digits.ts';
+import { drawDigits, FAR, MARGIN, STEP } from './digits.ts';
 
 const [WALL, BRASS, DRUM, KNURL] = [1, 2, 3, 4];
 /** The drums: how many, how wide, how round, the size of a digit and the way to the next one. */
@@ -29,7 +29,7 @@ uniform float radius;
 uniform vec4 shown;
 void brass(inout Surface s) {
   float worn = noise(wood * 23.);
-  s = Surface(vec3(.05, .026, .006), mix(vec3(.92, .64, .27), vec3(.82, .5, .17), worn), vec3(0), s.up, 0., .16, 0.);
+  s = Surface(vec3(.05, .026, .006), mix(vec3(.92, .64, .27), vec3(.82, .5, .17), worn), s.up, 0., .16, 0.);
 }
 void adorn(inout Surface s) {
   float turned = atan(dot(wood, SIDE), dot(wood, FRONT));
@@ -108,8 +108,9 @@ const FITTINGS: Record<Piece, [number, number][]> = {
   k: [[0.24, 0.284], [0.825, 0.865], [0.995, 1.035], [1.455, 2]],
 };
 
-export function drumsLook(plain: Shape, number: string, piece: Piece): Dressed {
-  const ringed = fitted(plain, BRASS, (_, y) => FITTINGS[piece].some(([low, high]) => y > low - 1e-6 && y < high + 1e-6));
+/** The piece on its counter. The drums show numbers up to 9999. */
+export async function stormOf(piece: Piece, number: number): Promise<Dressed> {
+  const ringed = fitted(await shapeOf(piece), BRASS, (_, y) => FITTINGS[piece].some(([low, high]) => y > low - 1e-6 && y < high + 1e-6));
   const { shape: based, radius } = onBase(
     ringed,
     WALL,
@@ -140,8 +141,8 @@ export function drumsLook(plain: Shape, number: string, piece: Piece): Dressed {
     { points: around(radius, WINDOW, 0.014, 0.023), light: 0.8 },
     { points: around(radius, WINDOW, 0.014, -0.03), light: 0.2 },
   ]);
-  const { width, height, data, wide, high: tall } = drawDigits('0123456789', ROUND, 0.078, 80);
-  const shown = [...number.padStart(COUNT, '0')].slice(-COUNT).map(Number);
+  const { width, height, data, wide, high: tall } = drawDigits('0123456789', 0.078, 80);
+  const shown = [...String(Math.min(9999, number)).padStart(COUNT, '0')].map(Number);
   return {
     shape: join(open, madeOf(BRASS, frame), drums(radius)),
     look: {
@@ -149,7 +150,7 @@ export function drumsLook(plain: Shape, number: string, piece: Piece): Dressed {
       code: CODE,
       // No real counter stands quite straight.
       values: { radius: [radius], area: [wide, tall], shown: shown.map((digit, i) => digit + ([0.03, -0.02, 0.015, -0.035][i] ?? 0)) },
-      pictures: { digits: { kind: 'grey', size: [width, height], data } },
+      pictures: { digits: { size: [width, height], data } },
     },
   };
 }

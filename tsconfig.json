@@ -28,8 +28,7 @@
   "include": [
     "src",
     "shared",
-    "tests",
-    "scripts/page"
+    "tests"
   ],
   "exclude": [
     "tests/scripts"
