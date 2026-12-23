@@ -44,11 +44,21 @@ export interface Marks {
 }
 
 export interface Scene {
-  shape(name: Figure['shape'], shape: Shape, look?: Look): void;
+  /** Whether the chip has made all that a picture needs; throws when it refuses something. A picture before that makes the page wait. */
+  ready(): boolean;
+  /**
+   * Takes in the shape of a piece. One with a look of its own is there as soon as the chip has made
+   * that look, and is left out when the chip refuses it.
+   */
+  shape(name: Figure['shape'], shape: Shape, look?: Look): Promise<void>;
+  /** Whether this shape can be drawn. */
+  has(name: Figure['shape']): boolean;
   /** Who sits in front: the letters of the frame go with it. */
   side(black: boolean): void;
   stand(figures: readonly Figure[]): void;
   mark(marks: Marks): void;
+  /** Gets ready for snow. */
+  winter(): void;
   /** The snow of one square: `HEIGHTS`² heights, row after row. */
   fall(column: number, row: number, heights: Float32Array): void;
   /** Whether snow lies on the squares at all. */
@@ -63,6 +73,8 @@ export const HEIGHTS = 48;
 const CLOTH = 144;
 const DEPTH_SIZE = 2048;
 const NUMBERS = { point: 7, copy: 8 };
+/** How often to ask whether the chip has finished, in milliseconds. */
+const ASK_MS = 8;
 
 /** A slab with round corners and a bevel. Its upper side is a fan around the middle. */
 function slab(): Shape {
@@ -126,6 +138,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
   const shadow = makeProgram(gl, MEN_POINTS, SHADOW_COLOURS, MAN);
   const board = makeProgram(gl, BOARD_POINTS, BOARD_COLOURS, ['at', 'up']);
   const table = makeProgram(gl, TABLE_POINTS, TABLE_COLOURS, ['corner']);
+  /** What the chip is still making for the picture. */
+  const asked = [plain, shadow, board, table];
   let cloth: { program: Program; array: WebGLVertexArrayObject; count: number } | undefined;
 
   // The places of the pictures: 0 shadows, 1 letters, 2 snow, 3 and on: the look of StormTrack.
@@ -168,6 +182,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     copies: number;
   }
   const stock = new Map<Figure['shape'], Stock>();
+  /** Programs that know the colours of the pieces, which stay the same. */
+  const told = new Set<Program>();
   const copies = gl.createBuffer();
 
   const lamp = lampOver();
@@ -193,6 +209,17 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     gl.uniform4fv(place('arrow'), marks.arrow);
   };
 
+  const tell = (program: Program, look: Look | undefined): void => {
+    told.add(program);
+    Object.keys(look?.pictures ?? {}).forEach((title, i) => gl.uniform1i(program.place(title), 3 + i));
+    for (const [title, value] of Object.entries(look?.values ?? {})) setValue(gl, program.place(title), value);
+    (['black', 'white'] as const).forEach((colour, i) => {
+      gl.uniform3fv(program.place(`early[${i}]`), WOOD[colour].early);
+      gl.uniform3fv(program.place(`late[${i}]`), WOOD[colour].late);
+      gl.uniform1f(program.place(`gain[${i}]`), WOOD[colour].gain);
+    });
+  };
+
   const drawMen = (prepare: (one: Stock) => void): void => {
     for (const one of stock.values()) {
       if (one.copies === 0) continue;
@@ -207,9 +234,19 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
   };
 
   return {
-    shape(name, { vertices, triangles }, look) {
-      // A look that the chip refuses throws here, before anything has changed.
+    ready() {
+      while (asked[0]?.ready()) asked.shift()?.check();
+      return asked.length === 0;
+    },
+
+    has: (name) => stock.has(name),
+
+    async shape(name, { vertices, triangles }, look) {
       const program = look ? makeProgram(gl, MEN_POINTS, menColours(look.code), MAN) : plain;
+      if (look) {
+        while (!program.ready()) await new Promise((done) => setTimeout(done, ASK_MS));
+        program.check();
+      }
       const data = new Float32Array(vertices.length * NUMBERS.point);
       vertices.forEach(({ at, up, light, stuff = 0 }, i) => data.set([...at, ...up, light + 2 * stuff], i * NUMBERS.point));
       const array = load(data, [3, 3, 1], triangles);
@@ -217,17 +254,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
         gl.enableVertexAttribArray(place);
         gl.vertexAttribDivisor(place, 1);
       }
-      program.use();
-      Object.entries(look?.pictures ?? {}).forEach(([title, picture], i) => {
+      Object.values(look?.pictures ?? {}).forEach((picture, i) => {
         gl.activeTexture(gl.TEXTURE3 + i);
         greyPicture(gl, picture);
-        gl.uniform1i(program.place(title), 3 + i);
-      });
-      for (const [title, value] of Object.entries(look?.values ?? {})) setValue(gl, program.place(title), value);
-      (['black', 'white'] as const).forEach((colour, i) => {
-        gl.uniform3fv(program.place(`early[${i}]`), WOOD[colour].early);
-        gl.uniform3fv(program.place(`late[${i}]`), WOOD[colour].late);
-        gl.uniform1f(program.place(`gain[${i}]`), WOOD[colour].gain);
       });
       stock.set(name, { array, count: triangles.length, program, look, first: 0, copies: 0 });
       moved = true;
@@ -257,20 +286,24 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       marks = next;
     },
 
+    winter() {
+      if (cloth) return;
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R16F, 8 * HEIGHTS, 8 * HEIGHTS);
+      smoothPicture(gl);
+      const points = Array.from({ length: (CLOTH + 1) ** 2 }, (_, i) => [i % (CLOTH + 1), Math.floor(i / (CLOTH + 1))]).flat();
+      const cells = Array.from({ length: CLOTH ** 2 }, (_, i) => {
+        const at = Math.floor(i / CLOTH) * (CLOTH + 1) + (i % CLOTH);
+        return [at, at + CLOTH + 1, at + 1, at + 1, at + CLOTH + 1, at + CLOTH + 2];
+      }).flat();
+      const array = load(new Float32Array(points.map((value) => (value / CLOTH) * 8 - 4)), [2], cells);
+      cloth = { program: makeProgram(gl, SNOW_POINTS, SNOW_COLOURS, ['corner']), array, count: cells.length };
+      asked.push(cloth.program);
+    },
+
     fall(column, row, heights) {
       gl.activeTexture(gl.TEXTURE2);
-      if (!cloth) {
-        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R16F, 8 * HEIGHTS, 8 * HEIGHTS);
-        smoothPicture(gl);
-        const points = Array.from({ length: (CLOTH + 1) ** 2 }, (_, i) => [i % (CLOTH + 1), Math.floor(i / (CLOTH + 1))]).flat();
-        const cells = Array.from({ length: CLOTH ** 2 }, (_, i) => {
-          const at = Math.floor(i / CLOTH) * (CLOTH + 1) + (i % CLOTH);
-          return [at, at + CLOTH + 1, at + 1, at + 1, at + CLOTH + 1, at + CLOTH + 2];
-        }).flat();
-        const array = load(new Float32Array(points.map((value) => (value / CLOTH) * 8 - 4)), [2], cells);
-        cloth = { program: makeProgram(gl, SNOW_POINTS, SNOW_COLOURS, ['corner']), array, count: cells.length };
-      }
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, column * HEIGHTS, row * HEIGHTS, HEIGHTS, HEIGHTS, gl.RED, gl.FLOAT, heights);
     },
@@ -300,7 +333,10 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // From near to far, so that little is painted twice.
-      drawMen(({ program }) => begin(program, view));
+      drawMen(({ program, look }) => {
+        begin(program, view);
+        if (!told.has(program)) tell(program, look);
+      });
       begin(board, view);
       gl.uniform1i(board.place('letters'), 1);
       gl.uniform1f(board.place('black'), black ? 1 : 0);

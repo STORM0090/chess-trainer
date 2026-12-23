@@ -53,7 +53,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return undefined;
 
-  const program = (points: string, colours: string) => makeProgram(gl, points, colours, ['at', 'up', 'light']);
+  /** Waits for the chip: this picture is drawn at once. */
+  const program = (points: string, colours: string, attributes = ['at', 'up', 'light']) => {
+    const made = makeProgram(gl, points, colours, attributes);
+    made.check();
+    return made;
+  };
   const pieces = new Map<string, Program>();
   const programOf = (look?: Look): Program => {
     const name = look?.name ?? '';
@@ -63,7 +68,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   };
   let piece = programOf();
   const shadow = program(PIECE_POINTS, SHADOW_COLOURS);
-  const table = makeProgram(gl, TABLE_POINTS, TABLE_COLOURS, ['corner']);
+  const table = program(TABLE_POINTS, TABLE_COLOURS, ['corner']);
   const depthFrame = makeDepth(gl, DEPTH_SIZE);
 
   const pieceArray = gl.createVertexArray();

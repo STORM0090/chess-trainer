@@ -2,6 +2,13 @@
 // shadows, small pictures for the shaders.
 
 export interface Program {
+  /**
+   * Whether the chip has finished it. It works beside the page, and that can take half a second;
+   * whoever asks for anything else before makes the page stand still until then.
+   */
+  ready(): boolean;
+  /** Throws when the chip refuses it. */
+  check(): void;
   use(): void;
   /** Where a uniform is; null when the program does not use it. */
   place(name: string): WebGLUniformLocation | null;
@@ -9,6 +16,7 @@ export interface Program {
 
 /** `attributes` get the places 0, 1, 2 and so on in every program, so one description of the points fits them all. */
 export function makeProgram(gl: WebGL2RenderingContext, points: string, colours: string, attributes: string[]): Program {
+  const beside = gl.getExtension('KHR_parallel_shader_compile');
   const made = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, points],
@@ -22,12 +30,14 @@ export function makeProgram(gl: WebGL2RenderingContext, points: string, colours:
   }
   attributes.forEach((name, i) => gl.bindAttribLocation(made, i, name));
   gl.linkProgram(made);
-  if (!gl.getProgramParameter(made, gl.LINK_STATUS) && !gl.isContextLost()) {
-    const logs = gl.getAttachedShaders(made)?.map((shader) => gl.getShaderInfoLog(shader));
-    throw new Error(`Shader: ${gl.getProgramInfoLog(made)} ${logs?.join(' ')}`);
-  }
   const places = new Map<string, WebGLUniformLocation | null>();
   return {
+    ready: () => !beside || gl.getProgramParameter(made, beside.COMPLETION_STATUS_KHR) === true,
+    check() {
+      if (gl.getProgramParameter(made, gl.LINK_STATUS) || gl.isContextLost()) return;
+      const logs = gl.getAttachedShaders(made)?.map((shader) => gl.getShaderInfoLog(shader));
+      throw new Error(`Shader: ${gl.getProgramInfoLog(made)} ${logs?.join(' ')}`);
+    },
     use: () => gl.useProgram(made),
     place: (name) => {
       if (!places.has(name)) places.set(name, gl.getUniformLocation(made, name));

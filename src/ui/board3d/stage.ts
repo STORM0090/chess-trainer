@@ -176,7 +176,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       const air = own ? ease(up) : man.from === raised && man.from !== man.square ? 1 - ease(Math.min(1, share)) : 0;
       const mine = man.white !== black;
       return {
-        shape: man.storm && storm && shapes.has('storm') ? 'storm' : man.kind,
+        shape: man.storm && storm && scene?.has('storm') ? 'storm' : man.kind,
         white: man.white,
         x,
         y: y + LIFT * air,
@@ -194,9 +194,21 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     return share < 1 || (chosen !== undefined && up < 1);
   };
 
+  /** Whether the graphics chip has made all that a picture needs. When it refuses something, the 3D board gives up. */
+  const able = (): boolean => {
+    try {
+      return scene?.ready() ?? false;
+    } catch (error) {
+      give('failed', error);
+      return false;
+    }
+  };
+
   const tick = (now: number): void => {
     frame = 0;
     if (!scene || !ready || !position) return;
+    // The picture before stays until the chip has what is new: snow that begins, or all of it after a loss.
+    if (!able()) return wake();
     let more = false;
     if (going) {
       const share = calm.matches ? 1 : Math.min(1, (now - going.at) / HOME_MS);
@@ -228,7 +240,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     canvas.width = width;
     canvas.height = height;
     // A new size empties the picture: it is drawn again at once, before anyone sees that.
-    if (ready && scene) scene.draw(viewOf(camera, aspect()));
+    if (ready && able()) scene?.draw(viewOf(camera, aspect()));
   };
 
   /* Fingers */
@@ -329,7 +341,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     scene = createScene(canvas);
     if (!scene) return;
     fallen = [];
-    for (const [name, { shape, look }] of shapes) scene.shape(name, shape, look);
+    if (fall) scene.winter();
+    for (const [name, { shape, look }] of shapes) add(name, shape, look).then(renew, console.error);
     if (position) scene.side(position.black);
     stale = true;
   };
@@ -366,8 +379,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     { signal },
   );
 
-  const add = (name: Figure['shape'], shape: Shape, look?: Look): void => {
-    scene?.shape(name, shape, look);
+  const add = async (name: Figure['shape'], shape: Shape, look?: Look): Promise<void> => {
+    await scene?.shape(name, shape, look);
     shapes.set(name, look ? { shape, look } : { shape });
   };
   /** Lets the page breathe between two shapes: each of them takes a moment to make. */
@@ -382,7 +395,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     try {
       const { stormOf } = await import('../piece3d/storm/drums.ts');
       const { shape, look } = await stormOf(kind, storm.number, 'board', TURNS[kind] - STORM_TURN);
-      if (!signal.aborted) add('storm', shape, look);
+      if (!signal.aborted) await add('storm', shape, look);
     } catch (error) {
       // Without its counter it is still a good piece.
       console.error(error);
@@ -394,11 +407,12 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     for (const piece of PIECES) {
       const shape = await shapeOf(piece, 'board');
       if (signal.aborted) return;
-      add(piece, shape);
+      await add(piece, shape);
       outlines.set(piece, outlineOf(shape, SCALE));
       await pause();
     }
     await dress();
+    while (!signal.aborted && !able()) await pause();
     if (signal.aborted) return;
     ready = true;
     resize();
@@ -434,6 +448,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     winter(next) {
       fall = next;
       fallen = [];
+      if (next) scene?.winter();
       renew();
     },
     home() {

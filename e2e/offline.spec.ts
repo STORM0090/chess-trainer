@@ -63,6 +63,10 @@ test('the app works offline after the first visit', async ({ page, context }) =>
   await expect(page.locator('[data-row="book"]')).toContainText('Книга');
   await page.goto('./#/play');
   await expect(page.getByText('Уровень 1 из 13')).toBeVisible();
+  // So is the 3D board.
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  await page.getByRole('button', { name: '3D-доска' }).tap();
+  await expect(page.locator('.board3d canvas[role=img]')).toHaveAttribute('data-rest', /yaw/, { timeout: 20_000 });
 
   // Failed requests for things outside the app (there are none) would show up here.
   expect(problems, 'errors in the browser console').toEqual([]);

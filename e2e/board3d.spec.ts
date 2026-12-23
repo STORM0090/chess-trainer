@@ -3,8 +3,10 @@ import { expectNoSidewaysScroll, playMove, scriptedBot, watchForErrors, type Sid
 import { HOME, LIMITS, project, viewOf, type Camera } from '../src/ui/board3d/camera.ts';
 import { spotOf } from '../src/ui/board3d/men.ts';
 
-// The test machines draw without a graphics chip: one point per pixel is nine times less work.
+// The test machines draw without a graphics chip: one point per pixel is nine times less work, and
+// it still takes a while.
 test.use({ deviceScaleFactor: 1 });
+test.describe.configure({ timeout: 90_000 });
 
 declare global {
   interface Window {
