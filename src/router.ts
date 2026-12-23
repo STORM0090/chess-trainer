@@ -22,6 +22,7 @@ export type Route =
   | { name: 'puzzleTest' }
   | { name: 'puzzleTheme'; theme: PuzzleTheme }
   | { name: 'board' }
+  | { name: 'pieces' }
   | { name: 'data' }
   | { name: 'diag' }
   | { name: 'notFound'; path: string };
@@ -52,6 +53,7 @@ export function parseRoute(hash: string): Route {
   const theme = THEME.exec(path)?.[1];
   if (isPuzzleTheme(theme)) return { name: 'puzzleTheme', theme };
   if (path === 'board') return { name: 'board' };
+  if (path === 'pieces') return { name: 'pieces' };
   if (path === 'data') return { name: 'data' };
   if (path === 'diag') return { name: 'diag' };
   const trap = TRAP.exec(path)?.[1];
@@ -91,6 +93,7 @@ export function routeHref(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'licenses':
     case 'puzzles':
     case 'board':
+    case 'pieces':
     case 'data':
     case 'diag':
       return `#/${route.name}`;

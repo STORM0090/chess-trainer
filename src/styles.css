@@ -1328,3 +1328,78 @@ button.move {
 .player-line {
   overflow-wrap: anywhere;
 }
+
+/* Pieces in 3D */
+
+.pieces-screen {
+  gap: 0.5rem;
+}
+
+/* What is left of the screen under the header, the title and the buttons. */
+.piece-stage {
+  position: relative;
+  height: clamp(15rem, calc(100dvh - var(--header-height) - 19rem), 42rem);
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+/* The stage goes with the piece, not with the theme: a light piece on dark, a dark one on light. */
+.piece-stage-white {
+  background: radial-gradient(circle at 50% 42%, #3d4351, #16181e 75%);
+}
+
+.piece-stage-black {
+  background: radial-gradient(circle at 50% 42%, #cdc7bc, #857d72 75%);
+}
+
+.piece-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.piece-canvas:active {
+  cursor: grabbing;
+}
+
+.piece-canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 1rem;
+}
+
+.piece-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 1rem;
+  color: #f3f4f6;
+  text-align: center;
+  pointer-events: none;
+}
+
+.piece-stage-black .piece-message {
+  color: #1f1b16;
+}
+
+.pieces-help {
+  margin: 0;
+  text-align: center;
+}
+
+.pieces-choice {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.pieces-screen .choice-row {
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}

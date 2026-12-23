@@ -44,6 +44,9 @@ test('the app works offline after the first visit', async ({ page, context }) =>
   // Screens whose code is loaded on demand come from the cache as well.
   await page.goto('./#/settings');
   await expect(page.getByText('Послушать звуки')).toBeVisible();
+  // The knight comes in a file of its own.
+  await page.goto('./#/pieces');
+  await expect(page.locator('canvas')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
   await page.goto('./#/games');
   await expect(page.getByRole('heading', { level: 1, name: 'Мои партии' })).toBeVisible();
   // The review needs the engine and the opening book.

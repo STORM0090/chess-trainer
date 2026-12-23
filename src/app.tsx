@@ -23,6 +23,7 @@ const GamesPracticeScreen = lazyScreen(() => import('./ui/screens/GamesScreen').
 const ReportScreen = lazyScreen(() => import('./ui/report/ReportScreen').then((file) => file.ReportScreen));
 const ReportMovesScreen = lazyScreen(() => import('./ui/report/ReportMovesScreen').then((file) => file.ReportMovesScreen));
 const BoardScreen = lazyScreen(() => import('./ui/screens/BoardScreen').then((file) => file.BoardScreen));
+const PiecesScreen = lazyScreen(() => import('./ui/screens/PiecesScreen').then((file) => file.PiecesScreen));
 const DataScreen = lazyScreen(() => import('./ui/screens/DataScreen').then((file) => file.DataScreen));
 const DiagScreen = lazyScreen(() => import('./ui/screens/DiagScreen').then((file) => file.DiagScreen));
 const LicensesScreen = lazyScreen(() => import('./ui/screens/LicensesScreen').then((file) => file.LicensesScreen));
@@ -121,6 +122,8 @@ function Screen({ route }: { route: Route }) {
       return <PuzzleThemeScreen theme={route.theme} />;
     case 'board':
       return <BoardScreen />;
+    case 'pieces':
+      return <PiecesScreen />;
     case 'data':
       return <DataScreen />;
     case 'diag':
@@ -142,7 +145,7 @@ export function App() {
   const inTraps = ['traps', 'trap', 'learn', 'chain', 'review', 'playTrap'].includes(route.name);
   const inPuzzles = ['puzzles', 'puzzleTest', 'puzzleTheme'].includes(route.name);
   const inToday = route.name === 'today' || route.name === 'session';
-  const inMore = ['more', 'settings', 'data', 'diag', 'board', 'play', 'licenses', 'games', 'gamesPractice', 'report', 'reportMoves'].includes(route.name);
+  const inMore = ['more', 'settings', 'data', 'diag', 'board', 'pieces', 'play', 'licenses', 'games', 'gamesPractice', 'report', 'reportMoves'].includes(route.name);
   // A new screen starts at the top; without this the page keeps the scroll of the previous one.
   useEffect(() => {
     window.scrollTo(0, 0);
