@@ -1,6 +1,7 @@
 // Draws one piece with WebGL 2. Nothing runs by itself: a picture is drawn when `draw` is called.
 
-import { pieceColours, PIECE_POINTS, SHADOW_COLOURS, TABLE_COLOURS, TABLE_POINTS } from './shaders.ts';
+import { greyPicture, makeDepth, makeProgram, setValue, type Picture, type Program } from './gl.ts';
+import { KEY, pieceColours, PIECE_POINTS, SHADOW_COLOURS, TABLE_COLOURS, TABLE_POINTS } from './shaders.ts';
 import type { Shape } from './shape.ts';
 
 export interface View {
@@ -11,12 +12,6 @@ export interface View {
 }
 
 export type Colour = 'white' | 'black';
-
-/** A picture for the shader, in shades of grey. */
-export interface Picture {
-  size: [number, number];
-  data: Uint8Array;
-}
 
 /** What makes a piece more than plain wood. */
 export interface Look {
@@ -36,7 +31,7 @@ export interface Renderer {
 }
 
 /** Light boxwood and dark ebony: the wood that grows in spring, the wood that grows in summer, exposure. */
-const WOOD: Record<Colour, { early: number[]; late: number[]; gain: number }> = {
+export const WOOD: Record<Colour, { early: number[]; late: number[]; gain: number }> = {
   white: { early: [0.76, 0.555, 0.33], late: [0.5, 0.3, 0.135], gain: 0.55 },
   black: { early: [0.021, 0.0095, 0.0058], late: [0.0062, 0.0038, 0.003], gain: 1 },
 };
@@ -44,11 +39,9 @@ const WOOD: Record<Colour, { early: number[]; late: number[]; gain: number }> = 
 /** The view angle of the camera, from the lower to the upper edge of the picture. */
 const FIELD = (26 * Math.PI) / 180;
 const DEPTH_SIZE = 1024;
-/** The same direction as KEY in shaders.ts. */
-const KEY = [-0.5185, 0.7259, 0.4518];
 
 /** Columns of a matrix that shows the direction `z` straight ahead. */
-function lookAlong(z: number[]): number[][] {
+export function lookAlong(z: readonly number[]): number[][] {
   const [zx = 0, zy = 0, zz = 1] = z;
   const flat = Math.hypot(zx, zz);
   const x = [zz / flat, 0, -zx / flat];
@@ -60,37 +53,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return undefined;
 
-  const program = (points: string, colours: string) => {
-    const made = gl.createProgram();
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, points],
-      [gl.FRAGMENT_SHADER, colours],
-    ] as const) {
-      const shader = gl.createShader(type);
-      if (!shader) throw new Error('No shader');
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(made, shader);
-    }
-    // The same places for all programs, so one description of the points fits them all.
-    ['at', 'up', 'light'].forEach((name, i) => gl.bindAttribLocation(made, i, name));
-    gl.bindAttribLocation(made, 0, 'corner');
-    gl.linkProgram(made);
-    if (!gl.getProgramParameter(made, gl.LINK_STATUS) && !gl.isContextLost()) {
-      const logs = gl.getAttachedShaders(made)?.map((shader) => gl.getShaderInfoLog(shader));
-      throw new Error(`Shader: ${gl.getProgramInfoLog(made)} ${logs?.join(' ')}`);
-    }
-    const places = new Map<string, WebGLUniformLocation | null>();
-    return {
-      use: () => gl.useProgram(made),
-      place: (name: string) => {
-        if (!places.has(name)) places.set(name, gl.getUniformLocation(made, name));
-        return places.get(name) ?? null;
-      },
-    };
-  };
-  const pieces = new Map<string, ReturnType<typeof program>>();
-  const programOf = (look?: Look): ReturnType<typeof program> => {
+  const program = (points: string, colours: string) => makeProgram(gl, points, colours, ['at', 'up', 'light']);
+  const pieces = new Map<string, Program>();
+  const programOf = (look?: Look): Program => {
     const name = look?.name ?? '';
     const made = pieces.get(name) ?? program(PIECE_POINTS, pieceColours(look?.code));
     pieces.set(name, made);
@@ -98,19 +63,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
   };
   let piece = programOf();
   const shadow = program(PIECE_POINTS, SHADOW_COLOURS);
-  const table = program(TABLE_POINTS, TABLE_COLOURS);
-
-  const depth = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, depth);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, DEPTH_SIZE, DEPTH_SIZE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const depthFrame = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, depthFrame);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+  const table = makeProgram(gl, TABLE_POINTS, TABLE_COLOURS, ['corner']);
+  const depthFrame = makeDepth(gl, DEPTH_SIZE);
 
   const pieceArray = gl.createVertexArray();
   const pieceData = gl.createBuffer();
@@ -130,17 +84,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 
   /** The pictures of the look that is shown, with their places. Place 0 belongs to the shadows. */
   const pictures: { name: string; texture: WebGLTexture }[] = [];
-  const load = (name: string, { size: [width, height], data }: Picture): void => {
-    const texture = gl.createTexture();
-    pictures.push({ name, texture });
-    gl.activeTexture(gl.TEXTURE0 + pictures.length);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, data);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const load = (name: string, picture: Picture): void => {
+    gl.activeTexture(gl.TEXTURE1 + pictures.length);
+    pictures.push({ name, texture: greyPicture(gl, picture) });
     gl.activeTexture(gl.TEXTURE0);
   };
 
@@ -195,7 +141,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       const [d, e] = [(far + near) / (near - far), (2 * far * near) / (near - far)];
       const camera = [wide, 0, 0, 0, 0, zoom * cp, d * sp, -sp, 0, -zoom * sp, d * cp, -cp, 0, 0, e - d * away, away];
 
-      const common = ({ use, place }: typeof piece): void => {
+      const common = ({ use, place }: Program): void => {
         use();
         gl.uniformMatrix3fv(place('turn'), false, turn);
         gl.uniform1f(place('middle'), middle);
@@ -220,13 +166,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       gl.uniform3fv(piece.place('early'), early);
       gl.uniform3fv(piece.place('late'), late);
       gl.uniform1f(piece.place('gain'), gain);
-      for (const [name, value] of Object.entries(look?.values ?? {})) {
-        const place = piece.place(name);
-        if (value.length === 1) gl.uniform1fv(place, value);
-        else if (value.length === 2) gl.uniform2fv(place, value);
-        else if (value.length === 3) gl.uniform3fv(place, value);
-        else gl.uniform4fv(place, value);
-      }
+      for (const [name, value] of Object.entries(look?.values ?? {})) setValue(gl, piece.place(name), value);
       pictures.forEach(({ name }, i) => gl.uniform1i(piece.place(name), i + 1));
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
 
