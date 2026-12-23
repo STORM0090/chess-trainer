@@ -479,3 +479,15 @@ describe('a file written by the real build of M10', () => {
     expect(parsed.data.settings).toMatchObject({ soundOn: false, soundVolume: 'normal', vibrationOn: true });
   });
 });
+
+// Exported by the M11 build on 2026-12-23: the file of M10 imported, then "10 минут" chosen.
+describe('a file written by the real build of M11', () => {
+  it('opens with its time control and everything older', () => {
+    const text = fixture('backup-format-8.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 8, appVersion: '0.11.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.settings).toMatchObject({ timeControl: 'ten', soundVolume: 'loud', vibrationOn: false });
+    expect(Object.keys(parsed.data.own)).toHaveLength(1);
+  });
+});

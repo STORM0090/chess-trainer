@@ -95,13 +95,20 @@ test('bullet: a move ahead is played, dropped or cancelled, and the time runs ou
 test('bullet: the bot loses when its search outlasts its time', async ({ page }) => {
   await start(page, 'Пуля', 'Чёрные');
   await expect(moves(page)).toHaveCount(1);
-  await page.evaluate(() => {
-    window.holdSearch = true;
-  });
-  await playMove(page, 'e7e5', 'black');
-  await expect(clock(page, 'Бот')).toHaveClass(/clock-running/);
-  await page.clock.fastForward(61_000);
-  await page.evaluate(() => window.releaseSearch?.());
+  // Two searches of half a minute: after a whole minute the engine itself counts as dead.
+  const slowAnswer = async (move: string) => {
+    await page.evaluate(() => {
+      window.holdSearch = true;
+    });
+    await playMove(page, move, 'black');
+    await expect(clock(page, 'Бот')).toHaveClass(/clock-running/);
+    await page.clock.fastForward(31_000);
+    await page.evaluate(() => window.releaseSearch?.());
+  };
+  await slowAnswer('a7a6');
+  await expect(moves(page)).toHaveCount(3);
+  await expect(clock(page, 'Бот')).toHaveText(/^0:2\d$/);
+  await slowAnswer('h7h6');
   await expect(status(page)).toHaveText('У бота вышло время. Вы выиграли');
   await expect(page.getByText('Победа!')).toBeVisible();
   await expect(page.getByText('Пуля не меняет уровень бота.')).toBeVisible();

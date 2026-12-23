@@ -476,7 +476,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
                     {hint.level === 0 ? t.learn.hintButton : t.play.hintMove}
                   </button>
                 </div>
-                <p class="hint-text" role="status">
+                <p class="hint-text game-hint" role="status">
                   {hint.searching
                     ? t.play.hintSearching
                     : hint.failed

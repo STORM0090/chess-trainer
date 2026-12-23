@@ -1063,6 +1063,11 @@ button.move {
   flex: none;
 }
 
+/* Its place is kept while it is empty: a tap must not land on the button that has moved. */
+.game-hint {
+  min-height: 1.5em;
+}
+
 .clock-row {
   display: flex;
   align-items: center;
