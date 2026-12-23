@@ -19,7 +19,7 @@ project; `docs/DECISIONS.md` keeps the reasons. Every stage has its own branch, 
 | M8a (merged into `main`, 2026-12-22) | Exercises from the owner's own games (PGN, on the device only) | `docs/QA/M8a.md`: import a real chess.com export | medium |
 | M8b (batch 5 texts only; merged into `main`, 2026-12-22) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
 | M10 to M13, traps T1 and T2 (approved 2026-12-23; M10 built) | Sounds, clocks, styles, StormTrack with a 3D piece, 16 traps | section "Stages after the first release" | |
-| M9 (built on `m9`, waits for the owner's pass) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | `docs/QA/M9.md` | medium |
+| M9 (merged into `main`, `v0.11.0`, 2026-12-23) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | `docs/QA/M9.md` | medium |
 | M8c (on hold; after M13) | Basic mates and simple pawn endgames against the engine | to be written | large |
 
 Dependencies that need the owner's approval when their stage starts: `@playwright/test` (M2,
@@ -289,7 +289,7 @@ resigned game does; for Black the piece is the mirror one (g1, g8); skins show o
 screen and in "Реалистичный"; bullet does not move the bot level. The owner's six corrections are
 worked in below. Each stage still starts only after an "ok".
 
-`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`. Order of the next stages:
+`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`. Order of the next stages:
 
 | # | Stage | Branch | Why here |
 | --- | --- | --- | --- |

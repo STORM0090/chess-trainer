@@ -668,7 +668,7 @@ The rules and their measurements are in `docs/PLAN.md`, "M9"; here only what was
 
 ## Start of the engine (branch `m9a`, 2026-12-23)
 
-Asked for by the owner after the second silent start in CI; to be merged before the release 0.11.0.
+Asked for by the owner after the second silent start in CI; merged into `main` after `m9`, before the release 0.11.0.
 
 - **Our own worker around the engine** (`src/engine/engine-worker.js`). When the `.wasm` file does not load, the
   error stays in the worker as an unhandled rejection and `worker.onerror` never fires. The wrapper catches

@@ -11,8 +11,8 @@ A branch from `main` (0.10.0), without the game review of M9. The preview has a 
 | --- | --- | --- | --- |
 | Automatic tests | see `docs/PROGRESS.md` | | Silent and failing workers, in unit tests and in Chromium; offline |
 | Update from 0.10.0, then offline (Chromium on the desktop) | Passed | 2026-12-23 | The engine came from the cache made by 0.10.0 |
-| Samsung S24 Ultra, Chrome, the preview | Waiting | | |
-| APK | Waiting | | With the signed APK 0.11.0; until then only its contents are checked |
+| Samsung S24 Ultra, Chrome, the preview | Passed | 2026-12-23 | "Checked, all ok." |
+| Samsung S24 Ultra, the signed APK 0.11.0 | Waiting | | |
 | iPad Pro (M5), Safari | Waiting | | |
 
 ## Samsung S24 Ultra, Chrome
