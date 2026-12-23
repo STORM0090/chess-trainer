@@ -1,43 +1,5 @@
-import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, playMove, watchForErrors } from './helpers.ts';
-
-declare global {
-  interface Window {
-    /** Lengths in seconds of the sounds that were started, and the vibrations asked for. */
-    heard: number[];
-    /** The volume each of them went through. */
-    gains: number[];
-    felt: string[];
-  }
-}
-
-/** Lengths of the sounds in src/core/sound-synthesis.ts: every sound has its own. */
-const LENGTH = { move: 0.2, capture: 0.26, castle: 0.34, wrong: 0.5, check: 0.6, end: 1.2, mate: 1.5 };
-
-async function listen(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    window.heard = [];
-    window.felt = [];
-    window.gains = [];
-    const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
-    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
-      if (to instanceof GainNode) window.gains.push(Math.round(to.gain.value * 100) / 100);
-      return connect.call(this, to);
-    } as typeof AudioNode.prototype.connect;
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      window.heard.push(Math.round((this.buffer?.duration ?? 0) * 100) / 100);
-      return start.apply(this, args);
-    };
-    navigator.vibrate = (pattern) => {
-      window.felt.push(String(pattern));
-      return true;
-    };
-  });
-}
-
-const heard = (page: Page) => page.evaluate(() => window.heard.splice(0));
-const felt = (page: Page) => page.evaluate(() => window.felt.splice(0));
+import { expect, test } from './test.ts';
+import { expectNoSidewaysScroll, felt, heard, LENGTH, listen, playMove, watchForErrors } from './helpers.ts';
 
 test('moves are heard and felt, and both switches work and are kept', async ({ page }) => {
   const problems = watchForErrors(page);

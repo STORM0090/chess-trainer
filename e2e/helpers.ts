@@ -32,6 +32,46 @@ export async function playMove(page: Page, move: string, side: Side): Promise<vo
   await tapSquare(page, move.slice(2, 4), side);
 }
 
+declare global {
+  interface Window {
+    /** Lengths in seconds of the sounds that were started, and the vibrations asked for. */
+    heard: number[];
+    /** The volume each of them went through. */
+    gains: number[];
+    felt: string[];
+  }
+}
+
+/** Lengths of the sounds in src/core/sound-synthesis.ts: every sound has its own. */
+export const LENGTH = { move: 0.2, capture: 0.26, castle: 0.34, wrong: 0.5, check: 0.6, end: 1.2, mate: 1.5 };
+
+/** From now on every sound and every vibration is written down. */
+export async function listen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.heard = [];
+    window.felt = [];
+    window.gains = [];
+    const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      if (to instanceof GainNode) window.gains.push(Math.round(to.gain.value * 100) / 100);
+      return connect.call(this, to);
+    } as typeof AudioNode.prototype.connect;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.heard.push(Math.round((this.buffer?.duration ?? 0) * 100) / 100);
+      return start.apply(this, args);
+    };
+    navigator.vibrate = (pattern) => {
+      window.felt.push(String(pattern));
+      return true;
+    };
+  });
+}
+
+/** What was heard, or felt, since the last question. */
+export const heard = (page: Page) => page.evaluate(() => window.heard.splice(0));
+export const felt = (page: Page) => page.evaluate(() => window.felt.splice(0));
+
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
