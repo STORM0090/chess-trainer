@@ -229,9 +229,12 @@ test('a pawn waits on the last rank while the player chooses, and goes back when
   await move3D(page, 'b7a8', 'white');
   const choice = page.getByRole('dialog');
   await expect(choice).toBeVisible();
-  // The dialog darkens the board: the white pawn is still much lighter than a black rook.
-  const light = async (square: string) => (await colourAt(page, square, 'white', { height: 0.35 })).reduce((sum, part) => sum + part);
-  expect(await light('a8')).toBeGreaterThan(2 * (await light('h8')));
+  // The pawn has taken the rook. How much of the board the dialog covers depends on the font, so it is looked through.
+  const seeThrough = (opacity: string) => choice.evaluate((node, value) => void ((node as HTMLElement).style.opacity = value), opacity);
+  await seeThrough('0');
+  await expectSeen(page, 'a8', 'white', 'black piece', { height: 0.35 }, false);
+  await expectSeen(page, 'h8', 'white', 'black piece', { height: 0.35 });
+  await seeThrough('1');
   await choice.getByRole('button', { name: 'Отмена' }).tap();
   await expect(choice).toHaveCount(0);
   await expectSeen(page, 'a8', 'white', 'black piece', { height: 0.35 });
