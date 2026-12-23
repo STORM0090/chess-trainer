@@ -2,7 +2,7 @@
 // dropped, never played later: a move heard a second after it was made is worse than silence.
 
 import type { SoundVolume } from '../core/progress';
-import { SOUND_NAMES, synthesise, type SoundName } from '../core/sound-synthesis';
+import { BADGE_SOUND_NAMES, SOUND_NAMES, synthesise, type BadgeSound, type SoundName } from '../core/sound-synthesis';
 
 /** A sound that starts later than this after its move is dropped. */
 const LATEST_START_MS = 150;
@@ -19,6 +19,9 @@ let isOn = (): boolean => false;
 let gain = (): number => 1;
 const buffers = new Map<SoundName, AudioBuffer>();
 const playing = new Set<AudioBufferSourceNode>();
+/** The badge that sounds now: the next one cuts it off, so fast stepping is no jumble. */
+let badge: { source: AudioBufferSourceNode; level: GainNode } | undefined;
+const isBadge = (name: SoundName): name is BadgeSound => (BADGE_SOUND_NAMES as readonly SoundName[]).includes(name);
 
 /** For the diagnostics page: is it the app or the phone that is silent? */
 export const soundLog = { played: 0, dropped: 0 };
@@ -70,7 +73,7 @@ function prepare(): void {
   if (preparing) return;
   preparing = true;
   const step = () => {
-    const next = SOUND_NAMES.find((name) => !buffers.has(name));
+    const next = [...SOUND_NAMES, ...BADGE_SOUND_NAMES].find((name) => !buffers.has(name));
     if (!context || !next) return;
     bufferFor(context, next);
     setTimeout(step, 30);
@@ -103,6 +106,17 @@ export function initSound(soundOn: () => boolean, volume: () => SoundVolume): vo
   document.addEventListener('visibilitychange', releaseSpeaker);
 }
 
+/** Ends the sound of a badge without a click. */
+export function stopBadgeSound(): void {
+  if (!badge || !context) return;
+  const { source, level } = badge;
+  badge = undefined;
+  const now = context.currentTime;
+  level.gain.setValueAtTime(level.gain.value, now);
+  level.gain.linearRampToValueAtTime(0, now + 0.04);
+  source.stop(now + 0.05);
+}
+
 function start(name: SoundName): void {
   if (!context) return;
   const source = context.createBufferSource();
@@ -112,9 +126,14 @@ function start(name: SoundName): void {
   source.connect(level).connect(context.destination);
   source.onended = () => {
     playing.delete(source);
+    if (badge?.source === source) badge = undefined;
     releaseSpeaker();
   };
   playing.add(source);
+  if (isBadge(name)) {
+    stopBadgeSound();
+    badge = { source, level };
+  }
   source.start();
   soundLog.played++;
 }

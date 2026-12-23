@@ -5,12 +5,23 @@ export interface SearchLimit {
   nodes?: number;
   /** Milliseconds. */
   movetime?: number;
+  /** Only these moves (UCI) are looked at. */
+  searchmoves?: string[];
 }
 
 export interface SearchResult {
   bestMove: string | undefined;
   /** The last "info" line that carried a score. */
   info: UciInfo | undefined;
+}
+
+/** The list of moves goes last: the engine reads everything after it as moves. */
+function limitText({ searchmoves, ...limits }: SearchLimit): string {
+  const parts = Object.entries(limits)
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `${key} ${value}`);
+  if (searchmoves) parts.push(`searchmoves ${searchmoves.join(' ')}`);
+  return parts.join(' ');
 }
 
 type LineHandler = (line: string) => void;
@@ -68,11 +79,7 @@ export class UciEngine {
     try {
       this.send('ucinewgame');
       this.send(fen ? `position fen ${fen}` : 'position startpos');
-      const limits = Object.entries(limit)
-        .filter(([, value]) => value !== undefined)
-        .map(([key, value]) => `${key} ${value}`)
-        .join(' ');
-      this.send(`go ${limits}`);
+      this.send(`go ${limitText(limit)}`);
       const line = await this.waitFor((candidate) => candidate.startsWith('bestmove'), timeoutMs);
       return { bestMove: parseBestMove(line)?.bestMove, info };
     } finally {
@@ -95,11 +102,7 @@ export class UciEngine {
       this.send(`setoption name MultiPV value ${multipv}`);
       this.send('ucinewgame');
       this.send(`position fen ${fen}`);
-      const limits = Object.entries(limit)
-        .filter(([, value]) => value !== undefined)
-        .map(([key, value]) => `${key} ${value}`)
-        .join(' ');
-      this.send(`go ${limits}`);
+      this.send(`go ${limitText(limit)}`);
       await this.waitFor((candidate) => candidate.startsWith('bestmove'), timeoutMs);
       return lines;
     } finally {

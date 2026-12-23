@@ -11,6 +11,8 @@ export interface UciInfo {
   time?: number;
   multipv?: number;
   score?: UciScore;
+  /** The score is only a limit: the search of this depth was not finished. */
+  bound?: boolean;
   /** Principal variation as UCI moves ("e2e4"). */
   pv?: string[];
 }
@@ -41,6 +43,8 @@ export function parseInfo(line: string): UciInfo | undefined {
       const value = Number(tokens[i + 2]);
       if ((type === 'cp' || type === 'mate') && Number.isFinite(value)) info.score = { type, value };
       i += 2;
+    } else if (token === 'lowerbound' || token === 'upperbound') {
+      info.bound = true;
     } else if (token === 'pv') {
       info.pv = tokens.slice(i + 1);
       break;
