@@ -90,6 +90,21 @@ test('a piece turns under the finger, all the way round', async ({ page }) => {
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
+test('a window that goes to a denser screen gets a finer picture', async ({ browser }) => {
+  // Only the first change of a real window is told to the page as it is in life, so this one has no emulated screen.
+  const context = await browser.newContext({ viewport: null, deviceScaleFactor: undefined, isMobile: undefined, hasTouch: undefined });
+  const page = await context.newPage();
+  await page.goto('./#/pieces');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const points = () => canvas.evaluate((element) => (element as HTMLCanvasElement).width / element.clientWidth);
+  await expect.poll(points).toBeCloseTo(1, 1);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 0, height: 0, deviceScaleFactor: 2, mobile: false });
+  await expect.poll(points).toBeCloseTo(2, 1);
+  await context.close();
+});
+
 test('every piece is shown in both colours', async ({ page }) => {
   test.setTimeout(60_000);
   // Without the turn at the start, so the pictures are ready at once.

@@ -129,7 +129,7 @@ export async function stormOf(piece: Piece, number: number): Promise<Dressed> {
       return Math.hypot(at[0], at[2]) > radius - 0.02 && at[1] < HEIGHT - 0.01;
     });
     const away = 2 * radius * Math.asin(Math.min(1, Math.hypot(middle[0] - front[0], middle[2] - front[2]) / 2 / radius));
-    if (!(wall && away < WINDOW[0] + 0.016 && Math.abs(middle[1] - MIDDLE) < WINDOW[1] + 0.03)) open.triangles.push(...corners);
+    if (!(wall && away < WINDOW[0] + 0.016 && Math.abs(middle[1] - MIDDLE) < WINDOW[1])) open.triangles.push(...corners);
   }
   const outer: [number, number] = [WINDOW[0] + FRAME, WINDOW[1] + FRAME * 0.8];
   const inset = ([w, h]: [number, number], by: number): [number, number] => [w - by, h - by];

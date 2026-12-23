@@ -16,7 +16,7 @@ export const HEIGHT = 0.27;
 const RIM = 0.055;
 
 /** The side that looks at the player when nobody touches the piece, and what is to the right of it. */
-export const FRONT: Vec = [-Math.sin(STILL.yaw), 0, Math.cos(STILL.yaw)];
+const FRONT: Vec = [-Math.sin(STILL.yaw), 0, Math.cos(STILL.yaw)];
 const SIDE: Vec = [Math.cos(STILL.yaw), 0, Math.sin(STILL.yaw)];
 const vec3 = (v: Vec): string => `vec3(${v.map((value) => value.toFixed(5)).join()})`;
 export const DIRECTIONS = `const vec3 FRONT = ${vec3(FRONT)}, SIDE = ${vec3(SIDE)};`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PIECES, shapeOf, type Piece } from '../src/ui/piece3d/pieces.ts';
 import { ball, cut, lathe, type Shape, type Vec } from '../src/ui/piece3d/shape.ts';
-import { follow, glide, greeting, isStill, release, STILL } from '../src/ui/piece3d/spin.ts';
+import { follow, glide, greeting, isStill, pushed, release, STILL } from '../src/ui/piece3d/spin.ts';
 
 const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -141,6 +141,21 @@ describe('turning', () => {
     for (let i = 0; i < 120; i++) fast = glide(fast, 1 / 120);
     expect(slow.yaw).toBeCloseTo(fast.yaw, 6);
     expect(slow.pitch).toBeCloseTo(fast.pitch, 6);
+  });
+
+  it('goes on after a key, not faster and faster while it is held', () => {
+    let spin = pushed(STILL, 2.5, 0, false);
+    expect(isStill(spin)).toBe(false);
+    for (let i = 0; i < 60; i++) spin = pushed(spin, 2.5, 0, false);
+    expect(spin.yawSpeed).toBeLessThan(2 * Math.PI);
+  });
+
+  it('turns by a step and stands still again when less motion is wanted', () => {
+    const step = pushed({ ...STILL, yawSpeed: 3 }, 2.5, 0, true);
+    expect(isStill(step)).toBe(true);
+    expect(step.yaw - STILL.yaw).toBeGreaterThan(0.1);
+    expect(step.yaw - STILL.yaw).toBeLessThan(0.5);
+    expect(pushed(STILL, 0, 99, true).pitch).toBeLessThan(Math.PI / 2);
   });
 
   it('ends the greeting in the usual place', () => {
