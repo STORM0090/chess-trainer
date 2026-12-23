@@ -793,17 +793,29 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
 - **The marks were measured on snow** as on wood (CIEDE2000, all boards, light and dark squares): last move 18 to 30, chosen
   square 20 to 33, targets 23 to 73, check 41 to 50; on wood they are 15 to 30, 20 to 33, 20 to 91, 25 to 55. Light and dark squares under
   snow are 10 to 14 apart (on wood 8 to 30). The weakest is the premove of "Киберпанк" on a light square, 14: look at it at the merge with M11.
-- **What it costs**, with the processor slowed down six times: a board that nobody touches takes 9% of the main thread instead of
-  4%; the first drawing takes 0.2 s once; a move makes no long task. There are 38 flakes at 30 frames a second, and a timer
+- **What it costs**, at the density of the S24 and with the processor slowed down six times. A board that nobody touches takes 9% of
+  the main thread instead of 4%. Snow is drawn in stretches of 6 ms (`jobs.ts`), so the longest task at the start of a game is
+  262 ms against 246 in summer: that is the computing of the sounds at the first touch, not the snow. The last piece has its snow
+  3.1 s after the tap, 0.3 s at full speed. Late in a long game a move has tasks of 50 to 80 ms, in summer up to 70: the moves of the
+  game are read once more. A piece glides as smoothly as in summer. There are 38 flakes at 30 frames a second, and a timer
   asks for each frame, so a fast screen is not kept awake. Nothing moves while the board is out of sight or the page is
   hidden; with "less motion" nothing falls and the lying snow stays.
 - **Bells**: 1 to 3 minutes, by chance, of time with a board in sight. The rest of the time goes along from one board to
   the next, so changing screens neither starts it again nor saves anybody from the bells. They are 14 dB below the knock of a move, the
   crunch 4 dB.
-- **Format 10** of the progress file; M13, which had 10 in the plan, gets 12.
+- **Format 10** of the progress file; M13, which had 10 in the plan, gets 12. What is written above about `timeControl` and files of
+  format 9 holds for the files of format 10 from the previews of this branch too (`tests/fixtures/backup-format-10.json`).
 - **The browser tests have a season of their own** (`e2e/test.ts`): summer by default, whatever the calendar says;
   `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge.
-- **Sizes**: precache 1,100 KiB (M12: 1,083), start-up scripts 123.1 of 130 kB (M12: 121.9). The winter itself is loaded only when it snows.
+- **Sizes**: precache 1,103 KiB (M12: 1,084), start-up scripts 123.4 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
+- **What the independent review changed** (2026-12-23, on `98f749b`). The snow on the pieces was drawn in one go: with a processor
+  four times slower the page stood still for 1.6 s when a game began, six times slower for 2.3 to 3.4 s, and moves made pieces stop on
+  their way. It had been measured at a density of 1, the phone has 3. Now it takes a third of the time, in short stretches, and gives
+  the same picture to the last bit. A piece keeps the snow it has until the next picture is ready (it blinked). Snow and flakes come back
+  after the graphics chip lost its memory, as Android does to apps that were put aside. No flake falls over the choice of a promotion any
+  more (`isolation` on `.board`). A window that is pulled draws its snow once it stands still, and pictures of old sizes are let go.
+  Seven browser tests more: silence with all sounds off, the time of the bells, a style that comes late, snow that grows, the window. Each of
+  ten faults put in on purpose is found by a test.
 
 ## Known open points
 
