@@ -8,6 +8,7 @@ import { updateSettings, useStore } from '../../storage/store';
 import { isNativeApp, saveTextFile } from '../../platform/native';
 import { FeedbackPanel } from '../settings/FeedbackPanel';
 import { RemindersPanel } from '../settings/RemindersPanel';
+import { WinterPanel } from '../settings/WinterPanel';
 
 const REMINDER_FILE = 'chess-trainer-reminder.ics';
 
@@ -56,6 +57,8 @@ export function SettingsScreen() {
       </section>
 
       <FeedbackPanel />
+
+      <WinterPanel />
 
       {isNativeApp() && <RemindersPanel />}
 

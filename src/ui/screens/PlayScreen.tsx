@@ -14,6 +14,7 @@ import { Board } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { endFeedback } from '../feedback';
 import { openReview } from '../report/review-state';
+import { useSnow } from '../winter/useSnow';
 import { MissingTrap } from './TrapScreen';
 
 type Side = 'white' | 'black';
@@ -288,6 +289,7 @@ function Game({ side, level, trap, onAgain }: GameProps) {
   };
 
   const dests = useMemo(() => (canMove ? legalDests(chess) : NO_DESTS), [ply, canMove]);
+  const snow = useSnow(chess);
   const status = end
     ? endText(end, side)
     : thinking
@@ -323,6 +325,7 @@ function Game({ side, level, trap, onAgain }: GameProps) {
         inCheck={chess.isCheck()}
         syncKey={syncKey}
         onMove={handleMove}
+        snow={snow}
       />
       <GameMoves history={history} />
       <div class="trap-body">

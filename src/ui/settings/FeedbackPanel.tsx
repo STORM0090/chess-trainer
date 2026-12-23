@@ -6,7 +6,7 @@ import { canVibrate, vibrate } from '../../platform/vibration';
 import { updateSettings, useStore } from '../../storage/store';
 
 /** A sound asked for by a button may wait for a slow speaker. */
-const ASKED_FOR_MS = 1500;
+export const ASKED_FOR_MS = 1500;
 
 /** Sounds and vibration: two switches, the volume and a list to hear every sound. */
 export function FeedbackPanel() {

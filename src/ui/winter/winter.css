@@ -1,0 +1,80 @@
+/*
+ * Snow on the board. Every board has its own: the squares must differ under the snow, and the marks
+ * and the white pieces must stand out from it.
+ */
+
+:where(:root),
+[data-board='classic'] {
+  --snow-light: #f7f9fc;
+  --snow-dark: #c6d2e0;
+  --snow-shade: #7f94b0;
+  --snow-label: #46607f;
+}
+:where(:root) {
+  --snow-cap: #fdfeff;
+  --snow-line: #45608a;
+  --snow-block: 0;
+}
+[data-board='retro'] {
+  --snow-light: #f3f7e8;
+  --snow-dark: #bccbab;
+  --snow-shade: #6f8468;
+  --snow-label: #435a35;
+}
+[data-board='cyberpunk'] {
+  --snow-light: #5a62a0;
+  --snow-dark: #343a70;
+  --snow-shade: #1a1838;
+  --snow-label: #d6ccff;
+}
+[data-board='tournament'] {
+  --snow-light: #f8faf7;
+  --snow-dark: #bfd3c6;
+  --snow-shade: #6e8f86;
+  --snow-label: #3c6149;
+}
+[data-board='minimal'] {
+  --snow-light: #f9fbfd;
+  --snow-dark: #bccbdc;
+  --snow-shade: #7a90ab;
+  --snow-label: #3f5a7a;
+}
+
+/* These pieces are drawn in 16 by 16 blocks. */
+[data-pieces='retro'] {
+  --snow-block: 0.0625;
+  --snow-line: #435c3d;
+}
+
+/* The board itself is drawn under the snow, on the canvas; the marks are above it. */
+.snow-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--squares) 0 0 / 100%;
+}
+.board-snowy cg-board {
+  background: none;
+}
+.board-snowy {
+  --on-light: var(--snow-label);
+  --on-dark: var(--snow-label);
+}
+
+.board-snowy piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--snow, none) center / cover;
+}
+
+/* Flakes in the air and what falls off a piece: above everything that is on the board. */
+.snow-air {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
