@@ -428,7 +428,7 @@ board are chosen separately, or together as a ready-made style:
 | Style | Pieces | Licence |
 | --- | --- | --- |
 | Классика | cburnett, as now | GPLv2+ |
-| Ретро | our own pixel version of cburnett | GPLv2+ |
+| Ретро | our own, drawn as pixels | GPL-3.0-or-later |
 | Киберпанк | our own neon version of cburnett | GPLv2+ |
 | Турнирный | merida, green board | GPLv2+ |
 | Минимализм | mpchess, grey-blue board | GPLv3+ |
@@ -462,7 +462,7 @@ Checklist: every style in daylight and in the dark; pieces told apart at a glanc
 - Skins show on this screen; the flat sets have no material to change.
 - **Our own small WebGL renderer, not three.js**: a prototype drew the mockup with 4 kB gzipped,
   three.js needs 142 kB gzipped (620 KiB in the precache, over the budget). Five pieces are turned
-  shapes made in code; the knight is the MIT model, reduced from 62,500 to 5,474 triangles.
+  shapes made in code; the knight is the MIT model, reduced from 62,500 to 7,200 triangles.
 - It draws only while the piece moves; without WebGL there is a still picture.
 - **The look of the piece that counts is "Механизм"** (owner, 2026-12-23, out of three that were built): brass
   rings, and a counter with four drums under the piece. "Молния" and "Циклон" are gone.
