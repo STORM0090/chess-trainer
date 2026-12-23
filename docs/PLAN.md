@@ -299,7 +299,7 @@ worked in below. Each stage still starts only after an "ok".
 | 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23 |
 | 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
 | parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Built, reviewed; waits for the S24 |
-| parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Built; waits for the S24 |
+| parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Built, reviewed; waits for the S24 |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand |
 
@@ -338,7 +338,7 @@ file, as now.
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
 | 16 traps | +39 | +11 |
 | M14 winter (measured) | +19 | +1.2 |
-| M15 3D board (measured) | +34 | +0.4 |
+| M15 3D board (measured) | +36 | +0.4 |
 | **Estimate, without M14 and M15** | **about 1,146 of 1,200** | **about 127 of 130** |
 
 It fits without raising the budget. The narrow place is the start-up scripts. The plan first said

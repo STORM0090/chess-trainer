@@ -826,8 +826,10 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   "Вернуть вид" beside it. The choice is remembered like the camera: the next game opens as the last one was seen.
 - **Our own renderer, extended** (`src/ui/board3d/`), no library. `camera.ts`, `men.ts` and `pick.ts` are only numbers and have unit
   tests; `scene.ts` draws; `stage.ts` brings touches, time and picture together; `Board3D.tsx` takes the same props as `Board`.
-  The pieces are those of M12 with fewer points, on the board and its shadows about 185,000 triangles.
-- **What a tap means.** The eye sees a slanted board, and a tall piece hides the square behind it. So the line of sight goes on through the
+  The pieces are those of M12 with fewer points: 204,400 triangles for all of them, and as many again for the shadows when one moves.
+- **What a tap means.** The eye sees a slanted board, and a tall piece hides the square behind it: the king hides the square straight
+  ahead of him. So the dots are seen through the pieces, and a tap within a quarter of a square from the middle of a dot is that move, whatever
+  stands before it. Only a piece that can be taken itself comes first, and no dot is seen through it. Any other tap goes on through the
   player's own pieces to the first square with which something can be done: a tap on the king in front of a pawn that can move means the pawn.
   It never goes on behind a piece of the other side. A tap that hits a piece with which nothing can be done keeps the choice;
   the chosen piece itself, or an empty square, lets it go. A piece cannot be dragged: one finger turns the board.
@@ -840,16 +842,20 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   `src/core/track.ts` follows the piece through the moves of the game, so a take-back brings it back too. M13 has to put the
   chosen piece and its count there (`useStorm` in `GameBoard.tsx`).
 - **The winter** takes the same numbers as the usual board (`src/core/snow.ts`). On the ground lies a cloth with the heights of
-  `winter/ground.ts`, on a piece everything that looks up is white. Flakes, bells and crunch are the same code as on the usual board.
+  `winter/ground.ts`, on a piece everything that looks up is white. From straight above nothing else would be seen of it, and White would look
+  like Black: so above the foot the snow goes as the camera comes over the board (between 60 and 75 degrees; the first view has 52).
+  Flakes, bells and crunch are the same code as on the usual board.
 - **When it does not work** the usual board stays or comes back, with a message: no WebGL 2, a file that does not come, a shader that is refused,
   a graphics chip that lost everything and does not come back within 2.5 s (in the background nobody waits). The game goes on.
+  The board waits no longer than 3 s for the counter of StormTrack and the snow; they may come later. Safari does not ask again for a file that
+  failed once until the page is loaded anew, so the message says what to do then.
 - **It opens without a pause.** A graphics chip needs 0.25 to 0.45 s for each of the big shaders, and whoever asks for the result makes the page
   stand still: 0.65 and 0.57 s even on a fast computer. Now they are made beside the page (`KHR_parallel_shader_compile`) while the usual board
   stays on the screen; after 5 s the page asks all the same.
-- **What it costs**, with a real graphics chip (GTX 1660) and the processor slowed down six times: open after 1.7 s, 2.0 s in
-  winter (0.7 s at full speed), the longest task 0.28 s; turning 60 frames a second; in a move the longest gap is 30 to 40 ms, once 106 ms,
-  at the first move in the snow. A picture is drawn only when something changes: a board that nobody touches takes 0.1 % of the main
-  thread, 3 to 5 % in winter, for the flakes. Density at most 2.5. **How warm a phone gets nobody has measured.**
+- **What it costs**, with a real graphics chip (GTX 1660) and the processor slowed down six times: open after 1.7 to 2.0 s,
+  in winter after 1.8 to 2.5 s (0.7 s at full speed), the longest task 0.28 s; turning 60 frames a second; in a move the longest gap is 30 to
+  40 ms, once about 100 ms, at the first move in the snow. A picture is drawn only when something changes: a board that nobody touches takes less
+  than 1 % of the main thread, 3 to 5 % in winter, for the flakes. Density at most 2.5. **How warm a phone gets nobody has measured.**
 - **Format 11** of the progress file: `board3d` and `camera` in the settings (`tests/fixtures/backup-format-11.json`). What is written above about
   `timeControl` and the files of formats 9 and 10 holds for format 11 too: files from the previews of this branch have no
   `timeControl`, and a missing one must get the default.
@@ -860,8 +866,16 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
 - **The browser tests** draw without a graphics chip: 0.17 s for a picture, 0.25 in winter, on all cores. So `e2e/board3d.spec.ts` has a
   density of 1, a longer limit, and moves only where the way of a piece is tested. `data-rest` on the canvas says that nothing moves, and how the
   camera stands; from that the tests work out where a square is. Do not run that file beside the others: they starve each other.
-- **Sizes**: precache 1,137 KiB (M14: 1,103), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
-  board is a file of 29 kB (12 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
+- **What the independent review changed** (2026-12-23, on `cb650b0`; thirteen findings). The two that a player would have met: a tap on the
+  dot straight ahead of a chosen king or queen let the piece go, as their heads hide it (one step ahead worked with every fourth
+  tap, in the middle of the board with none); and in winter nobody could tell White from Black straight from above. Both rules are above. The rest: a chip
+  that was lost while the board opened counted as ready; "Вернуть вид" could leave a view from half-way in the settings, and a tap stopped it; a counter or
+  a snow that never came kept the board closed; the knight without its counter was turned wrongly and lost the counter when it was taken; a tap on the
+  counter itself missed; the flakes did not follow a window of another size; a next game that opens slowly now says so. The number on the
+  counter cannot be read in the first view on a phone, a digit is a millimetre there: two fingers bring it nearer.
+  Twelve faults that the reviewer put in on purpose had gone unnoticed. Now each of thirty-four, those twelve among them, is found by a test.
+- **Sizes**: precache 1,139 KiB (M14: 1,103), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
+  board is a file of 31 kB (13 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
 
 ## Known open points
 
