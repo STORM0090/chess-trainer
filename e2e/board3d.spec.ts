@@ -8,6 +8,9 @@ import { spotOf } from '../src/ui/board3d/men.ts';
 test.use({ deviceScaleFactor: 1 });
 test.describe.configure({ timeout: 90_000 });
 
+/** Pieces jump to their places: half the pictures to draw, for tests that do not look at the way. */
+const calm = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' });
+
 declare global {
   interface Window {
     draws: number;
@@ -23,8 +26,9 @@ const homeButton = (page: Page) => page.getByRole('button', { name: 'Верну�
 
 /** The camera, as soon as nothing on the 3D board moves any more. */
 async function rest(page: Page): Promise<Camera> {
-  await expect(canvasOf(page)).toHaveAttribute('data-rest', /yaw/, { timeout: 20_000 });
-  return JSON.parse((await canvasOf(page).getAttribute('data-rest')) ?? '') as Camera;
+  let camera = '';
+  await expect.poll(async () => (camera = (await canvasOf(page).getAttribute('data-rest')) ?? ''), { timeout: 20_000 }).toContain('yaw');
+  return JSON.parse(camera) as Camera;
 }
 
 /** Where a place over a square is on the page: `right` and `near` go from its middle, in squares. */
@@ -134,6 +138,7 @@ for (const season of ['summer', 'winter'] as const) {
 
     test('a game is played on the 3D board with two taps a move, and everything is marked', async ({ page }) => {
       const problems = watchForErrors(page);
+      if (season === 'winter') await calm(page);
       await startGame(page);
       await expect(button(page)).toHaveAttribute('aria-pressed', 'false');
       await open3D(page);
@@ -210,6 +215,7 @@ test('one finger turns the board, two bring it nearer, a button brings the view 
 });
 
 test('a pawn waits on the last rank while the player chooses, and goes back when they do not', async ({ page }) => {
+  await calm(page);
   // 1.a4 b5 2.axb5 a6 3.bxa6 Bb7 4.axb7 Nc6 5.bxa8
   await scriptedBot(page, ['b7b5', 'a7a6', 'c8b7', 'b8c6', 'd8a8']);
   await page.goto('./#/play');
@@ -269,6 +275,7 @@ test('a device without WebGL keeps the usual board', async ({ page }) => {
 });
 
 test('a 3D board that does not load leaves the usual one, and can be asked for again', async ({ page }) => {
+  await calm(page);
   await page.route(/\/knight-[^/]*\.js$/, (route) => route.abort());
   await startGame(page);
   await button(page).tap();
@@ -312,6 +319,7 @@ for (const [season, what, text] of [
 }
 
 test('a graphics chip that refuses the counter of StormTrack: the knight stands without it', async ({ page }) => {
+  await calm(page);
   await refuse(page, 'uniform sampler2D digits');
   await startGame(page);
   await open3D(page);
@@ -322,6 +330,7 @@ test('a graphics chip that refuses the counter of StormTrack: the knight stands 
 });
 
 test('a graphics chip that gives up: the 3D board comes back with it, or the usual board takes its place', async ({ page }) => {
+  await calm(page);
   await startGame(page);
   await open3D(page);
   const lose = (back: boolean) =>
