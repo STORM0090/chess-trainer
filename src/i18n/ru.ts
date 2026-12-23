@@ -169,6 +169,7 @@ export const ru = {
     pending: 'Движок ещё не дошёл до этого хода.',
     why: {
       missedMate: 'Здесь был мат в {n} {moves}.',
+      allowsMate: 'Этот ход пропускает мат в {n} {moves}.',
       hanging: {
         n: 'Конь на {square} остаётся без защиты.',
         b: 'Слон на {square} остаётся без защиты.',

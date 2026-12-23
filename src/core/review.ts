@@ -51,8 +51,10 @@ const LOSS = { good: 2, inaccuracy: 5, mistake: 10, blunder: 15 };
 const ONLY = { gap: 10, minWin: 45 };
 /** A sacrifice: points of material, not worse than this after it, not won without it. */
 const SACRIFICE = { points: 2, minWin: 50, wonAnyway: 90 };
-/** A missed win: from this evaluation to about equal. */
-const MISSED_WIN = { fromCp: 300, minWin: 45, maxWin: 60 };
+/** From this evaluation on a position counts as won. */
+const WON_CP = 300;
+/** A missed win: a won position that is now about equal. */
+const MISSED_WIN = { minWin: 45, maxWin: 60 };
 const MISSED_MATE_IN = 3;
 
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 } as const;
@@ -214,7 +216,7 @@ export function mistakeOf(move: GameMove, before: Evaluation, after: Evaluation)
   if (lostMate && (before.mate ?? 0) <= MISSED_MATE_IN) return 'missedMate';
   const win = 100 - winOf(after);
   if (
-    (hadMate || (before.cp ?? 0) >= MISSED_WIN.fromCp) &&
+    (hadMate || (before.cp ?? 0) >= WON_CP) &&
     win >= MISSED_WIN.minWin &&
     win <= MISSED_WIN.maxWin &&
     materialLost(move, after.pv) === 0
@@ -304,7 +306,9 @@ export async function judge(
   ) {
     return { badge: 'brilliant', sacrificed: offer.capture.captured };
   }
-  return { badge: !obvious && winOf(before) - secondWin >= ONLY.gap ? 'only' : 'best' };
+  // Where another move wins as well, it was not the only good one.
+  const secondWins = second.mate !== undefined ? second.mate > 0 : (second.cp ?? 0) >= WON_CP;
+  return { badge: !obvious && !secondWins && winOf(before) - secondWin >= ONLY.gap ? 'only' : 'best' };
 }
 
 /** After the capture and the best answer the material is still gone, or it is mate. */
@@ -369,21 +373,31 @@ export function gameAccuracy(evaluations: Evaluation[]): Record<Side, number> | 
 /** Why a move is a mistake. Each kind is confirmed by playing it on the board. */
 export type Explanation =
   | { kind: 'missedMate'; moves: number }
+  | { kind: 'allowsMate'; moves: number }
   | { kind: 'hanging'; piece: Move['piece']; square: Square }
   | { kind: 'material'; points: number }
   | { kind: 'better' };
+
+/** The line of the engine really ends in mate after so many moves of the side to move. */
+function endsInMate(fen: string, line: string[], moves: number): boolean {
+  const chess = new Chess(fen);
+  try {
+    for (const uci of line.slice(0, moves * 2 - 1)) playUci(chess, uci);
+  } catch {
+    // Not a line that can be shown.
+    return false;
+  }
+  return chess.isCheckmate();
+}
 
 export function explain(move: GameMove, before: Evaluation, after: Evaluation): Explanation {
   const stillMates = after.mate !== undefined && after.mate <= 0;
   // A longer mate is nothing to reproach a beginner with.
   if (before.mate !== undefined && before.mate > 0 && before.mate <= MISSED_MATE_IN && !stillMates) {
-    const chess = new Chess(move.before);
-    try {
-      for (const uci of before.pv.slice(0, before.mate * 2 - 1)) playUci(chess, uci);
-      if (chess.isCheckmate()) return { kind: 'missedMate', moves: before.mate };
-    } catch {
-      // Not a line that can be shown.
-    }
+    if (endsInMate(move.before, before.pv, before.mate)) return { kind: 'missedMate', moves: before.mate };
+  }
+  if (after.mate !== undefined && after.mate > 0 && endsInMate(move.after, after.pv, after.mate)) {
+    return { kind: 'allowsMate', moves: after.mate };
   }
   const chess = new Chess(move.after);
   if (after.best) {

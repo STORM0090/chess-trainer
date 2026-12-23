@@ -184,6 +184,15 @@ describe('badges', () => {
     expect(await badgeOf('e4 e5 Nf3 Nc6 Bb5', cp(0, 'f1b5'), cp(300))).toEqual({ badge: 'best' });
   });
 
+  it('no "!" when the second-best move still wins', async () => {
+    const played = 'e4 e5 Nf3 Nc6 Bb5';
+    const winning = (second: Evaluation) => badgeOf(played, mate(7, 'f1b5'), mate(-6), answers(second));
+    expect(await winning(cp(300, 'a2a3'))).toEqual({ badge: 'best' });
+    expect(await winning(mate(9, 'a2a3'))).toEqual({ badge: 'best' });
+    expect(await winning(cp(299, 'a2a3'))).toEqual({ badge: 'only' });
+    expect(await winning(mate(-3, 'a2a3'))).toEqual({ badge: 'only' });
+  });
+
   it('an obvious move is no "!": taking back, or taking what is free', async () => {
     expect(await badgeOf('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6', cp(0, 'd7c6'), cp(0))).toEqual({ badge: 'best' });
     expect(await badgeOf('e4 e5 Nf3 Nc6 Bb5 Qg5 Nxg5', cp(900, 'f3g5'), cp(-900))).toEqual({ badge: 'best' });
@@ -206,6 +215,16 @@ describe('explanations', () => {
     expect(explain(move, mate(1, 'f3f7'), cp(0, 'd4f3'))).toEqual({ kind: 'missedMate', moves: 1 });
     // The line of the engine is no mate: nothing is claimed.
     expect(explain(move, mate(1, 'f3f6'), cp(0, 'a7a6')).kind).toBe('better');
+  });
+
+  it('a move that allows a mate, only when the line really ends in one', () => {
+    const move = lastMove('e4 e5 Qh5 Nc6 Bc4 Nf6');
+    expect(explain(move, cp(0, 'g7g6'), mate(1, 'h5f7'))).toEqual({ kind: 'allowsMate', moves: 1 });
+    const two = lastMove('e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1');
+    expect(explain(two, cp(-200, 'd6e5'), mate(2, 'c4f7', 'e8e7', 'c3d5'))).toEqual({ kind: 'allowsMate', moves: 2 });
+    expect(explain(two, cp(-200, 'd6e5'), mate(2, 'c4f7')).kind, 'the line is cut off').not.toBe('allowsMate');
+    expect(explain(move, cp(0, 'g7g6'), mate(1, 'c4f7')).kind, 'a check, no mate').not.toBe('allowsMate');
+    expect(explain(move, mate(1, 'c6d4'), mate(1, 'h5f7')).kind, 'the claimed own mate is none').toBe('allowsMate');
   });
 
   it('a piece without defence', () => {

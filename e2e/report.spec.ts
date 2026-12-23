@@ -114,6 +114,10 @@ test('the report of a game, the badge on the board, and its sound', async ({ pag
   await page.waitForTimeout(400);
   expect(await heard(page)).toEqual([]);
 
+  // The queen was taken: Black allows mate in two.
+  await next(page).tap();
+  await expect(page.getByText('Этот ход пропускает мат в 2 хода.')).toBeVisible();
+
   // Back in the report, and from there back to the list of games.
   await page.getByRole('link', { name: 'Отчёт' }).tap();
   await expect(row).toBeVisible();

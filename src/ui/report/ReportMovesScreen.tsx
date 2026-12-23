@@ -307,7 +307,8 @@ function mistakeText(move: GameMove, before: Evaluation, after: Evaluation): str
   const why = explain(move, before, after);
   switch (why.kind) {
     case 'missedMate':
-      return fmt(t.analysis.why.missedMate, { n: why.moves, moves: plural(why.moves, t.plural.move) });
+    case 'allowsMate':
+      return fmt(t.analysis.why[why.kind], { n: why.moves, moves: plural(why.moves, t.plural.move) });
     case 'hanging':
       return fmt(t.analysis.why.hanging[why.piece as keyof typeof t.analysis.why.hanging], { square: why.square });
     case 'material':
