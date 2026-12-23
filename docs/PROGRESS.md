@@ -24,7 +24,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | Start of the engine: causes, second start | `m9a` | passed on the S24, merged into `main` after `m9`, `v0.11.0` (2026-12-23); iPad not checked |
 | Two faults found by the tests after the merge: buttons that jumped when the engine got ready; a report that stayed "8 из 9" | `m9b` | fixed and tested, merged into `main` on the owner's word, `v0.11.0` (2026-12-23) |
 | Traps T1, then M11 clocks | none | plan approved (2026-12-23); no code; the next two stages here, in this order |
-| M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here** |
+| M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here.** Built and tested; waits for the owner's pass (`docs/QA/M12.md`) and the choice of a StormTrack look, then an independent review; merged after M11 |
 | Traps T2 | none | plan approved; after the owner has read T1 |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 

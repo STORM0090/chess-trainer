@@ -5,7 +5,7 @@
 //
 // Run it again after a change of the 3D pieces, their shaders or scripts/page/bake.ts. The
 // drawing itself is in scripts/page/bake.ts and needs a browser: the one of the browser tests
-// (`npx playwright install chromium`), with WebGL in software, so any computer draws the same.
+// (`npx playwright install chromium`), with WebGL in software, so the graphics chip does not matter.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
