@@ -33,7 +33,7 @@ const KEYS: Record<string, [yaw: number, pitch: number]> = {
   ArrowDown: [0, 1.5],
 };
 
-/** Either this device draws no pieces at all, or the file of one piece did not come. */
+/** `unsupported`: this device draws no pieces at all. `failed`: this one did not come, or the chip refuses its look. */
 export type ViewerState = 'ready' | 'unsupported' | 'failed';
 
 export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState) => void): Viewer {
@@ -136,23 +136,22 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
         return;
       }
       wanted = name;
-      dressed(piece, counter).then(
-        (made) => {
+      dressed(piece, counter)
+        .then((made) => {
           if (closing.signal.aborted || wanted !== name) return;
+          renderer?.show(made.shape, made.look);
           colour = nextColour;
           shown = made;
-          renderer?.show(made.shape, made.look);
           wake();
           tell('ready');
-        },
-        (error: unknown) => {
+        })
+        .catch((error: unknown) => {
           console.error(error);
           if (closing.signal.aborted || wanted !== name) return;
           // The next choice tries again.
           wanted = undefined;
           tell('failed');
-        },
-      );
+        });
     },
     close() {
       closing.abort();

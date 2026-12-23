@@ -25,9 +25,8 @@ export function PiecesScreen() {
         piece={piece}
         colour={colour}
         counter={counter}
-        label={fmt(t.pieces.label, { piece: t.pieces.names[piece], colour: t.pieces.colours[colour] })}
+        help={counter ? fmt(t.pieces.stormHelp, { number: EXAMPLE }) : t.pieces.help}
       />
-      <p class="hint-text pieces-help">{counter ? fmt(t.pieces.stormHelp, { number: EXAMPLE }) : t.pieces.help}</p>
       {TRIAL && (
         <Choice label={t.pieces.chooseStorm} names={LOOKS} texts={t.pieces.storms} chosen={storm} choose={setStorm} kind="pieces-looks" />
       )}

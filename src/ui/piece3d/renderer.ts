@@ -163,8 +163,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
 
   return {
     show({ vertices, triangles }, next) {
+      // A look that the chip refuses throws here, before anything has changed.
+      piece = programOf(next);
       look = next;
-      piece = programOf(look);
       for (const { texture } of pictures.splice(0)) gl.deleteTexture(texture);
       for (const [name, picture] of Object.entries(look?.pictures ?? {})) load(name, picture);
       const data = new Float32Array(vertices.length * 7);

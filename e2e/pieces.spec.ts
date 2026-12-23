@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
+import { expectNoSidewaysScroll, NO_TEST_CLOCK, testClock, watchForErrors } from './helpers.ts';
 
 // The test machines draw without a graphics chip: one point per pixel is nine times less work.
 test.use({ deviceScaleFactor: 1 });
@@ -163,18 +163,44 @@ test('a colour chosen while the piece is still loading is not lost', async ({ pa
 test('a piece whose file does not come: the message does not blame the phone, the others work', async ({ page }) => {
   await page.route(/\/knight-[^/]*\.js$/, (route) => route.abort());
   await page.goto('./#/pieces');
-  await expect(page.getByText('Не удалось загрузить фигуру. Перезагрузите приложение.')).toBeVisible();
+  await expect(page.getByText(/^Не удалось показать фигуру/)).toBeVisible();
   await page.getByRole('radio', { name: 'Король' }).tap();
   await expect(page.locator('canvas')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
-  await expect(page.getByText('Не удалось загрузить фигуру.')).toHaveCount(0);
+  await expect(page.getByText(/^Не удалось показать фигуру/)).toHaveCount(0);
 });
 
-test('a phone without WebGL gets a message instead of the piece', async ({ page }) => {
+test('a look that the graphics chip refuses: a message, and the plain piece goes on turning', async ({ page }) => {
+  test.skip(!testClock, NO_TEST_CLOCK);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const { shaderSource } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.shaderSource = function (shader, source) {
+      shaderSource.call(this, shader, source.includes('uniform usampler3D') ? 'broken' : source);
+    };
+  });
+  await page.goto('./#/pieces');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const start = await picture(page);
+  await page.getByRole('radio', { name: 'Молния' }).tap();
+  await expect(page.getByText(/^Не удалось показать фигуру/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Обычная' }).tap();
+  await expect(canvas).toHaveAttribute('data-state', 'ready');
+  expect(await difference(page, start, await picture(page)), 'the plain piece is back').toBeLessThan(0.5);
+  await swipe(page, 150, 0);
+  expect(await difference(page, start, await picture(page)), 'and turns').toBeGreaterThan(5);
+});
+
+test('a phone without WebGL gets still pictures', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto('./#/pieces');
   await expect(page.getByText(/не показывает объёмные фигуры/)).toBeVisible();
+  await expect(page.getByText(/Крутите фигуру/)).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Конь, Белые' })).toHaveCSS('background-image', /wN[^/]*\.webp/);
   await page.getByRole('radio', { name: 'Король' }).tap();
-  await expect(page.getByText(/не показывает объёмные фигуры/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Чёрные' }).tap();
+  await expect(page.getByRole('img', { name: 'Король, Чёрные' })).toHaveCSS('background-image', /bK[^/]*\.webp/);
+  await expectNoSidewaysScroll(page);
 });
