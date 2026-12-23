@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import type { Piece } from './pieces.ts';
 import type { Colour } from './renderer.ts';
-import { openViewer, type Counter, type Viewer } from './viewer.ts';
+import { openViewer, type Counter, type Viewer, type ViewerState } from './viewer.ts';
 
 interface PieceViewProps {
   piece: Piece;
@@ -16,7 +16,7 @@ interface PieceViewProps {
 export function PieceView({ piece, colour, counter, label }: PieceViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<Viewer | undefined>(undefined);
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [state, setState] = useState<'loading' | ViewerState>('loading');
 
   useEffect(() => {
     if (!canvas.current) return;
@@ -31,7 +31,7 @@ export function PieceView({ piece, colour, counter, label }: PieceViewProps) {
       <canvas ref={canvas} class="piece-canvas" role="img" aria-label={label} tabIndex={0} data-state={state} />
       {state !== 'ready' && (
         <p class="piece-message" role="status">
-          {state === 'failed' ? t.pieces.failed : t.loading}
+          {state === 'loading' ? t.loading : t.pieces[state]}
         </p>
       )}
     </div>

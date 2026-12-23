@@ -33,13 +33,18 @@ const KEYS: Record<string, [yaw: number, pitch: number]> = {
   ArrowDown: [0, 1.5],
 };
 
-export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'failed') => void): Viewer {
+/** Either this device draws no pieces at all, or the file of one piece did not come. */
+export type ViewerState = 'ready' | 'unsupported' | 'failed';
+
+export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState) => void): Viewer {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const closing = new AbortController();
   let renderer: Renderer | undefined;
   let shown: Awaited<ReturnType<typeof dressed>> | undefined;
   let wanted: string | undefined;
   let colour: Colour = 'white';
+  /** The colour chosen last. A piece that is still loading comes in this one. */
+  let nextColour: Colour = 'white';
   let spin: Spin = calm ? STILL : greeting();
   let finger: number | undefined;
   let touches: Touch[] = [];
@@ -119,11 +124,12 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'f
 
   start();
   if (renderer) sizes.observe(canvas);
-  else tell('failed');
+  else tell('unsupported');
 
   return {
-    show(piece, nextColour, counter) {
+    show(piece, chosen, counter) {
       const name = [piece, counter?.storm, counter?.number].join();
+      nextColour = chosen;
       if (!renderer || name === wanted) {
         colour = nextColour;
         wake();
@@ -141,7 +147,10 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: 'ready' | 'f
         },
         (error: unknown) => {
           console.error(error);
-          if (wanted === name) tell('failed');
+          if (closing.signal.aborted || wanted !== name) return;
+          // The next choice tries again.
+          wanted = undefined;
+          tell('failed');
         },
       );
     },

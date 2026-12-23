@@ -135,6 +135,40 @@ test('the three looks of StormTrack are there to choose from, in test builds onl
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
+test('a colour chosen while the piece is still loading is not lost', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let come = () => {};
+  const late = new Promise<void>((done) => (come = done));
+  await page.route(/\/knight-[^/]*\.js$/, async (route) => {
+    await late;
+    await route.continue();
+  });
+  await page.goto('./#/pieces');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-state', 'loading');
+  await page.getByRole('radio', { name: 'Чёрные' }).tap();
+  come();
+  await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const first = await picture(page);
+  // Chosen once more, now that the knight is here.
+  await page.getByRole('radio', { name: 'Белые' }).tap();
+  await page.waitForTimeout(250);
+  const white = await picture(page);
+  await page.getByRole('radio', { name: 'Чёрные' }).tap();
+  await page.waitForTimeout(250);
+  expect(await difference(page, white, await picture(page))).toBeGreaterThan(5);
+  expect(await difference(page, first, await picture(page)), 'the knight came in black').toBeLessThan(0.5);
+});
+
+test('a piece whose file does not come: the message does not blame the phone, the others work', async ({ page }) => {
+  await page.route(/\/knight-[^/]*\.js$/, (route) => route.abort());
+  await page.goto('./#/pieces');
+  await expect(page.getByText('Не удалось загрузить фигуру. Перезагрузите приложение.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Король' }).tap();
+  await expect(page.locator('canvas')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  await expect(page.getByText('Не удалось загрузить фигуру.')).toHaveCount(0);
+});
+
 test('a phone without WebGL gets a message instead of the piece', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
