@@ -3,24 +3,23 @@ import { Chess, type Square } from 'chess.js';
 import { BOT_LEVELS, botLevel } from '../../../shared/bot/levels.ts';
 import { chooseMove, paramsFor } from '../../../shared/bot/policy.ts';
 import { getTrap } from '../../content/traps';
-import { bookMoves, findMistakes, gameEnd, insideTrapLines, resultFor, type GameEnd, type Mistake } from '../../core/bot-game';
+import { bookMoves, gameEnd, insideTrapLines, resultFor, type GameEnd } from '../../core/bot-game';
 import { isPromotionMove, lastMoveSquares, legalDests, turnColor, type Dests, type PromotionPiece } from '../../core/chess-helpers';
 import type { CompiledTrap } from '../../core/trap-model';
 import { browserAnalyse, warmUpEngine } from '../../engine/bot-analyse';
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { recordBotGame, updateSettings, useStore } from '../../storage/store';
-import { Board, type BoardHint } from '../board/Board';
+import { Board } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { endFeedback } from '../feedback';
+import { openReview } from '../report/review-state';
 import { MissingTrap } from './TrapScreen';
 
 type Side = 'white' | 'black';
 const NO_DESTS: Dests = new Map();
 /** The bot never answers faster than this: the player should see their own move land. */
 const BOT_MIN_DELAY_MS = 650;
-/** Nodes per position for the review after a game. */
-const REVIEW_NODES = 20_000;
 
 export type EngineState = 'loading' | 'ready' | 'failed';
 
@@ -404,52 +403,6 @@ function AfterGame({
   trap: CompiledTrap | undefined;
   onAgain: (level: number) => void;
 }) {
-  const [review, setReview] = useState<{ state: 'idle' | 'running' | 'done' | 'failed'; done: number; total: number; mistakes: Mistake[] }>({
-    state: 'idle',
-    done: 0,
-    total: 0,
-    mistakes: [],
-  });
-  const [shown, setShown] = useState(0);
-  // The review stops when the panel goes away (another game, another screen): it must not
-  // keep the engine busy for the next game.
-  const alive = useRef(true);
-  useEffect(
-    () => () => {
-      alive.current = false;
-    },
-    [],
-  );
-  const playerMoves = Math.ceil((history.length - (side === 'white' ? 0 : 1)) / 2);
-
-  const startReview = () => {
-    setReview({ state: 'running', done: 0, total: playerMoves, mistakes: [] });
-    findMistakes(
-      history,
-      side,
-      browserAnalyse,
-      REVIEW_NODES,
-      3,
-      (done, total) => setReview((current) => ({ ...current, done, total })),
-      () => alive.current,
-    ).then(
-      (mistakes) => setReview((current) => ({ ...current, state: 'done', mistakes })),
-      () => setReview((current) => ({ ...current, state: 'failed' })),
-    );
-  };
-
-  const mistake = review.mistakes[shown];
-  const hint: BoardHint | undefined = useMemo(() => {
-    if (!mistake) return undefined;
-    const chess = new Chess(mistake.fen);
-    try {
-      const move = chess.move(mistake.best);
-      return { kind: 'move', from: move.from, to: move.to };
-    } catch {
-      return undefined;
-    }
-  }, [mistake]);
-
   return (
     <section class="panel" aria-live="polite">
       <p class={recorded.result === 'win' ? 'verdict verdict-ok' : 'verdict'}>{t.play.result[recorded.result]}</p>
@@ -471,55 +424,15 @@ function AfterGame({
         </a>
       </div>
 
-      {playerMoves >= 3 && review.state === 'idle' && (
-        <button type="button" class="button" onClick={startReview}>
+      {history.length >= 2 && (
+        <a
+          class="button"
+          href={routeHref({ name: 'report' })}
+          onClick={() => openReview(history, side, trap ? { kind: 'trap', id: trap.file.id } : { kind: 'bot' })}
+        >
           {t.play.reviewStart}
-        </button>
-      )}
-      {review.state === 'running' && <p class="hint-text">{fmt(t.play.reviewRunning, { done: review.done, total: review.total })}</p>}
-      {review.state === 'failed' && <p class="verdict verdict-bad">{t.play.reviewFailed}</p>}
-      {review.state === 'done' && review.mistakes.length === 0 && <p>{t.play.reviewNone}</p>}
-      {review.state === 'done' && mistake && (
-        <div class="review">
-          <h2 class="panel-title">{fmt(t.play.reviewTitle, { n: review.mistakes.length })}</h2>
-          <div class="choice">
-            {review.mistakes.map((item, index) => (
-              <button
-                key={item.ply}
-                type="button"
-                class={`button${index === shown ? ' button-chosen' : ''}`}
-                onClick={() => setShown(index)}
-              >
-                {`${Math.floor(item.ply / 2) + 1}${item.ply % 2 === 0 ? '.' : '...'}${item.played}`}
-              </button>
-            ))}
-          </div>
-          <p>{fmt(t.play.reviewMistake, { played: mistake.played, best: mistake.best })}</p>
-          <ReviewBoard fen={mistake.fen} side={side} hint={hint} />
-          <p class="hint-text">{t.play.reviewSource}</p>
-        </div>
+        </a>
       )}
     </section>
   );
 }
-
-function ReviewBoard({ fen, side, hint }: { fen: string; side: Side; hint: BoardHint | undefined }) {
-  const chess = useMemo(() => new Chess(fen), [fen]);
-  return (
-    <div class="review-board">
-      <Board
-        fen={fen}
-        orientation={side}
-        turnColor={turnColor(chess)}
-        movableColor={undefined}
-        dests={NO_DESTS}
-        lastMove={undefined}
-        inCheck={chess.isCheck()}
-        syncKey={0}
-        onMove={() => undefined}
-        hint={hint}
-      />
-    </div>
-  );
-}
-

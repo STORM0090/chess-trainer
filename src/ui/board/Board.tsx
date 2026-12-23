@@ -29,6 +29,8 @@ export interface BoardProps {
   syncKey: number;
   /** Called after the user moved a piece by tapping two squares or by dragging. */
   onMove: (from: Square, to: Square) => void;
+  /** The change to this position makes no sound: a jump, not a move. */
+  silent?: boolean;
   /** A hint drawn over the board: `piece` circles one square, `move` draws an arrow. */
   hint?: BoardHint;
 }
@@ -134,7 +136,7 @@ export function Board(props: BoardProps) {
   useEffect(() => {
     const effect = moveEffect(heardFen.current, props.fen, props.lastMove);
     heardFen.current = props.fen;
-    if (effect) moveFeedback(effect, props.lastMove?.join('') === ownMove.current);
+    if (effect && !props.silent) moveFeedback(effect, props.lastMove?.join('') === ownMove.current);
     ownMove.current = '';
   }, [props.fen]);
 

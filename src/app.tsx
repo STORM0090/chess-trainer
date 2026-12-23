@@ -20,6 +20,8 @@ const PlayScreen = lazyScreen(() => import('./ui/screens/PlayScreen').then((file
 const PlayTrapScreen = lazyScreen(() => import('./ui/screens/PlayScreen').then((file) => file.PlayTrapScreen));
 const GamesScreen = lazyScreen(() => import('./ui/screens/GamesScreen').then((file) => file.GamesScreen));
 const GamesPracticeScreen = lazyScreen(() => import('./ui/screens/GamesScreen').then((file) => file.GamesPracticeScreen));
+const ReportScreen = lazyScreen(() => import('./ui/report/ReportScreen').then((file) => file.ReportScreen));
+const ReportMovesScreen = lazyScreen(() => import('./ui/report/ReportMovesScreen').then((file) => file.ReportMovesScreen));
 const BoardScreen = lazyScreen(() => import('./ui/screens/BoardScreen').then((file) => file.BoardScreen));
 const DataScreen = lazyScreen(() => import('./ui/screens/DataScreen').then((file) => file.DataScreen));
 const DiagScreen = lazyScreen(() => import('./ui/screens/DiagScreen').then((file) => file.DiagScreen));
@@ -89,6 +91,10 @@ function Screen({ route }: { route: Route }) {
       return <GamesScreen />;
     case 'gamesPractice':
       return <GamesPracticeScreen />;
+    case 'report':
+      return <ReportScreen />;
+    case 'reportMoves':
+      return <ReportMovesScreen />;
     case 'play':
       return <PlayScreen />;
     case 'playTrap':
@@ -136,7 +142,7 @@ export function App() {
   const inTraps = ['traps', 'trap', 'learn', 'chain', 'review', 'playTrap'].includes(route.name);
   const inPuzzles = ['puzzles', 'puzzleTest', 'puzzleTheme'].includes(route.name);
   const inToday = route.name === 'today' || route.name === 'session';
-  const inMore = ['more', 'settings', 'data', 'diag', 'board', 'play', 'licenses', 'games', 'gamesPractice'].includes(route.name);
+  const inMore = ['more', 'settings', 'data', 'diag', 'board', 'play', 'licenses', 'games', 'gamesPractice', 'report', 'reportMoves'].includes(route.name);
   // A new screen starts at the top; without this the page keeps the scroll of the previous one.
   useEffect(() => {
     window.scrollTo(0, 0);
