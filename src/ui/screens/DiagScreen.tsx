@@ -3,6 +3,8 @@ import { engineScriptUrl } from '../../engine/engine-files';
 import { UciEngine } from '../../engine/uci-client';
 import { fmt, t } from '../../i18n';
 import { reminderDiagnostics, reminderWhen, type ReminderDiagnostics } from '../../platform/notifications';
+import { soundLog, soundState } from '../../platform/sound';
+import { canVibrate } from '../../platform/vibration';
 import { databaseInfo } from '../../storage/db';
 import { getStore } from '../../storage/store';
 
@@ -80,6 +82,8 @@ function deviceRows(): Row[] {
     [t.diag.wasmSimd, yesNo(wasm && WebAssembly.validate(SIMD_PROBE))],
     [t.diag.crossOriginIsolated, yesNo(window.crossOriginIsolated)],
     [t.diag.indexedDb, yesNo('indexedDB' in window)],
+    [t.diag.sound, fmt(t.diag.soundCounts, { state: soundState(), played: soundLog.played, dropped: soundLog.dropped })],
+    [t.diag.vibration, canVibrate() ? t.diag.vibrationYes : t.diag.vibrationNo],
   ];
 }
 

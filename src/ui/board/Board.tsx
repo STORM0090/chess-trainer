@@ -9,6 +9,9 @@ import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import type { Color, Dests } from '../../core/chess-helpers';
+import { moveEffect } from '../../core/move-sound';
+import { moveFeedback, pickFeedback } from '../feedback';
+import { glideBack } from './glide';
 
 export interface BoardProps {
   fen: string;
@@ -64,6 +67,9 @@ export function Board(props: BoardProps) {
   const api = useRef<Api | undefined>(undefined);
   const onMove = useRef(props.onMove);
   onMove.current = props.onMove;
+  /** The position whose move was heard last, and the player's latest move on this board. */
+  const heardFen = useRef(props.fen);
+  const ownMove = useRef('');
 
   useEffect(() => {
     const wrap = element.current;
@@ -73,6 +79,8 @@ export function Board(props: BoardProps) {
       coordinates: true,
       // Dragging a piece must not scroll the page under the finger.
       blockTouchScroll: true,
+      // Lights the target square under the finger; `:hover` does that for a mouse only.
+      jsHover: true,
       animation: { enabled: true, duration: 180 },
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true, showGhost: true },
@@ -84,7 +92,17 @@ export function Board(props: BoardProps) {
     });
     board.set({
       movable: {
-        events: { after: (from: Key, to: Key) => onMove.current(from as Square, to as Square) },
+        events: {
+          after: (from: Key, to: Key) => {
+            ownMove.current = from + to;
+            onMove.current(from as Square, to as Square);
+          },
+        },
+      },
+      events: {
+        select: (key: Key) => {
+          if (board.state.movable.dests?.has(key)) pickFeedback();
+        },
       },
     });
     api.current = board;
@@ -95,8 +113,10 @@ export function Board(props: BoardProps) {
     const refreshBounds = () => board.state.dom.bounds.clear();
     wrap.addEventListener('touchstart', refreshBounds, { capture: true, passive: true });
     wrap.addEventListener('mousedown', refreshBounds, { capture: true });
+    const stopGlide = glideBack(wrap);
 
     return () => {
+      stopGlide();
       wrap.removeEventListener('touchstart', refreshBounds, { capture: true });
       wrap.removeEventListener('mousedown', refreshBounds, { capture: true });
       board.destroy();
@@ -109,6 +129,14 @@ export function Board(props: BoardProps) {
     api.current?.set(positionConfig(props));
     // dests, lastMove and inCheck are all derived from the position, so `fen` covers them.
   }, [props.fen, props.orientation, props.turnColor, props.movableColor, props.syncKey]);
+
+  // Every move that appears on a board is heard, whoever made it.
+  useEffect(() => {
+    const effect = moveEffect(heardFen.current, props.fen, props.lastMove);
+    heardFen.current = props.fen;
+    if (effect) moveFeedback(effect, props.lastMove?.join('') === ownMove.current);
+    ownMove.current = '';
+  }, [props.fen]);
 
   const hintKey = props.hint ? JSON.stringify(props.hint) : '';
   useEffect(() => {

@@ -110,6 +110,8 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
+  /* A piece dragged over the edge of the board must not make the page wider. */
+  overflow-x: clip;
 }
 
 .screen {
@@ -155,6 +157,35 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  /* How much a piece grows under the finger, and how far above it the piece sits, in squares. */
+  --drag-size: 1.8;
+  --drag-lift: 0.75;
+}
+
+/*
+ * A finger hides the piece it holds, so the piece grows and moves up. Width and margins, not
+ * `transform`: chessground writes its own there. A mouse hides nothing and changes nothing.
+ */
+@media (pointer: coarse) {
+  .board piece.dragging {
+    width: calc(12.5% * var(--drag-size));
+    height: calc(12.5% * var(--drag-size));
+    margin-left: calc(12.5% * (1 - var(--drag-size)) / 2);
+    margin-top: calc(12.5% * ((1 - var(--drag-size)) / 2 - var(--drag-lift)));
+    transition:
+      width 80ms ease-out,
+      height 80ms ease-out,
+      margin 80ms ease-out;
+  }
+
+  /* The target square is under the finger as well: a circle wider than the square shows it. */
+  .board square.move-dest.hover::after {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    border-radius: 50%;
+    background: rgb(20 85 30 / 0.28);
+  }
 }
 
 /*
@@ -1019,6 +1050,24 @@ button.move {
   width: 1.5rem;
   height: 1.5rem;
   flex: none;
+}
+
+/* The sounds, two in a row */
+
+.sound-list summary {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sound-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .checklist {

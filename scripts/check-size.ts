@@ -56,8 +56,9 @@ function startupScripts(): string[] {
     if (file === undefined || seen.has(file)) continue;
     seen.add(file);
     const code = readFileSync(join(DIST, file), 'utf8');
-    // Static imports only: `import ... from "./x.js"` and bare `import "./x.js"`.
-    for (const match of code.matchAll(/(?:^|[;\n}])\s*import\s*(?:[^"'()]*?\sfrom\s*)?["']\.\/([^"']+\.js)["']/g)) {
+    // Static imports only: `import ... from "./x.js"` and bare `import "./x.js"`. Minified code
+    // has no space before `from`; `import(...)` never matches because of its bracket.
+    for (const match of code.matchAll(/(?:^|[;\n}])\s*import\s*(?:[^"'()]*?[\s}]from\s*)?["']\.\/([^"']+\.js)["']/g)) {
       queue.push(`assets/${match[1]}`);
     }
   }

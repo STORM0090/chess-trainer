@@ -1,0 +1,85 @@
+import { Chess } from 'chess.js';
+import { describe, expect, it } from 'vitest';
+import type { Square } from 'chess.js';
+import { moveEffect } from '../src/core/move-sound';
+import { SOUND_NAMES, synthesise } from '../src/core/sound-synthesis';
+
+const START = new Chess().fen();
+
+/** The effect of `san` played after `before`, a list of moves or a FEN. */
+function effectOf(before: string, san: string) {
+  const chess = before.includes('/') ? new Chess(before) : new Chess();
+  if (!before.includes('/')) for (const move of before.split(' ').filter(Boolean)) chess.move(move);
+  const fen = chess.fen();
+  const move = chess.move(san);
+  return moveEffect(fen, chess.fen(), [move.from, move.to]);
+}
+
+describe('the sound of a move', () => {
+  it.each([
+    ['a quiet move', '', 'e4', 'move', false],
+    ['a capture', 'e4 d5', 'exd5', 'capture', true],
+    ['en passant', 'e4 a6 e5 d5', 'exd6', 'capture', true],
+    ['castling short', 'e4 e5 Nf3 Nc6 Bc4 Bc5', 'O-O', 'castle', false],
+    ['castling long', 'd4 d5 Nc3 Nc6 Bf4 Bf5 Qd2 Qd7', 'O-O-O', 'castle', false],
+    ['a check', 'e4 f5', 'Qh5+', 'check', false],
+    ['a mate', 'f3 e5 g4', 'Qh4#', 'mate', false],
+    ['a promotion', '8/P6k/8/8/8/8/8/K7 w - - 0 1', 'a8=N', 'promotion', false],
+    ['a promotion with check', '7k/P7/8/8/8/8/8/K7 w - - 0 1', 'a8=Q+', 'check', false],
+    ['a promotion that takes', '1r6/P6k/8/8/8/8/8/K7 w - - 0 1', 'axb8=N', 'promotion', true],
+  ])('%s', (_name, before, san, sound, capture) => {
+    expect(effectOf(before, san)).toEqual({ sound, capture });
+  });
+
+  it('a capture with check is a check that still counts as a capture', () => {
+    expect(effectOf('e4 e5 Qh5 Nc6 Bc4 g6', 'Qxe5+')).toEqual({ sound: 'check', capture: true });
+  });
+
+  it('silence for everything that is not one move forward', () => {
+    const chess = new Chess();
+    chess.move('e4');
+    const one = chess.fen();
+    chess.move('e5');
+    const two = chess.fen();
+    const last: [Square, Square] = ['e7', 'e5'];
+    expect(moveEffect(two, two, last), 'the same position').toBeUndefined();
+    expect(moveEffect(two, one, ['e2', 'e4']), 'a step back').toBeUndefined();
+    expect(moveEffect(START, two, last), 'a jump over two moves').toBeUndefined();
+    expect(moveEffect(two, START, undefined), 'a new game').toBeUndefined();
+    expect(moveEffect(one, two, undefined), 'no last move').toBeUndefined();
+  });
+});
+
+describe('the synthesised sounds', () => {
+  const RATE = 48_000;
+
+  it.each([...SOUND_NAMES])('%s is clean', (name) => {
+    const samples = synthesise(name, RATE);
+    let peak = 0;
+    let sum = 0;
+    for (const sample of samples) {
+      if (!Number.isFinite(sample)) throw new Error('not a number');
+      peak = Math.max(peak, Math.abs(sample));
+      sum += sample;
+    }
+    expect(peak, 'audible, and never clipped').toBeGreaterThan(0.4);
+    expect(peak).toBeLessThanOrEqual(0.8);
+    expect(Math.abs(sum / samples.length), 'no constant push on the speaker').toBeLessThan(0.01);
+    expect(Math.abs(samples[0] ?? 1), 'no click at the start').toBeLessThan(0.02);
+    expect(Math.abs(samples.at(-1) ?? 1), 'no click at the end').toBeLessThan(0.001);
+    expect(samples.length / RATE).toBeLessThanOrEqual(1.6);
+  });
+
+  it('a move is short and starts at once', () => {
+    const samples = synthesise('move', RATE);
+    const loud = (from: number, to: number) =>
+      Math.max(...Array.from(samples.subarray(Math.round(from * RATE), Math.round(to * RATE)), Math.abs));
+    expect(loud(0, 0.01)).toBeGreaterThan(0.4);
+    expect(loud(0.15, 0.2)).toBeLessThan(0.03);
+  });
+
+  it('is the same every time and on every sample rate of about the same length', () => {
+    expect(synthesise('capture', RATE)).toEqual(synthesise('capture', RATE));
+    expect(synthesise('capture', 44_100).length / 44_100).toBeCloseTo(synthesise('capture', RATE).length / RATE, 3);
+  });
+});

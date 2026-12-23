@@ -36,6 +36,14 @@ test('the app works offline after the first visit', async ({ page, context }) =>
   await page.goto('./');
   await expect(page.getByText(/Норма дня выполнена\. Сегодня сделано упражнений: 2\./)).toBeVisible();
 
+  // Screens whose code is loaded on demand come from the cache as well.
+  await page.goto('./#/settings');
+  await expect(page.getByText('Послушать звуки')).toBeVisible();
+  await page.goto('./#/games');
+  await expect(page.getByRole('heading', { level: 1, name: 'Мои партии' })).toBeVisible();
+  await page.goto('./#/play');
+  await expect(page.getByText('Уровень 1 из 13')).toBeVisible();
+
   // Failed requests for things outside the app (there are none) would show up here.
   expect(problems, 'errors in the browser console').toEqual([]);
 });

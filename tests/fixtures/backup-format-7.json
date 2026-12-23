@@ -1,0 +1,81 @@
+{
+  "app": "chess-trainer",
+  "format": 7,
+  "exportedAt": "2026-12-23T03:50:24.610Z",
+  "appVersion": "0.10.0",
+  "data": {
+    "traps": {},
+    "games": [],
+    "settings": {
+      "clockShiftDays": 0,
+      "dailyNorm": 1,
+      "reminderTime": "19:00",
+      "lastBackupAt": 1797997824610,
+      "backupSnoozedUntil": null,
+      "botLevel": 1,
+      "botResults": [],
+      "shvuChecklist": false,
+      "remindersOn": false,
+      "soundOn": false,
+      "vibrationOn": true
+    },
+    "puzzles": {
+      "own4019a4d7": {
+        "id": "own4019a4d7",
+        "attempts": 1,
+        "clean": 1,
+        "lastAt": 1797770892131,
+        "lastClean": true,
+        "card": {
+          "cardId": "own4019a4d7",
+          "stability": 0.22068864,
+          "stabilityFast": 2.1255609,
+          "difficulty": 6.109214,
+          "state": 1,
+          "scheduleStatus": "learning",
+          "dueAt": 1797771053370,
+          "lastReviewAt": 1797770892131,
+          "reps": 2,
+          "lapses": 0,
+          "scheduledDays": 0.0018661988364279015,
+          "learningStep": 0
+        },
+        "dueAt": 1797807600000
+      }
+    },
+    "tactics": {
+      "level": null,
+      "test": null,
+      "recent": [],
+      "updatedAt": 0
+    },
+    "days": {
+      "2026-12-20": {
+        "date": "2026-12-20",
+        "done": 2,
+        "puzzles": 2,
+        "cleanPuzzles": 2,
+        "trapSteps": 0,
+        "reviews": 0,
+        "metAt": 1797770892131,
+        "newTrap": null,
+        "session": null,
+        "sessionDoneAt": null,
+        "updatedAt": 1797770893247
+      }
+    },
+    "own": {
+      "own4019a4d7": {
+        "id": "own4019a4d7",
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+        "moves": "g2g4 d8h4",
+        "played": "Nc6",
+        "loss": 1765,
+        "addedAt": 1797770888420
+      }
+    },
+    "ownRemoved": [
+      "ownb7f46182"
+    ]
+  }
+}

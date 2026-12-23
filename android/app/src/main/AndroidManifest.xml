@@ -39,4 +39,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- navigator.vibrate on the player's own moves. Granted without a question. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

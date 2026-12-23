@@ -76,6 +76,10 @@ export interface Settings {
   shvuChecklist: boolean;
   /** Daily notifications at `reminderTime`; the installed app only. */
   remindersOn: boolean;
+  /** Sounds of moves. */
+  soundOn: boolean;
+  /** Vibration on the player's own moves; Android only. */
+  vibrationOn: boolean;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -91,6 +95,8 @@ export function defaultSettings(): Settings {
     botResults: [],
     shvuChecklist: false,
     remindersOn: false,
+    soundOn: true,
+    vibrationOn: true,
   };
 }
 
