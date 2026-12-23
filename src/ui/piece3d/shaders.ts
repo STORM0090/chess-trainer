@@ -49,6 +49,21 @@ float lit(vec3 p, float soft) {
   return sum / 16.;
 }`;
 
+export const NOISE = `
+float hash(vec3 p) {
+  p = fract(p * vec3(.1031, .1030, .0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float noise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  vec2 e = vec2(0, 1);
+  return mix(
+    mix(mix(hash(i), hash(i + e.yxx), f.x), mix(hash(i + e.xyx), hash(i + e.yyx), f.x), f.y),
+    mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x), mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y), f.z);
+}`;
+
 /** `look` is more shader code: the function `void adorn(inout Surface s)` changes the plain piece. */
 export const pieceColours = (look = 'void adorn(inout Surface s) {}'): string => `${HEAD}
 in vec3 wood, place, facing, straight;
@@ -62,19 +77,7 @@ uniform float gain;
 out vec4 colour;
 ${KEY}
 ${SHADOW}
-float hash(vec3 p) {
-  p = fract(p * vec3(.1031, .1030, .0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-float noise(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  vec2 e = vec2(0, 1);
-  return mix(
-    mix(mix(hash(i), hash(i + e.yxx), f.x), mix(hash(i + e.xyx), hash(i + e.yyx), f.x), f.y),
-    mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x), mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y), f.z);
-}
+${NOISE}
 /** Turned from a plank: year rings round an axis outside the piece, fine fibres along it. 0 is light wood, 1 dark. */
 float plank(vec3 p, out float rough) {
   vec3 bent = p + .05 * vec3(noise(p * vec3(2.5, 1.1, 2.5)), 0, noise(p.zyx * vec3(2.5, 1.3, 2.5) + 7.));

@@ -29,6 +29,8 @@
     "build:puzzles": "node scripts/build-puzzles.ts",
     "build:openings": "node scripts/build-openings.ts",
     "build:knight": "node scripts/build-knight.ts",
+    "build:pieces": "node scripts/build-pieces.ts",
+    "build:sprites": "node scripts/build-sprites.ts",
     "bot:calibrate": "node scripts/bot-calibrate.ts"
   },
   "dependencies": {

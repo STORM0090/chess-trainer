@@ -42,8 +42,13 @@ generated file with the full texts is part of stage M7, before the first APK rel
 
 | Asset | Author | License | Notes |
 | --- | --- | --- | --- |
-| "cburnett" chess piece set | Colin M.L. Burnett | GPLv2+ | Shipped inside chessground's `chessground.cburnett.css`. License as listed for `public/piece/cburnett` in the Lichess `COPYING.md` (https://github.com/lichess-org/lila/blob/master/COPYING.md), checked 2026-11-11. GPLv2+ is compatible with this project's GPL-3.0-or-later. |
-| Board colours (brown theme) | Lichess / chessground | GPL-3.0-or-later | From chessground's `chessground.brown.css`. |
+| Pieces "cburnett", style "Классика" | Colin M.L. Burnett | GPLv2+ | `content/styles/classic/`: the drawings of lila (`public/piece/cburnett` at `5b44d71`) with fewer digits, written by `scripts/build-pieces.ts`. License as listed in lila's `COPYING.md` (https://github.com/lichess-org/lila/blob/master/COPYING.md), read at that commit on 2026-12-23. GPLv2+ is compatible with this project's GPL-3.0-or-later. |
+| Pieces "merida", style "Турнирный" | Armando Hernandez Marroquin | GPLv2+ | `content/styles/tournament/`, from `public/piece/merida` in the same way. |
+| Pieces "mpchess", style "Минимализм" | Maxime Chupin | GPLv3+ | `content/styles/minimal/`, from `public/piece/mpchess` in the same way. |
+| Pieces of the style "Киберпанк" | Chess Trainer, over the outlines of cburnett by Colin M.L. Burnett | GPLv2+ for the outlines, GPL-3.0-or-later as a whole | `content/styles/cyberpunk/`: the outlines as neon tubes, colours and glow are ours. |
+| Pieces of the style "Ретро" | Chess Trainer | GPL-3.0-or-later | `content/styles/retro/`: pixels drawn as text in `scripts/build-pieces.ts`. |
+| Pieces and board of the style "Реалистичный" | Chess Trainer; the head of the knight from Staunton-Pieces, see below | GPL-3.0-or-later; the head of the knight MIT | `content/styles/realistic/`: pictures of our 3D models and of our own wood, drawn by `scripts/build-sprites.ts`. |
+| Boards | Chess Trainer; the colours of "Классика" are the brown theme of chessground | GPL-3.0-or-later | `src/ui/board/boards.css`. |
 | Mockups in `docs/mockups/` (not shipped) | cburnett and merida (GPLv2+), mpchess by Maxime Chupin (GPLv3+), knight from Staunton-Pieces, Copyright (c) 2014 clarkerubber (MIT) | GPL-3.0-or-later as a whole | Pictures for the plan only. |
 | Head of the 3D knight in `content/models/knight.json` | clarkerubber, https://github.com/clarkerubber/Staunton-Pieces at `cef2c79` | MIT, Copyright (c) 2014 clarkerubber | `Source/Staunton/Knight/Knight.STL`, 62,500 triangles, reduced to 7,200 by `scripts/build-knight.ts`. The text of the license is in `content/models/LICENSE-knight.txt` and on the "Лицензии" screen. Checked 2026-12-23. |
 | The other five 3D pieces and the foot of the knight | Chess Trainer | GPL-3.0-or-later | Shapes in code: `src/ui/piece3d/pieces.ts`. |
