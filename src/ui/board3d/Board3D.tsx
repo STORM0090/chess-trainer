@@ -8,6 +8,7 @@ import { useMoveSound } from '../board/useMoveSound';
 import { useSnows } from '../board/winter';
 import { pickFeedback } from '../feedback';
 import { loadPart } from '../load-part';
+import { watchSize } from '../watch-size';
 import type { Weather } from '../winter/weather';
 import { HOME, sameView } from './camera.ts';
 import { openStage, type Stage, type StageState } from './stage.ts';
@@ -85,12 +86,14 @@ export function Board3D(props: Board3DProps) {
   }, [snows]);
   useEffect(() => {
     if (!snows || !shown) return;
-    let alive = true;
+    const closing = new AbortController();
     winter().then((part) => {
-      if (alive && part && box.current) weather.current = part.openWeather(box.current, () => box.current);
+      if (closing.signal.aborted || !part || !box.current) return;
+      weather.current = part.openWeather(box.current, () => box.current);
+      watchSize(box.current, weather.current.place, closing.signal);
     });
     return () => {
-      alive = false;
+      closing.abort();
       weather.current?.free();
       weather.current = null;
     };
