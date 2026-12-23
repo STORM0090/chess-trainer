@@ -42,6 +42,10 @@ describe('styles of the pieces and of the board', () => {
     });
   }
 
+  it('the look before a choice has no weight, so the order of the files does not matter', () => {
+    for (const css of [...Object.values(sets), ...Object.values(boards)]) expect(css).not.toMatch(/^:root/m);
+  });
+
   it('the drawings hold nothing but shapes', () => {
     expect(Object.keys(drawings)).toHaveLength(5 * PIECES.length);
     for (const [file, svg] of Object.entries(drawings)) {

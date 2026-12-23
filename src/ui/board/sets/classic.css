@@ -1,4 +1,5 @@
-:root,
+/* Also what is shown before a set is chosen. `:where` has no weight: any chosen set wins, whichever file comes first. */
+:where(:root),
 [data-pieces='classic'] {
   --wP: url('../../../../content/styles/classic/wP.svg');
   --wN: url('../../../../content/styles/classic/wN.svg');
