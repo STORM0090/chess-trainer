@@ -1,5 +1,6 @@
+import type { Square } from 'chess.js';
 import type { ComponentChildren } from 'preact';
-import type { Badge } from '../../core/review';
+import type { Badge, Side } from '../../core/review';
 
 // Drawn for this app. Shape and sign tell the badges apart, not only the colour: good moves are
 // round, the three kinds of mistake have the shapes of road signs, missed chances are shields.
@@ -7,8 +8,8 @@ import type { Badge } from '../../core/review';
 const WHITE = { fill: 'none', stroke: '#fff', 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
 const EDGE = { stroke: '#fff', 'stroke-width': 1.6, 'stroke-linejoin': 'round' } as const;
 
-const Shape = ({ d, fill }: { d: string; fill: string }) => <path d={d} fill={fill} {...EDGE} />;
-const Tile = ({ fill }: { fill: string }) => <rect x="2.5" y="2.5" width="27" height="27" rx="9" fill={fill} {...EDGE} />;
+const Shape = ({ d, fill }: { d: string; fill: string }) => <path class="badge-rim" d={d} fill={fill} {...EDGE} />;
+const Tile = ({ fill }: { fill: string }) => <rect class="badge-rim" x="2.5" y="2.5" width="27" height="27" rx="9" fill={fill} {...EDGE} />;
 const Sign = ({ y, size, children }: { y: number; size: number; children: string }) => (
   <text x="16" y={y} font-size={size} font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">
     {children}
@@ -111,5 +112,23 @@ export function BadgeIcon({ badge }: { badge: Badge }) {
     <svg class="badge-icon" viewBox="0 0 32 32" aria-hidden="true" data-badge={badge}>
       {DRAWINGS[badge]}
     </svg>
+  );
+}
+
+/** The top right corner of a square, kept inside the board. */
+function cornerOf(square: Square, orientation: Side): { left: string; top: string } {
+  const file = square.charCodeAt(0) - 'a'.charCodeAt(0);
+  const rank = Number(square[1]) - 1;
+  const column = orientation === 'white' ? file : 7 - file;
+  const row = orientation === 'white' ? 7 - rank : rank;
+  return { left: `${Math.min(column * 12.5 + 9.5, 93.5)}%`, top: `${Math.max(row * 12.5 - 3, 0)}%` };
+}
+
+/** The badge of a move, on the board: at the corner of the square where the move ended. */
+export function BoardBadge({ badge, square, orientation }: { badge: Badge; square: Square; orientation: Side }) {
+  return (
+    <span class="report-mark" style={cornerOf(square, orientation)}>
+      <BadgeIcon badge={badge} />
+    </span>
   );
 }

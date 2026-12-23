@@ -6,6 +6,7 @@ import { startReminders } from './platform/notifications';
 import { initSound } from './platform/sound';
 import { initPwa } from './pwa';
 import { getStore, loadStore } from './storage/store';
+import { startStyle } from './ui/board/style';
 import './styles.css';
 
 const root = document.getElementById('app');
@@ -16,6 +17,7 @@ if (!root) throw new Error('Missing #app element');
 // read, and a failed puzzle gets its review card there.
 await initSchedule();
 await loadStore();
+await startStyle();
 initSound(
   () => getStore().data.settings.soundOn,
   () => getStore().data.settings.soundVolume,

@@ -43,6 +43,8 @@ function sample(): AppData {
       soundOn: false,
       soundVolume: 'loud',
       vibrationOn: false,
+      pieces: 'retro',
+      board: 'tournament',
     },
     puzzles: {
       '0000D': applyPuzzleStat(undefined, '0000D', { errors: 0, hints: 0 }, NOW),
@@ -282,6 +284,18 @@ describe('progress file', () => {
     expect(parsed.ok && Object.keys(parsed.data.days)).toEqual(['2026-11-14']);
   });
 
+  it('reads a file without styles (format 7, and format 8 of M11): the classic look', () => {
+    for (const format of [7, 8]) {
+      const text = fileWith((file) => {
+        file.format = format;
+        delete file.data.settings.pieces;
+        delete file.data.settings.board;
+      });
+      const parsed = parseBackup(text);
+      expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, pieces: 'classic', board: 'classic' });
+    }
+  });
+
   it('writes a file that an import brings back unchanged after an older file was read', () => {
     const old = parseBackup(fixture('backup-format-2.json'));
     if (!old.ok) throw new Error('fixture');
@@ -317,6 +331,8 @@ describe('progress file', () => {
       (file) => delete file.data.settings.soundOn,
       (file) => (file.data.settings.vibrationOn = 'yes'),
       (file) => (file.data.settings.soundVolume = 'deafening'),
+      (file) => (file.data.settings.pieces = 'plastic'),
+      (file) => delete file.data.settings.board,
       (file) => (file.data.traps['fools-mate'].chainDepth = -1),
       (file) => (file.data.traps['fools-mate'].chainDepth = '2'),
       (file) => (file.data.traps['fools-mate'].id = 'legal-mate'),
@@ -465,5 +481,18 @@ describe('a file written by the real build of M10', () => {
     const parsed = parseBackup(text);
     if (!parsed.ok) throw new Error('not read');
     expect(parsed.data.settings).toMatchObject({ soundOn: false, soundVolume: 'normal', vibrationOn: true });
+  });
+});
+
+// Exported by the M12 build on 2026-12-23: the file of M10 imported, then the pieces of "Ретро"
+// and the board of "Турнирный" chosen. Format 8 belongs to M11, which gets a fixture of its own.
+describe('a file written by the real build of M12', () => {
+  it('opens with its styles and everything older', () => {
+    const text = fixture('backup-format-9.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 9, appVersion: '0.11.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.settings).toMatchObject({ pieces: 'retro', board: 'tournament', soundVolume: 'loud', vibrationOn: false });
+    expect(Object.keys(parsed.data.own)).toHaveLength(1);
   });
 });

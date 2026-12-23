@@ -10,12 +10,14 @@ import {
   BOT_RESULTS_KEPT,
   defaultSettings,
   SOUND_VOLUMES,
+  STYLES,
   type AppData,
   type GameEntry,
   type GameOutcome,
   type LineStat,
   type Settings,
   type SoundVolume,
+  type Style,
   type TrapProgress,
 } from './progress';
 import type { StoredCard } from './schedule';
@@ -36,9 +38,11 @@ export const BACKUP_APP = 'chess-trainer';
  * FSRS cards of failed puzzles and new settings. Format 4 (M6) added the bot settings. Older
  * files are still read and brought up to the current shape. Format 5 (M7) added the switch
  * for notifications. Format 6 (M8) added exercises from the player's own games. Format 7
- * (M10) added the switches for sounds and vibration, and the volume of the sounds.
+ * (M10) added the switches for sounds and vibration, and the volume of the sounds. Format 8
+ * belongs to M11 (the time control of the bot game). Format 9 (M12) added the styles of the
+ * pieces and of the board.
  */
-export const BACKUP_FORMAT = 7;
+export const BACKUP_FORMAT = 9;
 
 /** The first format with exercises from the player's own games. */
 const FORMAT_WITH_OWN = 6;
@@ -238,7 +242,11 @@ function readSettings(value: unknown, format: number): Settings | undefined {
   // The first previews of M10 wrote format 7 without a volume.
   const volume = value.soundVolume ?? 'normal';
   if (!SOUND_VOLUMES.includes(volume as SoundVolume)) return undefined;
-  return { ...reminders, soundOn: value.soundOn, soundVolume: volume as SoundVolume, vibrationOn: value.vibrationOn };
+  const sounds = { ...reminders, soundOn: value.soundOn, soundVolume: volume as SoundVolume, vibrationOn: value.vibrationOn };
+  // Format 8 had one style only.
+  if (format < 9) return sounds;
+  if (!STYLES.includes(value.pieces as Style) || !STYLES.includes(value.board as Style)) return undefined;
+  return { ...sounds, pieces: value.pieces as Style, board: value.board as Style };
 }
 
 const PUZZLE_ID = /^[A-Za-z0-9]{1,12}$/;

@@ -1,0 +1,15 @@
+[data-pieces='retro'] {
+  --wP: url('../../../../content/styles/retro/wP.svg');
+  --wN: url('../../../../content/styles/retro/wN.svg');
+  --wB: url('../../../../content/styles/retro/wB.svg');
+  --wR: url('../../../../content/styles/retro/wR.svg');
+  --wQ: url('../../../../content/styles/retro/wQ.svg');
+  --wK: url('../../../../content/styles/retro/wK.svg');
+  --bP: url('../../../../content/styles/retro/bP.svg');
+  --bN: url('../../../../content/styles/retro/bN.svg');
+  --bB: url('../../../../content/styles/retro/bB.svg');
+  --bR: url('../../../../content/styles/retro/bR.svg');
+  --bQ: url('../../../../content/styles/retro/bQ.svg');
+  --bK: url('../../../../content/styles/retro/bK.svg');
+  --shadow: none;
+}

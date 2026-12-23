@@ -1,0 +1,16 @@
+:root,
+[data-pieces='classic'] {
+  --wP: url('../../../../content/styles/classic/wP.svg');
+  --wN: url('../../../../content/styles/classic/wN.svg');
+  --wB: url('../../../../content/styles/classic/wB.svg');
+  --wR: url('../../../../content/styles/classic/wR.svg');
+  --wQ: url('../../../../content/styles/classic/wQ.svg');
+  --wK: url('../../../../content/styles/classic/wK.svg');
+  --bP: url('../../../../content/styles/classic/bP.svg');
+  --bN: url('../../../../content/styles/classic/bN.svg');
+  --bB: url('../../../../content/styles/classic/bB.svg');
+  --bR: url('../../../../content/styles/classic/bR.svg');
+  --bQ: url('../../../../content/styles/classic/bQ.svg');
+  --bK: url('../../../../content/styles/classic/bK.svg');
+  --shadow: none;
+}

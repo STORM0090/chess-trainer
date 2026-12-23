@@ -10,6 +10,10 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
+  build: {
+    // Small pictures go into the file that uses them, but not these: as text they would be a third larger.
+    assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
+  },
   plugins: [
     VitePWA({
       // "prompt": never reload the page behind the user's back in the middle of an exercise.
@@ -29,7 +33,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest,txt}'],
         // The engine (1.9 MB) is cached on first use instead of on install.
         globIgnores: ['engine/**'],
         // The root app's scope also covers /preview/<branch>/. Without this, the first visit
@@ -49,5 +53,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    // Style sheets are empty for the tests otherwise; tests/styles.test.ts reads them.
+    css: true,
   },
 });

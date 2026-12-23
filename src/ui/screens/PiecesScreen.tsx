@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { TRIAL } from '../../build-info';
 import { fmt, t } from '../../i18n';
+import { Choice } from '../Choice';
 import { PIECES, type Piece } from '../piece3d/pieces.ts';
 import { PieceView } from '../piece3d/PieceView';
 import type { Colour } from '../piece3d/renderer.ts';
@@ -10,34 +11,6 @@ const COLOURS: Colour[] = ['white', 'black'];
 /** The looks of StormTrack that the owner picks from. The number is only an example: nothing counts yet. */
 const LOOKS: ('none' | Storm)[] = ['none', 'bolt', 'drums', 'cyclone'];
 const EXAMPLE = 147;
-
-interface ChoiceProps<Name extends string> {
-  label: string;
-  names: readonly Name[];
-  texts: Record<Name, string>;
-  chosen: Name;
-  choose: (name: Name) => void;
-  kind: string;
-}
-
-function Choice<Name extends string>({ label, names, texts, chosen, choose, kind }: ChoiceProps<Name>) {
-  return (
-    <div class={kind} role="radiogroup" aria-label={label}>
-      {names.map((name) => (
-        <button
-          key={name}
-          type="button"
-          role="radio"
-          aria-checked={name === chosen}
-          class={`button${name === chosen ? ' button-chosen' : ''}`}
-          onClick={() => choose(name)}
-        >
-          {texts[name]}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Every piece of the set in 3D, one at a time. */
 export function PiecesScreen() {

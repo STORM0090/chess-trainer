@@ -57,6 +57,10 @@ export interface GameEntry {
 export const SOUND_VOLUMES = ['quiet', 'normal', 'loud'] as const;
 export type SoundVolume = (typeof SOUND_VOLUMES)[number];
 
+/** Ready-made styles. Pieces and board are chosen together, or each from another style. */
+export const STYLES = ['classic', 'realistic', 'retro', 'cyberpunk', 'tournament', 'minimal'] as const;
+export type Style = (typeof STYLES)[number];
+
 export interface Settings {
   /**
    * Test tool: the app's clock runs this many days ahead of the device, so reviews can be
@@ -85,6 +89,9 @@ export interface Settings {
   soundVolume: SoundVolume;
   /** Vibration on the player's own moves; Android only. */
   vibrationOn: boolean;
+  /** The style that the pieces come from, and the one of the board. */
+  pieces: Style;
+  board: Style;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -103,6 +110,8 @@ export function defaultSettings(): Settings {
     soundOn: true,
     soundVolume: 'normal',
     vibrationOn: true,
+    pieces: 'classic',
+    board: 'classic',
   };
 }
 

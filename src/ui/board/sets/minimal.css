@@ -1,0 +1,15 @@
+[data-pieces='minimal'] {
+  --wP: url('../../../../content/styles/minimal/wP.svg');
+  --wN: url('../../../../content/styles/minimal/wN.svg');
+  --wB: url('../../../../content/styles/minimal/wB.svg');
+  --wR: url('../../../../content/styles/minimal/wR.svg');
+  --wQ: url('../../../../content/styles/minimal/wQ.svg');
+  --wK: url('../../../../content/styles/minimal/wK.svg');
+  --bP: url('../../../../content/styles/minimal/bP.svg');
+  --bN: url('../../../../content/styles/minimal/bN.svg');
+  --bB: url('../../../../content/styles/minimal/bB.svg');
+  --bR: url('../../../../content/styles/minimal/bR.svg');
+  --bQ: url('../../../../content/styles/minimal/bQ.svg');
+  --bK: url('../../../../content/styles/minimal/bK.svg');
+  --shadow: none;
+}

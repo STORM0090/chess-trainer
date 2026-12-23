@@ -24,7 +24,7 @@ import { routeHref } from '../../router';
 import { Board, type BoardHint } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { badgeFeedback, silenceBadge, wrongFeedback } from '../feedback';
-import { BadgeIcon } from './BadgeIcon';
+import { BadgeIcon, BoardBadge } from './BadgeIcon';
 import { NoReview } from './ReportScreen';
 import { runReview, updateReview, useReview, type OpenReview } from './review-state';
 
@@ -170,9 +170,7 @@ function Moves({ open }: { open: OpenReview }) {
           }}
         />
         {inGame && move && judgement?.badge && (
-          <span class="report-mark" style={cornerOf(move.to, orientation)}>
-            <BadgeIcon badge={judgement.badge} />
-          </span>
+          <BoardBadge badge={judgement.badge} square={move.to} orientation={orientation} />
         )}
       </div>
       <MoveRow review={review} ply={ply} onPick={(picked) => goTo(picked, 'none')} />
@@ -223,15 +221,6 @@ function Moves({ open }: { open: OpenReview }) {
       )}
     </div>
   );
-}
-
-/** The top right corner of a square, kept inside the board. */
-function cornerOf(square: Square, orientation: Side): { left: string; top: string } {
-  const file = square.charCodeAt(0) - 'a'.charCodeAt(0);
-  const rank = Number(square[1]) - 1;
-  const column = orientation === 'white' ? file : 7 - file;
-  const row = orientation === 'white' ? 7 - rank : rank;
-  return { left: `${Math.min(column * 12.5 + 9.5, 93.5)}%`, top: `${Math.max(row * 12.5 - 3, 0)}%` };
 }
 
 /** All moves in one row that scrolls sideways; the current one is kept in the middle. */

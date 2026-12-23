@@ -47,6 +47,10 @@ test('the app works offline after the first visit', async ({ page, context }) =>
   // The knight comes in a file of its own.
   await page.goto('./#/pieces');
   await expect(page.locator('canvas')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  // A style that was never chosen before: its pictures are files too.
+  await page.goto('./#/style');
+  await page.getByRole('radiogroup', { name: 'Готовый стиль' }).getByRole('radio', { name: 'Реалистичный' }).tap();
+  await expect(page.locator('html')).toHaveAttribute('data-pieces', 'realistic');
   await page.goto('./#/games');
   await expect(page.getByRole('heading', { level: 1, name: 'Мои партии' })).toBeVisible();
   // The review needs the engine and the opening book.

@@ -1,0 +1,16 @@
+[data-pieces='realistic'] {
+  --wP: url('../../../../content/styles/realistic/wP.webp');
+  --wN: url('../../../../content/styles/realistic/wN.webp');
+  --wB: url('../../../../content/styles/realistic/wB.webp');
+  --wR: url('../../../../content/styles/realistic/wR.webp');
+  --wQ: url('../../../../content/styles/realistic/wQ.webp');
+  --wK: url('../../../../content/styles/realistic/wK.webp');
+  --bP: url('../../../../content/styles/realistic/bP.webp');
+  --bN: url('../../../../content/styles/realistic/bN.webp');
+  --bB: url('../../../../content/styles/realistic/bB.webp');
+  --bR: url('../../../../content/styles/realistic/bR.webp');
+  --bQ: url('../../../../content/styles/realistic/bQ.webp');
+  --bK: url('../../../../content/styles/realistic/bK.webp');
+  /* All stand on the same spot of their square. The pictures have no shadow of their own. */
+  --shadow: radial-gradient(38% 8% at 55% 93.5%, rgb(20 8 0 / 0.75), rgb(20 8 0 / 0.35) 55%, transparent);
+}

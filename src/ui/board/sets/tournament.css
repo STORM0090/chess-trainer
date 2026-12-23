@@ -1,0 +1,15 @@
+[data-pieces='tournament'] {
+  --wP: url('../../../../content/styles/tournament/wP.svg');
+  --wN: url('../../../../content/styles/tournament/wN.svg');
+  --wB: url('../../../../content/styles/tournament/wB.svg');
+  --wR: url('../../../../content/styles/tournament/wR.svg');
+  --wQ: url('../../../../content/styles/tournament/wQ.svg');
+  --wK: url('../../../../content/styles/tournament/wK.svg');
+  --bP: url('../../../../content/styles/tournament/bP.svg');
+  --bN: url('../../../../content/styles/tournament/bN.svg');
+  --bB: url('../../../../content/styles/tournament/bB.svg');
+  --bR: url('../../../../content/styles/tournament/bR.svg');
+  --bQ: url('../../../../content/styles/tournament/bQ.svg');
+  --bK: url('../../../../content/styles/tournament/bK.svg');
+  --shadow: none;
+}
