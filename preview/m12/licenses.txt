@@ -9,7 +9,7 @@ earlier one is not repeated.
    "merida" by Armando Hernandez Marroquin (GPLv2 or later): the style "Турнирный".
    "mpchess" by Maxime Chupin (GPLv3 or later): the style "Минимализм".
 
-== Head of the knight in 3D and in the style "Реалистичный": made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.
+== Head of the knight in 3D: made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.
    https://github.com/clarkerubber/Staunton-Pieces
 
 The MIT License (MIT)
