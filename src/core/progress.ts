@@ -2,6 +2,7 @@
 // Pure functions over plain objects: storage and UI live elsewhere.
 
 import type { ChainStep } from './chain';
+import { previousInLadder, type LadderStep } from '../../shared/ladder.ts';
 import { firstCard, nextReviewDay, reviewCard, type Grade, type StoredCard } from './schedule';
 import { startOfNextLocalDay, type DayKey } from './days';
 import type { DailyNorm, DayRecord } from './daily';
@@ -265,19 +266,33 @@ export function trapStatus(progress: TrapProgress | undefined): TrapStatus {
  * Traps whose practice is open. The first trap of the ladder is always open; each next one
  * opens when the one before it is mastered (learned and reviewed once without a wrong move)
  * or was marked as known by the player. A trap that was already started stays open, whatever
- * happens to the order later.
+ * happens to the order later, and new traps in the middle close nothing (`previousInLadder`).
  */
-export function unlockedIds(order: string[], traps: Record<string, TrapProgress>): Set<string> {
+export function unlockedIds(ladder: readonly LadderStep[], traps: Record<string, TrapProgress>): Set<string> {
   const open = new Set<string>();
-  order.forEach((id, index) => {
+  ladder.forEach(({ id }, index) => {
     const own = trapStatus(traps[id]);
-    const previous = order[index - 1];
+    const previous = previousInLadder(ladder, index)?.id;
     const before = previous === undefined ? undefined : traps[previous];
     const previousDone =
       previous === undefined || trapStatus(before) === 'mastered' || (before?.knownAt ?? null) !== null;
     if (previousDone || own === 'started' || own === 'learned' || own === 'mastered') open.add(id);
   });
   return open;
+}
+
+/**
+ * The open trap to go on with: one that has been practised already, or else the first that is
+ * not learned. New traps may open above the one the player is in the middle of.
+ */
+export function trapInHand(ladder: readonly LadderStep[], traps: Record<string, TrapProgress>): string | undefined {
+  const open = unlockedIds(ladder, traps);
+  const left = ladder.filter(({ id }) => open.has(id) && (traps[id]?.learnedAt ?? null) === null);
+  const begun = left.find(({ id }) => {
+    const runs = traps[id]?.runs;
+    return runs !== undefined && runs.clean + runs.failed > 0;
+  });
+  return (begun ?? left[0])?.id;
 }
 
 /** Learned traps whose review is open now, the longest waiting first. */

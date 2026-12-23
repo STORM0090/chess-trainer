@@ -107,6 +107,13 @@ export interface TrapFile {
   sacrifice: 'none' | 'pawn' | 'minor' | 'rook' | 'queen';
   /** Lichess puzzle theme keys the player should have met before. */
   prerequisites: string[];
+  /**
+   * The delivery the trap came with; nothing means the first 32. A later trap never closes one
+   * that was open before it (`previousInLadder`).
+   */
+  batch?: number;
+  /** Beautiful but rare: the app says so. */
+  rare?: true;
   lines: TrapLine[];
   sources: { label: string; url: string }[];
   notes?: string;

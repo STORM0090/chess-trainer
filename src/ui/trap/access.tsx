@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { previousInLadder } from '../../../shared/ladder.ts';
 import type { TrapFile } from '../../../shared/trap-types.ts';
 import { allTraps } from '../../content/traps';
 import { emptyProgress, unlockedIds, type TrapProgress } from '../../core/progress';
@@ -24,13 +25,13 @@ export interface TrapAccess {
 export function useTrapAccess(id: string): TrapAccess {
   const store = useStore();
   const traps = allTraps();
-  const unlocked = unlockedIds(trapOrder(), store.data.traps).has(id);
+  const unlocked = unlockedIds(traps, store.data.traps).has(id);
   const index = traps.findIndex((trap) => trap.id === id);
   return {
     store,
     progress: store.data.traps[id] ?? emptyProgress(id),
     unlocked,
-    blocker: unlocked ? undefined : traps[index - 1],
+    blocker: unlocked ? undefined : previousInLadder(traps, index),
   };
 }
 
