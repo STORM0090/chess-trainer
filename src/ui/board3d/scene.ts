@@ -236,6 +236,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
 
   return {
     ready() {
+      // A chip that has lost everything has nothing ready, although it says so.
+      if (gl.isContextLost()) return false;
       while (asked[0]?.ready()) {
         // One that is refused stays in the list: there will be no picture.
         asked[0].check();

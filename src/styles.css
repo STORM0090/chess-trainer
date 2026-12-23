@@ -207,6 +207,17 @@ body {
   margin: 0;
 }
 
+/* The next game begins in 3D at once. Only when that takes a while it is worth a word. */
+.board-tools .hint-late {
+  animation: hint-late 0.2s 0.4s both;
+}
+
+@keyframes hint-late {
+  from {
+    opacity: 0;
+  }
+}
+
 /*
  * A finger hides the piece it holds, so the piece grows and moves up. Width and margins, not
  * `transform`: chessground writes its own there. `board-lifted` is set by board/drag.ts for a

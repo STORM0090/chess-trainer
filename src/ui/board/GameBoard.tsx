@@ -59,7 +59,7 @@ export function GameBoard({ waiting, storm, ...board }: GameBoardProps) {
     };
   }, [board3d]);
 
-  const message = board3d ? (shown ? undefined : t.board3d.loading) : state === 'unsupported' || state === 'failed' ? t.board3d[state] : undefined;
+  const message = board3d ? (state === 'ready' ? undefined : t.board3d.loading) : state === 'unsupported' || state === 'failed' ? t.board3d[state] : undefined;
   return (
     <>
       <div class="game-board">
@@ -97,7 +97,7 @@ export function GameBoard({ waiting, storm, ...board }: GameBoardProps) {
           </button>
         )}
         {message && (
-          <p class="hint-text" role="status">
+          <p class={`hint-text${shown ? ' hint-late' : ''}`} role="status">
             {message}
           </p>
         )}

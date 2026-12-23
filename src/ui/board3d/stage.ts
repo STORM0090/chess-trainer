@@ -79,6 +79,8 @@ const TAP_PX = 9;
 const DENSEST = 2.5;
 /** The chip may come back after the app was in the background; longer than this the player does not wait. */
 const LOST_MS = 2500;
+/** The counter and the snow may come later; the board waits for them no longer than this. */
+const DECORATION_MS = 3000;
 
 interface Finger {
   x: number;
@@ -422,8 +424,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       await add(piece, shape);
       await pause();
     }
-    await dress();
-    await coming;
+    await Promise.race([Promise.all([dress().then(renew), coming]), new Promise((done) => setTimeout(done, DECORATION_MS))]);
     while (!signal.aborted && !able()) await pause();
     if (signal.aborted) return;
     ready = true;
