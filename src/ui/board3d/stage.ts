@@ -94,7 +94,9 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   let scene: Scene | undefined;
   /** What the scene needs again when the chip has lost everything. */
   const shapes = new Map<Figure['shape'], { shape: Shape; look?: Look }>();
-  const outlines = new Map<Piece, Outline>();
+  const outlines = new Map<Figure['shape'], Outline>();
+  /** How a piece is drawn: the one of StormTrack without its counter until that is made. */
+  const shapeFor = ({ storm, kind }: Man): Figure['shape'] => (storm && scene?.has('storm') ? 'storm' : kind);
   let ready = false;
 
   let position: Position | undefined;
@@ -259,10 +261,11 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     const { black, dests } = position;
     const standing = men
       .filter(({ taken }) => !taken)
-      .flatMap(({ square, kind, white }) => {
-        const outline = outlines.get(kind);
+      .flatMap((man) => {
+        const { square, white } = man;
+        const outline = outlines.get(shapeFor(man));
         const [x, z] = spotOf(square, black);
-        return outline ? [{ square, own: white !== black, x, z, outline }] : [];
+        return outline ? [{ square, own: white !== black, x, y: square === chosen?.square ? LIFT : 0, z, outline }] : [];
       });
     const meant = tapOn(sightOf(rayAt(viewOf(camera, aspect()), ...inPicture(finger)), standing, black), chosen?.square, dests);
     if (meant === 'nothing') return;
@@ -383,6 +386,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   const add = async (name: Figure['shape'], shape: Shape, look?: Look): Promise<void> => {
     // Known before it is made: when the chip loses everything meanwhile, it is made anew with the rest.
     shapes.set(name, look ? { shape, look } : { shape });
+    outlines.set(name, outlineOf(shape, SCALE));
     try {
       await scene?.shape(name, shape, look);
     } catch (error) {
@@ -415,7 +419,6 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       const shape = await shapeOf(piece, 'board');
       if (signal.aborted) return;
       await add(piece, shape);
-      outlines.set(piece, outlineOf(shape, SCALE));
       await pause();
     }
     await dress();

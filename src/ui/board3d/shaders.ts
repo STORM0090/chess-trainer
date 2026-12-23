@@ -24,7 +24,7 @@ out vec3 wood, place, facing, straight;
 out float open;
 flat out int stuff;
 flat out vec4 own;
-flat out vec2 turned;
+flat out vec2 turned, foot;
 void main() {
   turned = vec2(cos(state.x), sin(state.x));
   mat3 turn = mat3(turned.x, 0, -turned.y, 0, 1, 0, turned.y, 0, turned.x);
@@ -34,6 +34,7 @@ void main() {
   stuff = int(light * .5 + .25);
   open = light - 2. * float(stuff);
   own = state;
+  foot = spot.xz;
   // Snow makes thicker whatever looks up.
   float cap = state.z * smoothstep(.4, .9, up.y) * .035;
   place = turn * at * spot.w + vec3(0, cap, 0) + spot.xyz;
@@ -52,13 +53,28 @@ void snowed(inout Surface s, float amount, vec3 up, vec3 p) {
   s.lacquer *= 1. - cover;
 }`;
 
+/** What is marked on the squares, and the dots, which are seen through the pieces too. */
+const SQUARES = `
+/** By squares, from the far left corner: its marks, and how wide the foot is that stands there. */
+uniform vec2 squares[64];
+int squareOf(vec2 p) {
+  vec2 cell = clamp(floor(p + 4.), 0., 7.);
+  return int(cell.x + cell.y * 8.);
+}
+/** The dot of a square where the chosen piece can go: how much of its rim, and of its middle. */
+vec2 dotAt(vec2 p) {
+  float far = length(fract(p + 4.) - .5), fine = max(fwidth(p.x), fwidth(p.y)) * .8 + .002;
+  if (max(abs(p.x), abs(p.y)) > 4. || (int(squares[squareOf(p)].x) & ${MARK.target}) == 0) return vec2(0);
+  return smoothstep(vec2(.2, .165) + fine, vec2(.2, .165) - fine, vec2(far));
+}`;
+
 /** `look` is the code of the StormTrack counter, or nothing for a plain piece. */
 export const menColours = (look = 'void adorn(inout Surface s) {}'): string => `${HEAD}
 in vec3 wood, place, facing, straight;
 in float open;
 flat in int stuff;
 flat in vec4 own;
-flat in vec2 turned;
+flat in vec2 turned, foot;
 uniform vec3 eye;
 /** For Black and for White: the two colours of the wood, and how strong its pattern is. */
 uniform vec3 early[2], late[2];
@@ -67,6 +83,7 @@ out vec4 colour;
 ${STUDIO}
 ${look}
 ${CAP}
+${SQUARES}
 void main() {
   int side = own.y > .5 ? 1 : 0;
   Surface s = varnished(wood, early[side], late[side], gain[side], straight);
@@ -78,20 +95,18 @@ void main() {
   colour = vec4(shine(s, n, v, open, seen), 1);
   // A piece that is chosen has a bright edge, a king in check a red one, whatever stands behind it.
   colour.rgb = mix(colour.rgb, own.w < 0. ? vec3(1., .12, .06) : vec3(1., .83, .35), abs(own.w) * (.12 + .75 * pow(1. - max(dot(n, v), 0.), 2.)));
+  // A tall piece hides the square behind it. A dot there shines through, but not through a piece that can be taken.
+  vec3 way = place - eye;
+  vec2 shown = dotAt(eye.xz - way.xz * eye.y / way.y);
+  if ((int(squares[squareOf(foot)].x) & ${MARK.prize}) == 0) colour.rgb = mix(mix(colour.rgb, vec3(.95, .97, .93), .75 * shown.x), vec3(.45, .82, .55), .92 * shown.y);
 }`;
 
 /** The marks on the squares, for the wood and for the snow on it. */
-const MARKS = `
-/** By squares, from the far left corner: its marks, and how wide the foot is that stands there. */
-uniform vec2 squares[64];
+const MARKS = `${SQUARES}
 /** Two feet that are on their way: place and width. */
 uniform vec3 walking[2];
 /** An arrow of a hint, from one place to another; nothing when both are the same. */
 uniform vec4 arrow;
-int squareOf(vec2 p) {
-  vec2 cell = clamp(floor(p + 4.), 0., 7.);
-  return int(cell.x + cell.y * 8.);
-}
 /** How far a place is from the arrow; less than 0 is inside. */
 float toArrow(vec2 p) {
   vec2 way = arrow.zw - arrow.xy;
@@ -114,10 +129,8 @@ vec3 marked(vec3 base, vec2 p, float snow) {
   if ((marks & ${MARK.last}) != 0) base = mix(base, vec3(.62, .58, .03), .5 + .34 * snow);
   if ((marks & ${MARK.chosen}) != 0) base = mix(base, vec3(.1, .42, .1), .68 + .16 * snow);
   if ((marks & ${MARK.check}) != 0) base = mix(base, vec3(.9, .015, .01), .92 * smoothstep(.72, .3, far));
-  if ((marks & ${MARK.target}) != 0) {
-    base = mix(base, vec3(.9, .92, .8), .55 * smoothstep(.2 + fine, .2 - fine, far));
-    base = mix(base, vec3(.03, .22, .05), .95 * smoothstep(.165 + fine, .165 - fine, far));
-  }
+  vec2 target = dotAt(p);
+  base = mix(mix(base, vec3(.9, .92, .8), .55 * target.x), vec3(.03, .22, .05), .95 * target.y);
   if ((marks & ${MARK.prize}) != 0) {
     float corner = smoothstep(-fine, fine, far - .47) * smoothstep(.5, .5 - 2. * fine, edge);
     base = mix(base, vec3(.03, .26, .05), .95 * corner);

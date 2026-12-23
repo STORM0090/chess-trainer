@@ -1,5 +1,5 @@
 import { Chess, SQUARES, type Square } from 'chess.js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { legalDests } from '../src/core/chess-helpers';
 import {
   between,
@@ -18,8 +18,8 @@ import {
 } from '../src/ui/board3d/camera.ts';
 import { trackPiece } from '../src/core/track';
 import { changed, gone, isMoving, menOf, poseOf, sameMen, settled, spotOf, squareAt, type Man } from '../src/ui/board3d/men.ts';
-import { outlineOf, sightOf, tapOn, type Sight, type Standing } from '../src/ui/board3d/pick.ts';
-import { shapeOf } from '../src/ui/piece3d/pieces.ts';
+import { outlineOf, sightOf, tapOn, type Outline, type Sight, type Standing } from '../src/ui/board3d/pick.ts';
+import { PIECES, shapeOf, type Piece } from '../src/ui/piece3d/pieces.ts';
 
 /** Cameras from all sides, from low, from above and from near. */
 const CAMERAS: Camera[] = [-3, -2.2, -0.7, 0, 0.4, 1.57, 2.9].flatMap((yaw) =>
@@ -203,17 +203,27 @@ describe('the pieces of the 3D board', () => {
 });
 
 describe('a tap on the 3D board', () => {
-  const standing = async (fen: string, black: boolean): Promise<Standing[]> =>
-    Promise.all(
-      menOf(fen).map(async ({ square, kind, white }) => {
-        const [x, z] = spotOf(square, black);
-        return { square, own: white !== black, x, z, outline: outlineOf(kind === 'n' ? await shapeOf('b') : await shapeOf(kind), 0.72) };
-      }),
-    );
+  const outlines = new Map<Piece, Outline>();
+  beforeAll(async () => {
+    for (const kind of PIECES) outlines.set(kind, outlineOf(await shapeOf(kind, 'board'), 0.72));
+  });
+  /** `chosen` hovers over its square. */
+  const standing = (fen: string, black: boolean, chosen?: Square): Standing[] =>
+    menOf(fen).map(({ square, kind, white }) => {
+      const [x, z] = spotOf(square, black);
+      return { square, own: white !== black, x, y: square === chosen ? 0.13 : 0, z, outline: outlines.get(kind) as Outline };
+    });
 
-  it('meets the piece on its head and on its square, and the empty square between the pieces', async () => {
+  it('knows how high and how wide every piece is', () => {
+    const high = PIECES.map((kind) => [kind, outlines.get(kind)?.height ?? 0] as const).sort((a, b) => a[1] - b[1]);
+    expect(high.map(([kind]) => kind)).toEqual(['p', 'r', 'n', 'b', 'q', 'k']);
+    expect(high.at(-1)?.[1]).toBeCloseTo(1.37, 1);
+    for (const [, { radii }] of outlines) expect(Math.max(...radii)).toBeLessThan(0.45);
+  });
+
+  it('meets the piece on its head and on its square, and the empty square between the pieces', () => {
     for (const black of [false, true]) {
-      const men = await standing(new Chess().fen(), black);
+      const men = standing(new Chess().fen(), black);
       const view = viewOf(HOME, 1);
       const see = (square: Square, y: number, nearer = 0) => {
         const [x, z] = spotOf(square, black);
@@ -231,24 +241,68 @@ describe('a tap on the 3D board', () => {
     }
   });
 
-  it('looks past the pieces of the player, and at those of the other side', async () => {
+  it('looks past the pieces of the player, and at those of the other side', () => {
     const chess = new Chess();
     for (const san of ['e4', 'e5', 'Qh5', 'Nc6']) chess.move(san);
-    const men = await standing(chess.fen(), false);
+    const men = standing(chess.fen(), false);
     const view = viewOf(HOME, 1);
     const at = (square: Square, y: number) => {
       const [x, z] = spotOf(square, false);
       return sightOf(rayAt(view, ...project(view, [x, y, z])), men, false);
     };
     // From the top of a bishop the eye looks at the square behind it, through the pawn that stands there.
-    expect(at('f1', 1.05)).toEqual({ squares: ['f1', 'f2'], piece: true });
+    expect(at('f1', 1.05)).toEqual({ squares: ['f1', 'f2'], piece: true, dot: undefined });
     // A pawn of the other side hides e6, and nobody means a square behind it.
-    expect(at('e5', 0.75)).toEqual({ squares: ['e5'], piece: true });
-    expect(at('e6', 0)).toEqual({ squares: ['e6'], piece: false });
+    expect(at('e5', 0.75)).toEqual({ squares: ['e5'], piece: true, dot: undefined });
+    expect(at('e6', 0)).toEqual({ squares: ['e6'], piece: false, dot: 'e6' });
   });
 
-  const piece = (...squares: Square[]): Sight => ({ squares, piece: true });
-  const empty = (...squares: Square[]): Sight => ({ squares, piece: false });
+  it('on any dot is that move, wherever the eye is and whatever stands before it', () => {
+    let state = 11;
+    const chance = (count: number) => (state = (state * 48271) % 2147483647) % count;
+    const views = [HOME, { ...HOME, pitch: LIMITS.lowest }, { ...HOME, pitch: 0.65 }, { ...HOME, pitch: LIMITS.highest }, { ...HOME, yaw: 2.6 }, { yaw: -0.7, pitch: 0.6, zoom: 2, x: 1, z: -1 }].map((camera) => viewOf(camera, 1));
+    let hidden = 0;
+    for (let round = 0; round < 6; round++) {
+      const chess = new Chess();
+      for (let ply = 0; ply < 60 && !chess.isGameOver(); ply++) {
+        const moves = chess.moves({ verbose: true });
+        chess.move(moves[chance(moves.length)]?.san ?? '');
+        if (ply % 6 !== 0) continue;
+        const black = chess.turn() === 'b';
+        const dests = legalDests(chess);
+        for (const [from, targets] of dests) {
+          const men = standing(chess.fen(), black, from);
+          for (const to of targets.filter((square) => !chess.get(square))) {
+            for (const view of views) {
+              const [x, z] = spotOf(to, black);
+              const sight = sightOf(rayAt(view, ...project(view, [x + 0.1, 0, z + 0.1])), men, black);
+              const first = sight.squares[0];
+              if (first && first !== to) hidden++;
+              // Only a piece that can be taken comes before the dot.
+              expect(tapOn(sight, from, dests)).toEqual({ from, to: first && targets.includes(first) ? first : to });
+            }
+          }
+        }
+      }
+    }
+    expect(hidden, 'dots behind a piece').toBeGreaterThan(100);
+  });
+
+  it('on the chosen piece itself lets it go, also when a dot is behind its head', () => {
+    const chess = new Chess();
+    for (const san of ['e4', 'e5', 'Qe2', 'Nc6', 'Qd1', 'Nf6']) chess.move(san);
+    const dests = legalDests(chess);
+    const view = viewOf(HOME, 1);
+    for (const from of ['e1', 'd1', 'f1'] as Square[]) {
+      const men = standing(chess.fen(), false, from);
+      const [x, z] = spotOf(from, false);
+      const tapAt = (y: number) => tapOn(sightOf(rayAt(view, ...project(view, [x, y, z])), men, false), from, dests);
+      for (const y of [0, 0.2, 0.4, 0.6]) expect(tapAt(y)).toBe('drop');
+    }
+  });
+
+  const piece = (...squares: Square[]): Sight => ({ squares, piece: true, dot: undefined });
+  const empty = (...squares: Square[]): Sight => ({ squares, piece: false, dot: undefined });
 
   it('chooses, changes the choice, moves and lets go', () => {
     const chess = new Chess();
@@ -277,6 +331,17 @@ describe('a tap on the 3D board', () => {
     expect(tapOn(piece('f2', 'f3'), 'g1', dests)).toEqual({ choose: 'f2' });
     expect(tapOn(piece('g1', 'f3'), 'g1', dests)).toBe('drop');
     expect(tapOn(piece('e1'), 'g1', dests)).toBe('nothing');
+  });
+
+  it('means the dot, not the piece before it, unless that can be taken or nothing goes there', () => {
+    const chess = new Chess();
+    for (const san of ['e4', 'd5', 'Bb5+', 'c6']) chess.move(san);
+    const dests = legalDests(chess);
+    expect(tapOn({ ...piece('e1', 'e2'), dot: 'e2' }, 'b5', dests)).toEqual({ from: 'b5', to: 'e2' });
+    expect(tapOn({ ...piece('e1', 'e2'), dot: 'e2' }, 'e1', dests)).toEqual({ from: 'e1', to: 'e2' });
+    expect(tapOn({ ...piece('c6'), dot: 'c7' as Square }, 'b5', dests)).toEqual({ from: 'b5', to: 'c6' });
+    expect(tapOn({ ...piece('e1', 'e2'), dot: 'e2' }, undefined, dests)).toEqual({ choose: 'e1' });
+    expect(tapOn({ ...piece('g1', 'g3'), dot: 'g3' }, 'b5', dests)).toEqual({ choose: 'g1' });
   });
 });
 
