@@ -1,0 +1,104 @@
+import type { Square } from 'chess.js';
+import type { RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { Camera } from '../../core/progress';
+import { t } from '../../i18n';
+import type { BoardProps } from '../board/Board';
+import { useMoveSound } from '../board/useMoveSound';
+import { useSnows } from '../board/winter';
+import { pickFeedback } from '../feedback';
+import { loadPart } from '../load-part';
+import type { Weather } from '../winter/weather';
+import { HOME, sameView } from './camera.ts';
+import { openStage, type Stage, type StageState } from './stage.ts';
+
+export interface Board3DProps extends BoardProps {
+  /** A pawn on the last rank for which the player chooses a piece. */
+  waiting: { from: Square; to: Square } | undefined;
+  storm: { square: Square; number: number } | undefined;
+  /** How the board is turned when it opens. */
+  camera: Camera | null;
+  /** Until then the usual board is in its place, and this one is neither seen nor heard. */
+  shown: boolean;
+  tell: (state: StageState) => void;
+  /** The player has turned the board; `null`: it stands as at first. */
+  onLook: (camera: Camera | null) => void;
+  stage: RefObject<Stage | null>;
+}
+
+/** Where the snow falls off a piece, in squares above its foot. */
+const SHAKEN_AT = 0.45;
+
+/** The board of a game in 3D. It shows and asks for the same as `Board`. */
+export function Board3D(props: Board3DProps) {
+  const { stage, shown } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const weather = useRef<Weather | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+
+  const ownMove = useMoveSound({ ...props, silent: props.silent || !shown }, (moved) => {
+    if (moved && props.snow) weather.current?.step(props.snow, (square) => stage.current?.placeOf(square, SHAKEN_AT) ?? [0, 0]);
+  });
+
+  useLayoutEffect(() => {
+    if (!canvas.current) return;
+    const opened = openStage(canvas.current, props.camera ?? HOME, {
+      tell: (state) => latest.current.tell(state),
+      pick: pickFeedback,
+      move(from, to) {
+        ownMove.current = from + to;
+        latest.current.onMove(from, to);
+      },
+      look: (camera) => latest.current.onLook(sameView(camera, HOME) ? null : camera),
+    });
+    stage.current = opened;
+    return () => {
+      opened.close();
+      stage.current = null;
+    };
+    // Opened once; what is on it goes through the effect below.
+  }, []);
+
+  useLayoutEffect(() => {
+    stage.current?.show({
+      fen: props.fen,
+      black: props.orientation === 'black',
+      dests: props.dests,
+      lastMove: props.lastMove,
+      check: props.inCheck,
+      waiting: props.waiting,
+      hint: props.hint,
+      storm: props.storm,
+      snow: props.snow,
+    });
+  }, [props.fen, props.orientation, props.dests, props.waiting, props.storm, props.snow, props.hint && JSON.stringify(props.hint)]);
+
+  const snows = useSnows();
+  useEffect(() => {
+    if (!snows) return;
+    let alive = true;
+    loadPart(() => import('../winter/cover3d')).then(
+      ({ heightsOf, openWeather }) => {
+        if (!alive) return;
+        stage.current?.winter(heightsOf);
+        if (shown && box.current) weather.current = openWeather(box.current, () => box.current);
+      },
+      // Not installed yet and no network: a board without snow is a whole board.
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+      weather.current?.free();
+      weather.current = null;
+      stage.current?.winter(undefined);
+    };
+  }, [snows, shown]);
+
+  return (
+    <div class={`board3d${shown ? '' : ' board3d-coming'}`} ref={box}>
+      <canvas ref={canvas} role="img" aria-label={t.board3d.label} />
+    </div>
+  );
+}

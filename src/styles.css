@@ -151,15 +151,56 @@ body {
   }
 }
 
-.board {
+.board,
+.board3d {
   width: var(--board-size);
   height: var(--board-size);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.board {
   /* How much a piece grows under the finger, and how far above it the piece sits, in squares. */
   --drag-size: 1.8;
   --drag-lift: 0.75;
+}
+
+/* The 3D board stands on the stage of a light piece, whatever the theme is. */
+.game-board {
+  position: relative;
+}
+
+.board3d {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #4a5262, #181b22 78%);
+}
+
+/* It is made behind the usual board, which stays until it is ready. */
+.board3d-coming {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.board3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.board-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: var(--board-size);
+  padding: 0 0.5rem;
+}
+
+.board-tools .hint-text {
+  flex: 1;
+  margin: 0;
 }
 
 /*

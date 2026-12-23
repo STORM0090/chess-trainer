@@ -2,6 +2,9 @@
 
 import type { Square } from 'chess.js';
 
+/** On the counter of StormTrack. Only an example: nothing counts yet. */
+export const STORM_EXAMPLE = 147;
+
 /** What a move of chess.js says about where pieces go. */
 export interface Step {
   from: Square;

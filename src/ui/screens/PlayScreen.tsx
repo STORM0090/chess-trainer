@@ -10,7 +10,7 @@ import { browserAnalyse, engineRuns, warmUpEngine } from '../../engine/bot-analy
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
 import { recordBotGame, updateSettings, useStore } from '../../storage/store';
-import { Board } from '../board/Board';
+import { GameBoard, useStorm } from '../board/GameBoard';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { endFeedback } from '../feedback';
 import { openReview } from '../report/review-state';
@@ -290,6 +290,7 @@ function Game({ side, level, trap, onAgain }: GameProps) {
 
   const dests = useMemo(() => (canMove ? legalDests(chess) : NO_DESTS), [ply, canMove]);
   const snow = useSnow(chess);
+  const storm = useStorm(chess, side);
   const status = end
     ? endText(end, side)
     : thinking
@@ -315,7 +316,7 @@ function Game({ side, level, trap, onAgain }: GameProps) {
       <p class={`status${end ? ' status-done' : ''}`} role="status">
         {status}
       </p>
-      <Board
+      <GameBoard
         fen={chess.fen()}
         orientation={side}
         turnColor={turnColor(chess)}
@@ -326,6 +327,8 @@ function Game({ side, level, trap, onAgain }: GameProps) {
         syncKey={syncKey}
         onMove={handleMove}
         snow={snow}
+        waiting={pendingPromotion}
+        storm={storm}
       />
       <GameMoves history={history} />
       <div class="trap-body">

@@ -6,14 +6,9 @@
 
 import type { Square } from 'chess.js';
 import type { Snow } from '../../core/snow';
-import { playSound } from '../../platform/sound';
-import { getStore } from '../../storage/store';
-import { createAir } from './air';
-import { countBoard } from './bells';
 import { capNow, capReady, type CapTints } from './caps';
 import { drawSnow, type Rgb, type Tints } from './ground';
-import { winterSound } from './sounds';
-import './winter.css';
+import { openWeather } from './weather';
 
 /** chessground's names for the square of a piece and for the kind of the piece. */
 interface PieceNode extends HTMLElement {
@@ -30,28 +25,6 @@ export interface Cover {
   free(): void;
 }
 
-/** Tells whenever an element comes into sight or leaves it: scrolled away, or the app put aside. */
-function watchSight(element: Element, change: (seen: boolean) => void): () => void {
-  let near = false;
-  let seen = false;
-  const tell = () => {
-    if ((near && !document.hidden) === seen) return;
-    seen = !seen;
-    change(seen);
-  };
-  const observer = new IntersectionObserver((entries) => {
-    near = entries.at(-1)?.isIntersecting ?? false;
-    tell();
-  });
-  observer.observe(element);
-  document.addEventListener('visibilitychange', tell);
-  return () => {
-    observer.disconnect();
-    document.removeEventListener('visibilitychange', tell);
-    if (seen) change(false);
-  };
-}
-
 /** Column and row of a square as the board is turned now. */
 function placeOf(square: Square, black: boolean): [number, number] {
   const file = square.charCodeAt(0) - 97;
@@ -66,13 +39,12 @@ const rgb = (hex: string): Rgb => {
 };
 
 export function coverBoard(wrap: HTMLElement): Cover {
-  const air = createAir();
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const containerOf = () => wrap.querySelector<HTMLElement>('cg-container');
+  const weather = openWeather(wrap, containerOf);
   const ground = document.createElement('canvas');
   ground.className = 'snow-ground';
   const paper = ground.getContext('2d');
   let snow: Snow | undefined;
-  let seen = false;
   /** Pixels of the canvas for one square, and the snow that is drawn on each. */
   let size = 0;
   let drawn: Partial<Record<Square, number>> = {};
@@ -99,11 +71,10 @@ export function coverBoard(wrap: HTMLElement): Cover {
 
   /** Puts the canvases back after chessground made its elements anew, and fits them to the board. */
   const place = () => {
-    const container = wrap.querySelector('cg-container');
+    weather.place();
+    const container = containerOf();
     if (!container) return;
     const width = container.clientWidth;
-    if (!calm.matches && air.canvas.parentNode !== container) container.append(air.canvas);
-    air.resize(Math.round(width));
     wrap.classList.toggle('board-snowy', snow !== undefined);
     if (!snow) {
       ground.remove();
@@ -160,18 +131,6 @@ export function coverBoard(wrap: HTMLElement): Cover {
     dress();
   };
 
-  const run = () => {
-    air.run(seen && !calm.matches);
-    if (calm.matches) air.canvas.remove();
-    else place();
-  };
-  const stopSight = watchSight(wrap, (now) => {
-    seen = now;
-    countBoard(now);
-    run();
-  });
-  calm.addEventListener('change', run);
-
   const restyled = new MutationObserver(() => {
     forget();
     draw();
@@ -187,21 +146,17 @@ export function coverBoard(wrap: HTMLElement): Cover {
       snow = next;
       draw();
       if (!moved || !snow) return;
-      for (const { square, amount } of snow.shaken) {
+      weather.step(snow, (square) => {
         const [column, row] = placeOf(square, turned);
-        air.puff((column + 0.5) / 8, (row + 0.45) / 8, amount);
-      }
-      if (snow.crunch && getStore().data.settings.soundOn) playSound(winterSound('crunch'));
+        return [(column + 0.5) / 8, (row + 0.45) / 8];
+      });
     },
     free() {
       capReady.delete(dress);
-      stopSight();
-      air.run(false);
+      weather.free();
       cancelAnimationFrame(dressing);
-      calm.removeEventListener('change', run);
       restyled.disconnect();
       resized.disconnect();
-      air.canvas.remove();
       ground.remove();
       wrap.classList.remove('board-snowy');
       for (const piece of wrap.querySelectorAll<PieceNode>('cg-board piece')) piece.style.removeProperty('--snow');

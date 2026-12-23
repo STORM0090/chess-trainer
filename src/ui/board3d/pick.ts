@@ -29,14 +29,16 @@ export function outlineOf({ vertices }: Shape, scale: number): Outline {
 
 export interface Standing {
   square: Square;
+  /** Belongs to the player. */
+  own: boolean;
   x: number;
   z: number;
   outline: Outline;
 }
 
-/** How far along the line of sight a piece is met, if at all. */
-function met({ from, way }: Ray, { x, z, outline: { height, radii } }: Standing): number | undefined {
-  if (way[1] > -1e-4) return undefined;
+/** How far along the line of sight a piece is met. */
+function farTo({ from, way }: Ray, { x, z, outline: { height, radii } }: Pick<Standing, 'x' | 'z' | 'outline'>): number {
+  if (way[1] > -1e-4) return Infinity;
   const steps = 48;
   for (let i = 0; i <= steps; i++) {
     const y = height * (1 - i / steps);
@@ -44,34 +46,44 @@ function met({ from, way }: Ray, { x, z, outline: { height, radii } }: Standing)
     const wide = radii[Math.min(radii.length - 1, Math.floor((y / height) * radii.length))] ?? 0;
     if (Math.hypot(from[0] + way[0] * far - x, from[2] + way[2] * far - z) < wide) return far;
   }
-  return undefined;
+  return Infinity;
 }
 
-/** The squares that lie on the line of sight: first what is seen there, then what is hidden behind it. */
-export function squaresOn(ray: Ray, men: readonly Standing[], black: boolean): Square[] {
-  const hit = men
-    .map((man) => ({ square: man.square, far: met(ray, man) }))
-    .filter((one): one is { square: Square; far: number } => one.far !== undefined)
-    .sort((a, b) => a.far - b.far)
-    .map(({ square }) => square);
-  const ground = groundOf(ray);
+/** What a finger points at. */
+export interface Sight {
+  /** First the square that is seen there, then those that are hidden behind it. */
+  squares: Square[];
+  /** A piece is seen there, not an empty square or the table. */
+  piece: boolean;
+}
+
+/** Follows the line of sight past the player's own pieces. What is behind a piece of the other side nobody means. */
+export function sightOf(ray: Ray, men: readonly Standing[], black: boolean): Sight {
+  const met = men
+    .map(({ square, own, ...man }) => ({ square, own, far: farTo(ray, man) }))
+    .filter(({ far }) => far < Infinity)
+    .sort((a, b) => a.far - b.far);
+  const last = met.findIndex(({ own }) => !own);
+  const squares = (last < 0 ? met : met.slice(0, last + 1)).map(({ square }) => square);
+  const ground = last < 0 ? groundOf(ray) : undefined;
   const under = ground && squareAt(...ground, black);
-  return [...new Set(under ? [...hit, under] : hit)];
+  if (under && !squares.includes(under)) squares.push(under);
+  return { squares, piece: met.length > 0 };
 }
 
 export type Tap = { choose: Square } | { from: Square; to: Square } | 'drop' | 'nothing';
 
 /**
- * A tap on the first of these squares. What is seen comes first: a piece of one's own that can move is
- * chosen, also instead of another one. When something else stands in the way, the tap goes to a square
- * behind it that the chosen piece can reach.
+ * A tap means the first square on its way with which something can be done: the chosen piece can go
+ * there, or a piece stands there that can move. So the king in front of a pawn is not in the way. The
+ * chosen piece itself and an empty square let the piece go; a tap that met another piece only missed.
  */
-export function tapOn(squares: readonly Square[], chosen: Square | undefined, dests: Dests): Tap {
-  const [seen, ...hidden] = squares;
+export function tapOn({ squares, piece }: Sight, chosen: Square | undefined, dests: Dests): Tap {
+  if (chosen && squares[0] === chosen) return 'drop';
   const targets = (chosen && dests.get(chosen)) || [];
-  if (seen && chosen && targets.includes(seen)) return { from: chosen, to: seen };
-  if (seen && seen !== chosen && dests.has(seen)) return { choose: seen };
-  if (!chosen) return 'nothing';
-  const behind = seen === chosen ? undefined : hidden.find((square) => targets.includes(square));
-  return behind ? { from: chosen, to: behind } : 'drop';
+  for (const square of squares) {
+    if (chosen && targets.includes(square)) return { from: chosen, to: square };
+    if (square !== chosen && dests.has(square)) return { choose: square };
+  }
+  return chosen && !piece ? 'drop' : 'nothing';
 }

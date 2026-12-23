@@ -3,31 +3,28 @@
 //
 // The board as the player sees it from their side: a square is 1 wide, x goes to the right, z towards
 // the player, y up; the middle of the board is 0 and its surface is at y = 0.
+//
+// The camera: `yaw` is how far the player has walked around the board, in radians, 0 is their own
+// side; `pitch` how high the eye stands, 1.57 is straight from above; `zoom` 1 shows the whole board
+// from wherever one looks; `x` and `z` are the place on the board in the middle of the picture, 0 and 0
+// when all of it is seen.
 
+import type { Camera } from '../../core/progress.ts';
 import type { Vec } from '../piece3d/shape.ts';
 
-export interface Camera {
-  /** How far the player has walked around the board, in radians; 0 is their own side. */
-  yaw: number;
-  /** How high the eye stands: 1.57 is straight from above. */
-  pitch: number;
-  /** 1 shows the whole board from wherever one looks. */
-  zoom: number;
-  /** The place on the board that is in the middle of the picture; 0, 0 when all of it is seen. */
-  x: number;
-  z: number;
-}
+export type { Camera };
 
 /** How the board stands before anybody has turned it. */
-export const HOME: Camera = { yaw: 0, pitch: 0.84, zoom: 1, x: 0, z: 0 };
+export const HOME: Camera = { yaw: 0, pitch: 0.9, zoom: 1, x: 0, z: 0 };
 
 export const LIMITS = { lowest: 0.42, highest: Math.PI / 2, farthest: 1, nearest: 3 };
 
 /** Half of the board with its frame, and how thick it is. */
 export const EDGE = 4.44;
 export const THICK = 0.3;
-/** The tops of the pieces have to be in the picture too. */
-const TALL = 1.05;
+/** The tops of the pieces have to be in the picture too: a king in a corner. */
+const TALL = 1.42;
+const ASIDE = 3.6;
 
 /** The view angle, from the middle to the edge of the picture. */
 const SLOPE = Math.tan((11 * Math.PI) / 180);
@@ -54,7 +51,7 @@ const CORNERS: Vec[] = [-1, 1].flatMap((x) =>
   [-1, 1].flatMap((z): Vec[] => [
     [x * EDGE, 0, z * EDGE],
     [x * EDGE, -THICK, z * EDGE],
-    [x * 3.9, TALL, z * 3.9],
+    [x * ASIDE, TALL, z * ASIDE],
   ]),
 );
 

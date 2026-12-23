@@ -56,6 +56,10 @@ export function menOf(fen: string, storm?: Square): Man[] {
   return men;
 }
 
+/** The same position after a piece went from one square to another and took what stood there. */
+export const gone = (men: readonly Man[], from: Square, to: Square): Man[] =>
+  men.filter(({ square }) => square !== to).map((man) => (man.square === from ? { ...man, square: to, from: to } : man));
+
 const way = (a: Square, b: Square): number => Math.hypot(a.charCodeAt(0) - b.charCodeAt(0), Number(a[1]) - Number(b[1]));
 const alike = (a: Man, b: Man): boolean => a.kind === b.kind && a.white === b.white && a.storm === b.storm;
 

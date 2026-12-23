@@ -9,10 +9,10 @@ import '@lichess-org/chessground/assets/chessground.base.css';
 import './boards.css';
 import './sets/classic.css';
 import type { Color, Dests } from '../../core/chess-helpers';
-import { moveEffect } from '../../core/move-sound';
 import type { Snow } from '../../core/snow';
-import { moveFeedback, pickFeedback } from '../feedback';
+import { pickFeedback } from '../feedback';
 import { improveDrag } from './drag';
+import { useMoveSound } from './useMoveSound';
 import { useCover } from './winter';
 
 export interface BoardProps {
@@ -73,9 +73,6 @@ export function Board(props: BoardProps) {
   const api = useRef<Api | undefined>(undefined);
   const onMove = useRef(props.onMove);
   onMove.current = props.onMove;
-  /** The position whose move was heard last, and the player's latest move on this board. */
-  const heardFen = useRef(props.fen);
-  const ownMove = useRef('');
 
   useEffect(() => {
     const wrap = element.current;
@@ -137,14 +134,7 @@ export function Board(props: BoardProps) {
   }, [props.fen, props.orientation, props.turnColor, props.movableColor, props.syncKey]);
 
   const cover = useCover(element, props.snow);
-  // Every move that appears on a board is heard, whoever made it.
-  useEffect(() => {
-    const effect = moveEffect(heardFen.current, props.fen, props.lastMove);
-    heardFen.current = props.fen;
-    if (effect && !props.silent) moveFeedback(effect, props.lastMove?.join('') === ownMove.current);
-    ownMove.current = '';
-    cover.current?.show(props.snow, effect !== undefined && !props.silent);
-  }, [props.fen]);
+  const ownMove = useMoveSound(props, (moved) => cover.current?.show(props.snow, moved));
 
   // A piece that went back, or the board turned round: chessground has drawn its pieces again.
   useEffect(() => cover.current?.show(props.snow, false), [props.orientation, props.syncKey]);

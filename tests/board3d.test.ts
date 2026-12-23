@@ -16,8 +16,9 @@ import {
   viewOf,
   type Camera,
 } from '../src/ui/board3d/camera.ts';
-import { changed, isMoving, menOf, poseOf, settled, spotOf, squareAt, type Man } from '../src/ui/board3d/men.ts';
-import { outlineOf, squaresOn, tapOn, type Standing } from '../src/ui/board3d/pick.ts';
+import { trackPiece } from '../src/core/track';
+import { changed, gone, isMoving, menOf, poseOf, sameMen, settled, spotOf, squareAt, type Man } from '../src/ui/board3d/men.ts';
+import { outlineOf, sightOf, tapOn, type Sight, type Standing } from '../src/ui/board3d/pick.ts';
 import { shapeOf } from '../src/ui/piece3d/pieces.ts';
 
 /** Cameras from all sides, from low, from above and from near. */
@@ -47,7 +48,7 @@ describe('the camera of the 3D board', () => {
       for (const aspect of [0.8, 1, 1.6]) {
         const view = viewOf({ yaw, pitch, zoom: 1, x: 0, z: 0 }, aspect);
         const places = [-1, 1].flatMap((x) => [-1, 1].map((z) => project(view, [x * EDGE, 0, z * EDGE])));
-        const tops = [-1, 1].flatMap((x) => [-1, 1].map((z) => project(view, [x * 3.9, 1.05, z * 3.9])));
+        const tops = [-1, 1].flatMap((x) => [-1, 1].map((z) => project(view, [x * 3.6, 1.42, z * 3.6])));
         const all = [...places, ...tops].flat();
         expect(Math.min(...all)).toBeGreaterThan(0);
         expect(Math.max(...all)).toBeLessThan(1);
@@ -204,9 +205,9 @@ describe('the pieces of the 3D board', () => {
 describe('a tap on the 3D board', () => {
   const standing = async (fen: string, black: boolean): Promise<Standing[]> =>
     Promise.all(
-      menOf(fen).map(async ({ square, kind }) => {
+      menOf(fen).map(async ({ square, kind, white }) => {
         const [x, z] = spotOf(square, black);
-        return { square, x, z, outline: outlineOf(kind === 'n' ? await shapeOf('b') : await shapeOf(kind), 0.72) };
+        return { square, own: white !== black, x, z, outline: outlineOf(kind === 'n' ? await shapeOf('b') : await shapeOf(kind), 0.72) };
       }),
     );
 
@@ -216,7 +217,7 @@ describe('a tap on the 3D board', () => {
       const view = viewOf(HOME, 1);
       const see = (square: Square, y: number, nearer = 0) => {
         const [x, z] = spotOf(square, black);
-        return squaresOn(rayAt(view, ...project(view, [x, y, z + nearer])), men, black)[0];
+        return sightOf(rayAt(view, ...project(view, [x, y, z + nearer])), men, black).squares[0];
       };
       // The other side's pawn: the ball of its head, and the ground in front of its foot.
       const pawn = black ? 'd2' : 'd7';
@@ -230,29 +231,104 @@ describe('a tap on the 3D board', () => {
     }
   });
 
+  it('looks past the pieces of the player, and at those of the other side', async () => {
+    const chess = new Chess();
+    for (const san of ['e4', 'e5', 'Qh5', 'Nc6']) chess.move(san);
+    const men = await standing(chess.fen(), false);
+    const view = viewOf(HOME, 1);
+    const at = (square: Square, y: number) => {
+      const [x, z] = spotOf(square, false);
+      return sightOf(rayAt(view, ...project(view, [x, y, z])), men, false);
+    };
+    // From the top of a bishop the eye looks at the square behind it, through the pawn that stands there.
+    expect(at('f1', 1.05)).toEqual({ squares: ['f1', 'f2'], piece: true });
+    // A pawn of the other side hides e6, and nobody means a square behind it.
+    expect(at('e5', 0.75)).toEqual({ squares: ['e5'], piece: true });
+    expect(at('e6', 0)).toEqual({ squares: ['e6'], piece: false });
+  });
+
+  const piece = (...squares: Square[]): Sight => ({ squares, piece: true });
+  const empty = (...squares: Square[]): Sight => ({ squares, piece: false });
+
   it('chooses, changes the choice, moves and lets go', () => {
     const chess = new Chess();
     chess.move('e4');
     chess.move('d5');
     const dests = legalDests(chess);
-    expect(tapOn(['g1'], undefined, dests)).toEqual({ choose: 'g1' });
-    expect(tapOn(['d5'], undefined, dests)).toBe('nothing');
-    expect(tapOn(['e5'], undefined, dests)).toBe('nothing');
-    expect(tapOn([], undefined, dests)).toBe('nothing');
-    expect(tapOn(['d5'], 'e4', dests)).toEqual({ from: 'e4', to: 'd5' });
-    expect(tapOn(['g1'], 'e4', dests)).toEqual({ choose: 'g1' });
-    expect(tapOn(['e4'], 'e4', dests)).toBe('drop');
-    expect(tapOn(['h5'], 'e4', dests)).toBe('drop');
-    expect(tapOn([], 'e4', dests)).toBe('drop');
+    expect(tapOn(piece('g1'), undefined, dests)).toEqual({ choose: 'g1' });
+    expect(tapOn(piece('d5'), undefined, dests)).toBe('nothing');
+    expect(tapOn(empty('e5'), undefined, dests)).toBe('nothing');
+    expect(tapOn(empty(), undefined, dests)).toBe('nothing');
+    expect(tapOn(piece('d5'), 'e4', dests)).toEqual({ from: 'e4', to: 'd5' });
+    expect(tapOn(piece('g1'), 'e4', dests)).toEqual({ choose: 'g1' });
+    expect(tapOn(piece('e4'), 'e4', dests)).toBe('drop');
+    expect(tapOn(empty('h5'), 'e4', dests)).toBe('drop');
+    expect(tapOn(empty(), 'e4', dests)).toBe('drop');
+    // A piece that cannot be taken: the tap missed, and what is chosen stays chosen.
+    expect(tapOn(piece('d8'), 'e4', dests)).toBe('nothing');
   });
 
-  it('reaches a target behind a piece that is in the way, but not behind one of its own', () => {
+  it('goes past a piece with which nothing can be done', () => {
+    const dests = legalDests(new Chess());
+    // The king stands before the pawn and cannot move.
+    expect(tapOn(piece('e1', 'e2'), undefined, dests)).toEqual({ choose: 'e2' });
+    expect(tapOn(piece('e1', 'e2'), 'g1', dests)).toEqual({ choose: 'e2' });
+    expect(tapOn(piece('h1', 'h3'), 'g1', dests)).toEqual({ from: 'g1', to: 'h3' });
+    expect(tapOn(piece('f2', 'f3'), 'g1', dests)).toEqual({ choose: 'f2' });
+    expect(tapOn(piece('g1', 'f3'), 'g1', dests)).toBe('drop');
+    expect(tapOn(piece('e1'), 'g1', dests)).toBe('nothing');
+  });
+});
+
+describe('a pawn that waits on the last rank', () => {
+  const fen = '3r2k1/4P3/8/8/8/8/8/4K3 w - - 0 1';
+
+  it('goes there, takes what stands there, and becomes what the player chose', () => {
+    const before = menOf(fen);
+    const waits = gone(menOf(fen), 'e7', 'd8');
+    expect(waits.map(({ square, kind }) => square + kind).sort()).toEqual(['d8p', 'e1k', 'g8k']);
+    const going = changed(before, waits, undefined);
+    expect(going.find(({ kind, taken }) => kind === 'p' && !taken)).toMatchObject({ from: 'e7', square: 'd8' });
+    expect(going.find(({ taken }) => taken)).toMatchObject({ kind: 'r', square: 'd8' });
+    // The queen is there at once: nothing moves, and nothing is taken any more.
+    const crowned = changed(settled(going), menOf('3Q2k1/8/8/8/8/8/8/4K3 b - - 0 1'), ['e7', 'd8']);
+    expect(crowned.find(({ square }) => square === 'd8')).toMatchObject({ kind: 'q', from: 'd8' });
+    expect(isMoving(crowned)).toBe(false);
+  });
+
+  it('goes back when the player does not want to', () => {
+    const waits = settled(gone(menOf(fen), 'e7', 'd8'));
+    const back = changed(waits, menOf(fen));
+    expect(back.find(({ kind }) => kind === 'p')).toMatchObject({ from: 'd8', square: 'e7' });
+    expect(sameMen(settled(back), menOf(fen))).toBe(true);
+    expect(sameMen(waits, menOf(fen))).toBe(false);
+  });
+});
+
+describe('a piece that is followed through a game', () => {
+  const after = (start: Square, ...sans: string[]) => {
     const chess = new Chess();
-    const dests = legalDests(chess);
-    expect(tapOn(['h7', 'f3'], 'g1', dests)).toEqual({ from: 'g1', to: 'f3' });
-    expect(tapOn(['f2', 'f3'], 'g1', dests)).toEqual({ choose: 'f2' });
-    // The rook cannot move, so nothing else can be meant than the square behind it.
-    expect(tapOn(['h1', 'h3'], 'g1', dests)).toEqual({ from: 'g1', to: 'h3' });
-    expect(tapOn(['g1', 'f3'], 'g1', dests)).toBe('drop');
+    for (const san of sans) chess.move(san);
+    return trackPiece(chess.history({ verbose: true }), start);
+  };
+
+  it('is where its moves have led it', () => {
+    expect(after('g1')).toBe('g1');
+    expect(after('g1', 'Nf3', 'e5', 'Nxe5', 'd6', 'Nf3')).toBe('f3');
+    // Another knight on its first square is another knight.
+    expect(after('b1', 'Nf3', 'e5', 'Nc3', 'd6', 'Ng1', 'a6', 'Nb1')).toBe('b1');
+  });
+
+  it('castles as a king and as a rook, on both sides', () => {
+    const short = ['e4', 'e5', 'Nf3', 'Nf6', 'Bc4', 'Bc5', 'O-O', 'O-O'];
+    expect([after('e1', ...short), after('h1', ...short), after('e8', ...short), after('h8', ...short)]).toEqual(['g1', 'f1', 'g8', 'f8']);
+    const long = ['d4', 'd5', 'Nc3', 'Nc6', 'Bf4', 'Bf5', 'Qd2', 'Qd7', 'O-O-O', 'O-O-O'];
+    expect([after('a1', ...long), after('a8', ...long), after('h1', ...long)]).toEqual(['d1', 'd8', 'h1']);
+  });
+
+  it('is gone when it was taken, also in passing', () => {
+    expect(after('g8', 'e4', 'Nf6', 'e5', 'a6', 'exf6', 'a5')).toBeUndefined();
+    expect(after('d7', 'e4', 'a6', 'e5', 'd5', 'exd6')).toBeUndefined();
+    expect(after('e2', 'e4', 'a6', 'e5', 'd5', 'exd6')).toBe('d6');
   });
 });

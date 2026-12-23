@@ -69,6 +69,15 @@ export type Style = (typeof STYLES)[number];
 export const styleOf = (name: unknown): Style | undefined =>
   name === 'realistic' ? 'classic' : STYLES.find((style) => style === name);
 
+/** Where the eye stands over the 3D board. What the numbers mean: ui/board3d/camera.ts. */
+export interface Camera {
+  yaw: number;
+  pitch: number;
+  zoom: number;
+  x: number;
+  z: number;
+}
+
 export interface Settings {
   /**
    * Test tool: the app's clock runs this many days ahead of the device, so reviews can be
@@ -104,6 +113,10 @@ export interface Settings {
   winterOff: number | null;
   /** Bells now and then while a board is on the screen in winter. */
   bellsOn: boolean;
+  /** A game against the bot is shown on the 3D board. */
+  board3d: boolean;
+  /** How the player left the 3D board; `null`: as it stands at first. */
+  camera: Camera | null;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -126,6 +139,8 @@ export function defaultSettings(): Settings {
     board: 'classic',
     winterOff: null,
     bellsOn: true,
+    board3d: false,
+    camera: null,
   };
 }
 
