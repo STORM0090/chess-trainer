@@ -24,6 +24,8 @@ const UP_AND_DOWN = 2.4;
 const LOWEST = -0.45;
 const HIGHEST = 1.4;
 const FASTEST = 20;
+/** A swipe to the side is never quite level. Without the finger the tilt goes on with this part of its speed. */
+const TILT_ON = 0.25;
 /** The speed of the finger is taken from its last moves. */
 const LAST_MS = 90;
 
@@ -53,7 +55,7 @@ export function release(spin: Spin, touches: Touch[], now: number, width: number
   return {
     ...spin,
     yawSpeed: within((last.x - first.x) * perSecond * ACROSS, -FASTEST, FASTEST),
-    pitchSpeed: within((last.y - first.y) * perSecond * UP_AND_DOWN, -FASTEST, FASTEST),
+    pitchSpeed: within((last.y - first.y) * perSecond * UP_AND_DOWN, -FASTEST, FASTEST) * TILT_ON,
   };
 }
 

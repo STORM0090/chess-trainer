@@ -117,6 +117,17 @@ describe('turning', () => {
     expect(frames).toBeLessThan(120 * 4);
   });
 
+  it('hardly tilts after a quick swipe to the side that is not quite level', () => {
+    // 120 pixels to the side and 32 down in a tenth of a second: 15 degrees off, as a thumb does it.
+    const touches = [0, 20, 40, 60, 80, 100].map((at) => ({ x: at * 1.2, y: at * 0.32, at }));
+    const start = release(STILL, touches, 100, 360);
+    let spin = start;
+    for (let i = 0; i < 480; i++) spin = glide(spin, 1 / 120);
+    expect(spin.yaw - start.yaw).toBeGreaterThan(Math.PI);
+    expect(spin.pitch).toBeGreaterThan(start.pitch);
+    expect(spin.pitch - start.pitch).toBeLessThan(0.25);
+  });
+
   it('stays where the finger stopped', () => {
     const touches = [0, 16, 32].map((at) => ({ x: at, y: 0, at }));
     expect(isStill(release(STILL, touches, 400, 360))).toBe(true);
