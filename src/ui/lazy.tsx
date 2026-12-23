@@ -1,6 +1,7 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
+import { loadPart } from './load-part';
 
 /**
  * A screen whose code is loaded when it is opened, so it does not make the start slower. The
@@ -14,7 +15,7 @@ export function lazyScreen<Props extends object>(load: () => Promise<ComponentTy
     useEffect(() => {
       if (Screen) return;
       let alive = true;
-      load().then(
+      loadPart(load).then(
         (component) => {
           loaded = component;
           if (alive) setScreen(() => component);

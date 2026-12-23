@@ -63,9 +63,10 @@ export function StyleScreen() {
           kind="style-choice"
           picture={(style) => <Sample pieces={style} board={style} />}
         />
-        {pieces !== board && (
-          <p class="hint-text">{fmt(t.style.mixed, { pieces: t.style.names[pieces], board: t.style.names[board] })}</p>
-        )}
+        {/* Always there and always as high: the choices below must not move under the finger. */}
+        <p class="hint-text style-now">
+          {fmt(pieces === board ? t.style.same : t.style.mixed, { pieces: t.style.names[pieces], board: t.style.names[board] })}
+        </p>
       </section>
       <section class="panel">
         <h2 class="panel-title">{t.style.pieces}</h2>

@@ -48,7 +48,7 @@ float lit(vec3 p, float soft) {
   return sum / 16.;
 }`;
 
-export const NOISE = `
+const NOISE = `
 float hash(vec3 p) {
   p = fract(p * vec3(.1031, .1030, .0973));
   p += dot(p, p.yxz + 33.33);

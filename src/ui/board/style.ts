@@ -2,10 +2,11 @@
 
 import type { Settings, Style } from '../../core/progress';
 import { getStore, subscribeStore } from '../../storage/store';
+import { loadPart } from '../load-part';
 
 /**
- * What a style needs before its pieces or its board are shown. The classic pieces are in the
- * main file, so there is always something to show; the others are loaded when they are chosen.
+ * What the pieces of a style need before they are shown. The classic pieces and all the boards are in
+ * the main file, so there is always something to show; the others are loaded when they are chosen.
  */
 const LOAD: Record<Style, () => Promise<unknown>> = {
   classic: () => Promise.resolve(),
@@ -25,7 +26,7 @@ async function show({ pieces, board }: Settings): Promise<void> {
   if (choice === wanted) return;
   wanted = choice;
   try {
-    await Promise.all([LOAD[pieces](), LOAD[board]()]);
+    await loadPart(LOAD[pieces]);
     // Another style may have been chosen in the meantime.
     if (wanted === choice) Object.assign(document.documentElement.dataset, { pieces, board });
   } catch (error) {

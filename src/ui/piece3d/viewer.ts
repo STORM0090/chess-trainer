@@ -4,7 +4,8 @@
 import { shapeOf, type Piece } from './pieces.ts';
 import { createRenderer, type Colour, type Look, type Renderer } from './renderer.ts';
 import type { Shape } from './shape.ts';
-import { follow, glide, greeting, isStill, release, STILL, type Spin, type Touch } from './spin.ts';
+import { follow, glide, greeting, isStill, pushed, release, STILL, type Spin, type Touch } from './spin.ts';
+import { watchSize } from './watch-size.ts';
 
 export interface Viewer {
   /** With a number the piece stands on its StormTrack counter. */
@@ -93,7 +94,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
     const push = KEYS[event.key];
     if (!push) return;
     event.preventDefault();
-    spin = { ...spin, yawSpeed: spin.yawSpeed + push[0], pitchSpeed: spin.pitchSpeed + push[1], glide: STILL.glide };
+    spin = pushed(spin, ...push, calm);
     wake();
   });
   // The system may take the graphics chip away, for example while the app is in the background.
@@ -106,7 +107,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
     },
     { signal: closing.signal },
   );
-  const sizes = new ResizeObserver(() => {
+  const resize = (): void => {
     const dense = Math.min(3, window.devicePixelRatio);
     const [width, height] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
     if (width === 0 || (width === canvas.width && height === canvas.height)) return;
@@ -114,10 +115,10 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
     canvas.width = width;
     canvas.height = height;
     renderer?.draw(spin, colour);
-  });
+  };
 
   start();
-  if (renderer) sizes.observe(canvas);
+  if (renderer) watchSize(canvas, resize, closing.signal);
   else tell('unsupported');
 
   return {
@@ -149,7 +150,6 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
     },
     close() {
       closing.abort();
-      sizes.disconnect();
       cancelAnimationFrame(frame);
       renderer?.free();
     },

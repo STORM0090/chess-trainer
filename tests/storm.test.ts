@@ -41,8 +41,10 @@ describe('the counter of StormTrack', () => {
     expect(low).toBeGreaterThan(-0.01);
     expect(low).toBeLessThan(0.001);
     expect(high).toBeGreaterThan(HEIGHT + 0.8);
-    // Every number the shader asks for is there.
-    for (const name of [...Object.keys(look.values), ...Object.keys(look.pictures)]) expect(look.code).toMatch(new RegExp(`uniform [^;]*\\b${name}\\b`));
+    // Every number and picture the shader asks for is there, and nothing else.
+    const asked = [...look.code.matchAll(/uniform \w+ (\w+)/g)].map(([, name]) => name).sort();
+    expect(asked.length).toBeGreaterThan(3);
+    expect([...Object.keys(look.values), ...Object.keys(look.pictures)].sort()).toEqual(asked);
   });
 
   it.each([[0, [0, 0, 0, 0]], [147, [0, 1, 4, 7]], [9999, [9, 9, 9, 9]], [12345, [9, 9, 9, 9]]])('%i on the drums', async (number, digits) => {
