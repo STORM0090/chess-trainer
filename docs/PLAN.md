@@ -19,7 +19,7 @@ project; `docs/DECISIONS.md` keeps the reasons. Every stage has its own branch, 
 | M8a (merged into `main`, 2026-12-22) | Exercises from the owner's own games (PGN, on the device only) | `docs/QA/M8a.md`: import a real chess.com export | medium |
 | M8b (batch 5 texts only; merged into `main`, 2026-12-22) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
 | M10 to M13, traps T1 and T2 (approved 2026-12-23; M10 built) | Sounds, clocks, styles, StormTrack with a 3D piece, 16 traps | section "Stages after the first release" | |
-| M9 (approved, not started; after M10) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | the checklist in "M9" below | medium |
+| M9 (built on `m9`, waits for the owner's pass) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | `docs/QA/M9.md` | medium |
 | M8c (on hold; after M13) | Basic mates and simple pawn endgames against the engine | to be written | large |
 
 Dependencies that need the owner's approval when their stage starts: `@playwright/test` (M2,
@@ -232,7 +232,10 @@ target square; one row of moves with badges; explanation with two buttons; "back
   | | !! | ! | Best | Excellent | Good | Book | ?! | ? | ?? | Missed mate | Missed win | No badge |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
   | Player, 606 moves | 0 | 8 | 114 | 153 | 70 | 37 | 81 | 33 | 74 | 10 | 6 | 20 |
-  | Opponents, 607 moves | 0 | 5 | 135 | 159 | 71 | 36 | 71 | 34 | 78 | 2 | 7 | 9 |
+  | Opponents, 607 moves | 0 | 5 | 135 | 159 | 71 | 36 | 71 | 34 | 80 | 2 | 5 | 9 |
+
+  (The trial code had 78 and 7 for the opponents: it took the end of the eight half-moves for quiet in the middle of a
+  trade. Corrected in the review of M9.)
 
   - Against 1,000,000 nodes 80% of the badges are the same (89% before "excellent" and "good" existed): the new
     differences are mostly between best, excellent and good, so the finer badges are less certain.
@@ -317,12 +320,12 @@ file, as now.
 | --- | --- | --- |
 | v0.9.0 (measured) | 814 | 117.8 |
 | M10, more screens loaded on demand (measured) | +17 | -7.2 |
-| M9 review, report and opening book | +71 | 0 (loaded with the screen) |
+| M9 review, report and opening book (measured) | +68 | +2 (texts and the seven sounds) |
 | M11 clocks | +12 | +2 |
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
 | 16 traps | +39 | +11 |
-| **Estimate** | **about 1,149 of 1,200** | **about 125 of 130** |
+| **Estimate** | **about 1,146 of 1,200** | **about 127 of 130** |
 
 It fits without raising the budget. The narrow place is the start-up scripts. The plan first said
 109.6 kB: `check:size` missed imports written without a space by the minifier, so two files were not
