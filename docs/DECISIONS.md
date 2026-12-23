@@ -26,6 +26,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Exercises from the owner's games (M8a) | PGN, mining rules, storage 4, format 6 |
 | Reminders after the owner's pass (M7) | Step 13 failed: facts, diagnostics, offer after a met norm |
 | Sounds, vibration, drag (M10) | Synthesised sounds, when they play, drag, lazy screens, size check, format 7 |
+| Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -634,6 +635,35 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
   space, and such imports were missed. v0.9.0 was 117.8 kB, not 109.6; M10 is 110.6 of 130.
 - **Progress file format 7**: `soundOn`, `vibrationOn`, both on by default, and `soundVolume`. The first
   previews wrote format 7 without the volume; such a file opens with "обычно". IndexedDB stays at 4.
+
+## Game review (M9, 2026-12-23)
+
+The rules and their measurements are in `docs/PLAN.md`, "M9"; here only what was decided while building.
+
+- **The rules are pure functions** (`src/core/review.ts`); the engine and the book are passed in. Run on the
+  stored searches of the owner's 22 games, the code of the app gives the counts of the plan for all
+  eleven badges and the same accuracies. Two missed wins of the opponents became blunders after the independent
+  review: a trade that went on after the eighth half-move had been taken for a quiet position.
+- **Order of the work**: position, badge, position, badge. So the badges appear in the order of the game, and
+  the second searches for "!!" and "!" do not wait for the end.
+- **The engine works only while the report or the walk is open.** Leaving stops it after the current search,
+  coming back goes on where it stopped. It is the same engine and the same queue as the bot's.
+- **Time limit of one search: 2.5 s.** On the desktop a search takes about 0.4 s, so it only cuts off a slow or hot
+  phone. "Диагностика" shows positions, searches, seconds, speed and the longest search.
+- **A score that is only a bound is not taken** (`lowerbound`, `upperbound`): the last finished one counts.
+- **Opening book**: 32-bit keys (FNV-1a) of the position without the move counters; the build script stops if two
+  positions share a key. Another position could share one with a chance of about 1 in 500,000.
+- **The read games stay in memory while a review from the list is open**, with the names, so that "К моим
+  партиям" leads back to the list and not to an empty field. Nothing is written anywhere.
+- **"Следующая ошибка" starts again after the last one**, but only when the analysis is finished: before that the
+  button is grey at the end of what is known.
+- **"Найди сам" and "Показать лучший ход" also stand at the opponent's mistakes**; "Следующая ошибка" goes through
+  the player's own only, as planned.
+- **Two rules changed by the owner after the review** (2026-12-23): a fourth explanation, "После этого хода можно поставить мат в N
+  ходов", only when chess.js confirms that the engine's line ends in mate; no "!" when the position is still won
+  (from +3.0, or a forced mate) after the second-best move. On the 22 games: 41 of 396 marked moves have the new
+  text, 29 of them had "Есть ход лучше." before; 10 "!" instead of 13.
+- The short review after a bot game (`findMistakes`, three mistakes at 20,000 nodes) is removed with its tests.
 
 ## Known open points
 

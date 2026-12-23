@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { reviewLog } from '../../engine/bot-analyse';
 import { engineScriptUrl } from '../../engine/engine-files';
 import { UciEngine } from '../../engine/uci-client';
 import { fmt, t } from '../../i18n';
@@ -130,6 +131,19 @@ function reminderRows(reminders: ReminderDiagnostics | undefined): Row[] {
   ];
 }
 
+/** The last game review: how fast the engine is on this device. Nothing about the game. */
+function reviewRows(): Row[] {
+  const { positions, searches, milliseconds, nodes, longest } = reviewLog;
+  if (searches === 0) return [];
+  return [
+    [t.diag.reviewPositions, String(positions)],
+    [t.diag.reviewSearches, String(searches)],
+    [t.diag.reviewTime, `${(milliseconds / 1000).toFixed(1)} ${t.diag.seconds}`],
+    [t.diag.reviewSpeed, `${Math.round(nodes / milliseconds)} ${t.diag.knps}`],
+    [t.diag.reviewLongest, `${Math.round(longest)} ${t.diag.ms}`],
+  ];
+}
+
 async function runEngineTest(): Promise<EngineReport> {
   const started = performance.now();
   let engine: UciEngine | undefined;
@@ -223,6 +237,7 @@ export function DiagScreen() {
     [t.diag.sectionDevice, deviceRows()],
     [t.diag.sectionStorage, storageRows(storage)],
     [t.diag.sectionReminders, reminderRows(reminders)],
+    [t.diag.sectionReview, reviewRows()],
     [t.diag.sectionEngine, [[t.diag.engineResult, engineVerdict(engine)], ...engineRows(engine)]],
   ];
 
@@ -247,7 +262,7 @@ export function DiagScreen() {
     setStorage(await readStorage());
   };
 
-  const [appSection, deviceSection, storageSection, reminderSection] = sections;
+  const [appSection, deviceSection, storageSection, reminderSection, reviewSection] = sections;
 
   return (
     <div class="screen diag-screen">
@@ -285,6 +300,7 @@ export function DiagScreen() {
         </button>
       </section>
 
+      {reviewSection && reviewSection[1].length > 0 && <Section title={reviewSection[0]} rows={reviewSection[1]} />}
       {appSection && <Section title={appSection[0]} rows={appSection[1]} />}
       {deviceSection && <Section title={deviceSection[0]} rows={deviceSection[1]} />}
       {storageSection && <Section title={storageSection[0]} rows={storageSection[1]} />}

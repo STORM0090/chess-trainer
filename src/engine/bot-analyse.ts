@@ -1,9 +1,11 @@
-// The engine in a Web Worker as the bot's "analyse" function. One engine for the whole app,
-// started on first use and kept, so a game does not reload 1.9 MB for every move.
+// The engine in a Web Worker: the bot's "analyse" function and the search of the game review.
+// One engine for the whole app, started on first use and kept, so a game does not reload 1.9 MB for every move.
 
 import { parseCandidates, type Analyse } from '../../shared/bot/policy.ts';
 import { engineScriptUrl } from './engine-files';
-import { UciEngine } from './uci-client';
+import { UciEngine, type SearchLimit } from './uci-client';
+import { parseBestMove, parseInfo } from './uci';
+import type { Evaluation, Search, SearchOptions } from '../core/review';
 
 /**
  * No search of the bot may take longer than this, whatever the node count: on a slow or hot phone the
@@ -47,12 +49,14 @@ function discard(uci: UciEngine): void {
   });
 }
 
-export const browserAnalyse: Analyse = (fen, { nodes, multipv, movetime = MOVE_TIME_LIMIT_MS }) => {
+/** One search after all that were asked for before it; gives what the engine printed and the time it took. */
+function runSearch(fen: string, limit: SearchLimit, multipv: number): Promise<{ output: string[]; milliseconds: number }> {
   const run = queue.then(async () => {
     const uci = await engine();
     try {
-      const lines = await uci.lines(fen, { nodes, movetime }, multipv);
-      return parseCandidates(lines);
+      const started = performance.now();
+      const output = await uci.lines(fen, limit, multipv);
+      return { output, milliseconds: performance.now() - started };
     } catch (error) {
       discard(uci);
       throw error;
@@ -60,4 +64,54 @@ export const browserAnalyse: Analyse = (fen, { nodes, multipv, movetime = MOVE_T
   });
   queue = run.catch(() => undefined);
   return run;
+}
+
+export const browserAnalyse: Analyse = async (fen, { nodes, multipv, movetime = MOVE_TIME_LIMIT_MS }) =>
+  parseCandidates((await runSearch(fen, { nodes, movetime }, multipv)).output);
+
+/** A search of the review ends after this long, whatever the node count (a slow or hot phone). */
+const REVIEW_TIME_LIMIT_MS = 2500;
+
+/** What the engine did for the last review; for the diagnostics page, in memory only. */
+export const reviewLog = { positions: 0, searches: 0, milliseconds: 0, nodes: 0, longest: 0 };
+
+export function resetReviewLog(positions: number): void {
+  Object.assign(reviewLog, { positions, searches: 0, milliseconds: 0, nodes: 0, longest: 0 });
+}
+
+/** The evaluation in the output of one search with one line. */
+export function parseEvaluation(output: string[]): Evaluation & { nodes: number } {
+  let nodes = 0;
+  let last: ReturnType<typeof parseInfo>;
+  let best: string | undefined;
+  const lines = new Map<string, string[]>();
+  for (const line of output) {
+    const info = parseInfo(line);
+    nodes = Math.max(nodes, info?.nodes ?? 0);
+    if (info?.score && !info.bound) last = info;
+    // The move may change after the last finished score: its line is then in a line with a bound.
+    if (info?.pv?.[0]) lines.set(info.pv[0], info.pv);
+    best ??= parseBestMove(line)?.bestMove;
+  }
+  if (!last?.score || best === undefined) throw new Error('The engine gave no evaluation');
+  const pv = last.pv?.[0] === best ? last.pv : (lines.get(best) ?? [best]);
+  return { [last.score.type]: last.score.value, best, pv, nodes };
+}
+
+async function evaluate(fen: string, { nodes, only }: SearchOptions) {
+  const { output, milliseconds } = await runSearch(fen, { nodes, movetime: REVIEW_TIME_LIMIT_MS, searchmoves: only }, 1);
+  const { nodes: searched, ...evaluation } = parseEvaluation(output);
+  return { evaluation, searched, milliseconds };
+}
+
+/** One search for a move the player tries out: not part of the numbers of the review. */
+export const answerSearch: Search = async (fen, options) => (await evaluate(fen, options)).evaluation;
+
+export const reviewSearch: Search = async (fen, options) => {
+  const { evaluation, searched, milliseconds } = await evaluate(fen, options);
+  reviewLog.searches++;
+  reviewLog.nodes += searched;
+  reviewLog.milliseconds += milliseconds;
+  reviewLog.longest = Math.max(reviewLog.longest, milliseconds);
+  return evaluation;
 };

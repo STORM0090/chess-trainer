@@ -95,5 +95,6 @@ and `docs/archive/` only for the topic at hand, by section or grep, never whole.
 - `npm run verify`: verify every trap, update trap files, the cache and the ROADMAP catalogue
 - `npm run bot:calibrate -- --players 0,0.5,1 --games 40`: bot self-play matches (minutes; see `docs/DECISIONS.md`)
 - `npm run build:puzzles`: rebuild `content/puzzles/` from the Lichess archive in `.cache/lichess/`
+- `npm run build:openings`: rebuild `content/openings/book.json` from the files in `.cache/openings/`
 - `npm run explain:facts -- <trap id>`: facts about the lines of a trap, for writing explanations
 - `npm run explain:apply -- docs/explanations/batch-<n>.md`: copy reviewed texts into the trap files

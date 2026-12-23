@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import type { Square } from 'chess.js';
 import { moveEffect } from '../src/core/move-sound';
-import { SOUND_NAMES, synthesise, type SoundName } from '../src/core/sound-synthesis';
+import { BADGE_SOUND_NAMES, SOUND_NAMES, synthesise, type SoundName } from '../src/core/sound-synthesis';
 import { GAIN } from '../src/platform/sound';
 
 const START = new Chess().fen();
@@ -54,7 +54,9 @@ describe('the sound of a move', () => {
 describe('the synthesised sounds', () => {
   const RATE = 48_000;
 
-  it.each([...SOUND_NAMES])('%s is clean', (name) => {
+  const ALL = [...SOUND_NAMES, ...BADGE_SOUND_NAMES];
+
+  it.each(ALL)('%s is clean', (name) => {
     const samples = synthesise(name, RATE);
     let peak = 0;
     let sum = 0;
@@ -83,14 +85,14 @@ describe('the synthesised sounds', () => {
   };
 
   it('moves are the quietest, the rest only a little louder', () => {
-    for (const name of SOUND_NAMES) {
+    for (const name of ALL) {
       const frequent = name === 'move' || name === 'capture' || name === 'castle';
       expect(loudness(name), name).toBeGreaterThan(frequent ? -27 : -24);
       expect(loudness(name), name).toBeLessThan(frequent ? -24.5 : -22);
     }
   });
 
-  it.each([...SOUND_NAMES])('%s has no click: next to nothing above 2.5 kHz', (name) => {
+  it.each(ALL)('%s has no click: next to nothing above 2.5 kHz', (name) => {
     const samples = synthesise(name, RATE);
     // The difference of neighbours grows with the frequency: a pure tone of 2.5 kHz gives 0.33.
     let steps = 0;
@@ -100,6 +102,11 @@ describe('the synthesised sounds', () => {
       all += (samples[i] ?? 0) ** 2;
     }
     expect(Math.sqrt(steps / all)).toBeLessThan(0.12);
+  });
+
+  it('every sound has a length of its own: the browser tests know them by it', () => {
+    const lengths = ALL.map((name) => (synthesise(name, RATE).length / RATE).toFixed(2));
+    expect(new Set(lengths).size).toBe(ALL.length);
   });
 
   it('a move is short and starts at once', () => {

@@ -14,6 +14,8 @@ export type Route =
   | { name: 'review'; id: string }
   | { name: 'games' }
   | { name: 'gamesPractice' }
+  | { name: 'report' }
+  | { name: 'reportMoves' }
   | { name: 'play' }
   | { name: 'playTrap'; id: string }
   | { name: 'puzzles' }
@@ -40,6 +42,8 @@ export function parseRoute(hash: string): Route {
   if (path === 'licenses') return { name: 'licenses' };
   if (path === 'games') return { name: 'games' };
   if (path === 'games/practice') return { name: 'gamesPractice' };
+  if (path === 'report') return { name: 'report' };
+  if (path === 'report/moves') return { name: 'reportMoves' };
   if (path === 'play') return { name: 'play' };
   const playTrap = PLAY_TRAP.exec(path)?.[1];
   if (playTrap) return { name: 'playTrap', id: playTrap };
@@ -71,11 +75,14 @@ export function routeHref(route: Exclude<Route, { name: 'notFound' }>): string {
       return '#/puzzles/test';
     case 'gamesPractice':
       return '#/games/practice';
+    case 'reportMoves':
+      return '#/report/moves';
     case 'playTrap':
       return `#/play/trap/${route.id}`;
     case 'puzzleTheme':
       return `#/puzzles/theme/${route.theme}`;
     case 'games':
+    case 'report':
     case 'play':
     case 'traps':
     case 'session':

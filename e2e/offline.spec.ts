@@ -6,6 +6,7 @@ import { loadPuzzles, playMove, solvePuzzle, watchForErrors } from './helpers.ts
 test.use({ serviceWorkers: 'allow' });
 
 test('the app works offline after the first visit', async ({ page, context }) => {
+  test.setTimeout(90_000);
   const problems = watchForErrors(page);
   const puzzles = await loadPuzzles();
 
@@ -16,6 +17,10 @@ test('the app works offline after the first visit', async ({ page, context }) =>
   await expect(ready).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Закрыть' }).tap();
   await expect(ready).toHaveCount(0);
+  // The engine is not part of the first download: it is kept after its first use.
+  await page.goto('./#/play');
+  await expect(page.getByRole('button', { name: 'Начать партию' })).toBeEnabled({ timeout: 30_000 });
+  await page.goto('./');
 
   await context.setOffline(true);
   await page.reload();
@@ -41,6 +46,14 @@ test('the app works offline after the first visit', async ({ page, context }) =>
   await expect(page.getByText('Послушать звуки')).toBeVisible();
   await page.goto('./#/games');
   await expect(page.getByRole('heading', { level: 1, name: 'Мои партии' })).toBeVisible();
+  // The review needs the engine and the opening book.
+  await page.getByRole('textbox').fill('1. e4 e5 2. Nf3 Nc6 *');
+  await page.getByRole('button', { name: 'Прочитать' }).tap();
+  await page.getByRole('radio', { name: 'Белые' }).tap();
+  await page.getByRole('button', { name: 'Разобрать одну партию' }).tap();
+  await page.locator('.line-button').tap();
+  await expect(page.locator('[data-accuracy="own"]')).toHaveText(/%/, { timeout: 60_000 });
+  await expect(page.locator('[data-row="book"]')).toContainText('Книга');
   await page.goto('./#/play');
   await expect(page.getByText('Уровень 1 из 13')).toBeVisible();
 

@@ -1,5 +1,5 @@
 import { SOUND_VOLUMES } from '../../core/progress';
-import { SOUND_NAMES } from '../../core/sound-synthesis';
+import { BADGE_SOUND_NAMES, SOUND_NAMES } from '../../core/sound-synthesis';
 import { t } from '../../i18n';
 import { playSound, releaseSpeaker } from '../../platform/sound';
 import { canVibrate, vibrate } from '../../platform/vibration';
@@ -66,6 +66,14 @@ export function FeedbackPanel() {
             // Plays with the switch off as well: this is where one listens before deciding.
             <button key={name} type="button" class="button" onClick={() => playSound(name, ASKED_FOR_MS)}>
               {t.sounds.names[name]}
+            </button>
+          ))}
+        </div>
+        <h3 class="panel-title">{t.sounds.badgeTitle}</h3>
+        <div class="sound-buttons">
+          {BADGE_SOUND_NAMES.map((name) => (
+            <button key={name} type="button" class="button" onClick={() => playSound(name, ASKED_FOR_MS)}>
+              {t.analysis.badges[name]}
             </button>
           ))}
         </div>

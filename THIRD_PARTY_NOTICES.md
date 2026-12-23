@@ -36,6 +36,7 @@ generated file with the full texts is part of stage M7, before the first APK rel
 | Content | Source | License | Notes |
 | --- | --- | --- | --- |
 | Puzzles in `content/puzzles/lichess.json` | Lichess puzzle database, https://database.lichess.org/#puzzles | CC0 1.0 | 1,896 puzzles chosen by `scripts/build-puzzles.ts`; the archive and the choice are described in `content/puzzles/README.md`. CC0 asks for no attribution; the source is named here and in the app anyway. |
+| Opening book in `content/openings/book.json` | https://github.com/lichess-org/chess-openings at `48a8c0e` | CC0 1.0 | 7,982 positions of 3,865 named lines as 32-bit keys, without the names, made by `scripts/build-openings.ts`. Used for the badge "Книга" of the game review. |
 
 ## Artwork
 

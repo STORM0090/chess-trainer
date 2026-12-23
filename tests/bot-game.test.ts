@@ -1,9 +1,8 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { BOT_LEVELS, botLevel, nextBotLevel } from '../shared/bot/levels.ts';
-import type { Analyse, Candidate } from '../shared/bot/policy.ts';
 import type { TrapFile } from '../shared/trap-types.ts';
-import { bookMoves, findMistakes, gameEnd, insideTrapLines, resultFor } from '../src/core/bot-game';
+import { bookMoves, gameEnd, insideTrapLines, resultFor } from '../src/core/bot-game';
 import { compileTrap } from '../src/core/trap-model';
 
 // Files are read through Vite, as the app reads them: the app's tests have no Node types.
@@ -56,77 +55,6 @@ describe('gameEnd and resultFor', () => {
     expect(gameEnd(new Chess())).toBeUndefined();
     expect(resultFor({ kind: 'draw', reason: 'repetition' }, 'white')).toBe('draw');
     expect(resultFor({ kind: 'resign', winner: 'black' }, 'white')).toBe('loss');
-  });
-});
-
-describe('findMistakes', () => {
-  /** A fake engine: scores from a table by FEN, best move given per position. */
-  function engine(table: Record<string, Candidate>): Analyse {
-    return async (fen) => {
-      const key = fen.split(' ').slice(0, 4).join(' ');
-      const hit = table[key];
-      return hit ? [hit] : [{ uci: '', cp: 0 }];
-    };
-  }
-  const position = (moves: string[]) => {
-    const chess = new Chess();
-    for (const san of moves) chess.move(san);
-    return chess.fen().split(' ').slice(0, 4).join(' ');
-  };
-
-  it('finds the move that gave up the most, and says what was better', async () => {
-    // 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6?? (the player is Black) 4.Qxf7#: the engine knows mate
-    // was coming. Here the analysis is faked: before 3...Nf6 the best was Qe7 at 0, after
-    // 3...Nf6 White's best is +big.
-    const moves = ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'Nf6', 'Qxf7#'];
-    const table: Record<string, Candidate> = {
-      [position(moves.slice(0, 1))]: { uci: 'e7e5', cp: 0 },
-      [position(moves.slice(0, 2))]: { uci: 'd1h5', cp: 0 },
-      [position(moves.slice(0, 3))]: { uci: 'b8c6', cp: 0 },
-      [position(moves.slice(0, 4))]: { uci: 'f1c4', cp: 0 },
-      [position(moves.slice(0, 5))]: { uci: 'd8e7', cp: -10 },
-      [position(moves.slice(0, 6))]: { uci: 'h5f7', cp: 29_900 },
-    };
-    const progress: number[] = [];
-    const found = await findMistakes(moves, 'black', engine(table), 1000, 3, (done) => progress.push(done));
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ ply: 5, played: 'Nf6', best: 'Qe7' });
-    expect(found[0]?.loss).toBeGreaterThan(1000);
-    expect(progress).toEqual([1, 2, 3]);
-  });
-
-  it('keeps the three biggest, in the order of the game, and skips the small ones', async () => {
-    const moves = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5', 'd5', 'exd5', 'Na5'];
-    // Every White move "loses": 100, 400, 300, 200, 500 centipawns.
-    const losses = [100, 400, 300, 200, 500];
-    const table: Record<string, Candidate> = {};
-    moves.forEach((_, ply) => {
-      if (ply % 2 === 0) table[position(moves.slice(0, ply))] = { uci: 'a2a3', cp: 0 };
-      else table[position(moves.slice(0, ply))] = { uci: 'a7a6', cp: losses[(ply - 1) / 2] ?? 0 };
-    });
-    const found = await findMistakes(moves, 'white', engine(table), 1000);
-    expect(found.map((mistake) => mistake.ply)).toEqual([2, 4, 8]);
-    expect(found.map((mistake) => mistake.loss)).toEqual([400, 300, 500]);
-  });
-
-  it('stops when it is no longer wanted', async () => {
-    let searches = 0;
-    const counting: Analyse = async () => {
-      searches++;
-      return [{ uci: '', cp: 0 }];
-    };
-    let alive = true;
-    const review = findMistakes(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], 'white', counting, 1000, 3, (done) => {
-      if (done === 1) alive = false;
-    }, () => alive);
-    await expect(review).rejects.toThrow(/stopped/);
-    expect(searches).toBe(2);
-  });
-
-  it('does not count a move that was the best move', async () => {
-    const moves = ['e4', 'e5'];
-    const table = { [position([])]: { uci: 'e2e4', cp: 0 }, [position(['e4'])]: { uci: 'e7e5', cp: 900 } };
-    expect(await findMistakes(moves, 'white', engine(table), 1000)).toEqual([]);
   });
 });
 

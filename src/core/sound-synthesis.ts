@@ -11,10 +11,14 @@
 
 import type { MoveSound } from './move-sound';
 
-export type SoundName = MoveSound | 'wrong' | 'end';
+/** The badges of the game review that have a sound; the others keep the sound of the move. */
+export const BADGE_SOUND_NAMES = ['brilliant', 'only', 'inaccuracy', 'mistake', 'blunder', 'missedMate', 'missedWin'] as const;
+export type BadgeSound = (typeof BADGE_SOUND_NAMES)[number];
+
+export type SoundName = MoveSound | 'wrong' | 'end' | BadgeSound;
 
 /** In the order of the settings list. */
-export const SOUND_NAMES: readonly SoundName[] = ['move', 'capture', 'check', 'castle', 'promotion', 'mate', 'wrong', 'end'];
+export const SOUND_NAMES: readonly Exclude<SoundName, BadgeSound>[] = ['move', 'capture', 'check', 'castle', 'promotion', 'mate', 'wrong', 'end'];
 
 /** One strike: adds itself to the samples. */
 type Strike = (out: Float32Array, rate: number) => void;
@@ -110,6 +114,16 @@ const RECIPES: Record<SoundName, Recipe> = {
   },
   // Two dull steps down: "not this one", without a scolding buzz.
   wrong: { seconds: 0.5, peak: 0.13, strikes: [bar(0, 311.1, 0.8, 0.08), bar(0.13, 246.9, 1, 0.12)] },
+  // The badges: no knock, told apart by the number of notes and where they go.
+  brilliant: { seconds: 1.3, peak: 0.14, strikes: [bar(0, 523.3, 0.45, 0.16), bar(0.12, 659.3, 0.45, 0.16), bar(0.24, 784, 0.45, 0.18), bar(0.36, 1046.5, 0.45, 0.36)] },
+  only: { seconds: 0.8, peak: 0.15, strikes: [bar(0, 440, 0.5, 0.14), bar(0.14, 659.3, 0.5, 0.26)] },
+  inaccuracy: { seconds: 0.45, peak: 0.137, strikes: [bar(0, 293.7, 1, 0.12)] },
+  mistake: { seconds: 0.7, peak: 0.119, strikes: [bar(0, 440, 0.8, 0.12), bar(0.17, 370, 0.9, 0.18)] },
+  blunder: { seconds: 1.1, peak: 0.144, strikes: [bar(0, 392, 0.7, 0.12), bar(0.16, 311.1, 0.75, 0.14), bar(0.33, 220, 1, 0.32)] },
+  // The mate melody breaks off and falls.
+  missedMate: { seconds: 1, peak: 0.132, strikes: [bar(0, 392, 0.6, 0.2), bar(0.15, 523.3, 0.6, 0.18), bar(0.36, 246.9, 0.9, 0.24)] },
+  // Up, and back to where it began.
+  missedWin: { seconds: 0.9, peak: 0.15, strikes: [bar(0, 392, 0.7, 0.14), bar(0.15, 587.3, 0.6, 0.16), bar(0.32, 392, 0.7, 0.24)] },
   end: { seconds: 1.2, peak: 0.175, strikes: [bar(0, 523.3, 0.5, 0.26), bar(0.19, 392, 0.5, 0.36), bar(0.19, 329.6, 0.35, 0.36)] },
 };
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
+  gameChoices,
   gamesOf,
   likelyPlayer,
   MAX_PGN_CHARS,
@@ -29,6 +30,7 @@ import {
   removeOwnExercise,
   useStore,
 } from '../../storage/store';
+import { openReview } from '../report/review-state';
 import { LineDrill, type DrillResult } from '../drill/LineDrill';
 import { PuzzleHead } from '../puzzle/PuzzleParts';
 import { EngineNotice, useEngine } from './PlayScreen';
@@ -37,6 +39,8 @@ import { EngineNotice, useEngine } from './PlayScreen';
 const MAX_GAMES = 20;
 /** Names offered when it is not clear who the player is. */
 const MAX_NAMES = 6;
+/** Games of the list to choose from that are shown at once. */
+const LIST_STEP = 30;
 
 /** What one run did, and where the next one goes on. */
 interface RunResult {
@@ -54,24 +58,32 @@ interface RunResult {
 type Stage =
   | { step: 'input'; problem?: 'unreadable' | 'tooBig' }
   | { step: 'reading'; done: number; total: number }
-  | { step: 'read'; games: ReadGame[]; skipped: number; names: PlayerName[] }
+  | { step: 'read'; games: ReadGame[]; skipped: number; names: PlayerName[]; choosing?: boolean }
   | { step: 'running'; game: number; games: number; done: number; total: number; stopping: boolean }
   | { step: 'done'; result: RunResult };
+
+/**
+ * The games that were read last, for the way back from a review to the list. In memory only,
+ * until other games are read or the player leaves the list.
+ */
+let kept: { stage: Extract<Stage, { step: 'read' }>; who: string } | undefined;
 
 /** Import of the player's own games and the list of exercises made from them. */
 export function GamesScreen() {
   const { data } = useStore();
   const [engine, retry] = useEngine();
   const [text, setText] = useState('');
-  const [stage, setStage] = useState<Stage>({ step: 'input' });
+  const [stage, setStage] = useState<Stage>(() => kept?.stage ?? { step: 'input' });
   /** The key of a name from the games, or a colour when the games have no names. */
-  const [who, setWho] = useState<string>();
+  const [who, setWho] = useState(() => kept?.who);
+  const [listed, setListed] = useState(LIST_STEP);
   const [confirmClear, setConfirmClear] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   const stop = useRef(false);
   useEffect(() => {
     alive.current = true;
+    kept = undefined;
     return () => {
       alive.current = false;
     };
@@ -146,6 +158,8 @@ export function GamesScreen() {
   };
 
   const queue = stage.step === 'read' ? queueOf(stage.games, stage.names, who) : [];
+  const choices =
+    stage.step === 'read' && stage.choosing && who !== undefined ? gameChoices(stage.games, who, stage.names.length === 0) : [];
   const askStop = () => {
     stop.current = true;
     setStage((current) => (current.step === 'running' ? { ...current, stopping: true } : current));
@@ -241,7 +255,7 @@ export function GamesScreen() {
               </button>
             </>
           )}
-          {stage.step === 'read' && stage.games.length > 0 && (
+          {stage.step === 'read' && stage.games.length > 0 && !stage.choosing && (
             <>
               <p>
                 {fmt(t.games.readCount, { n: stage.games.length })}{' '}
@@ -276,6 +290,17 @@ export function GamesScreen() {
                 >
                   {t.games.find}
                 </button>
+                <button
+                  type="button"
+                  class="button"
+                  disabled={queue.length === 0}
+                  onClick={() => {
+                    setListed(LIST_STEP);
+                    setStage({ ...stage, choosing: true });
+                  }}
+                >
+                  {t.games.reviewOne}
+                </button>
                 <button type="button" class="button" onClick={() => setStage({ step: 'input' })}>
                   {t.games.back}
                 </button>
@@ -284,6 +309,44 @@ export function GamesScreen() {
           )}
           {stage.step === 'running' && <p>{fmt(t.games.running, { game: stage.game, games: stage.games })}</p>}
         </div>
+        {stage.step === 'read' && stage.choosing && who !== undefined && (
+          <>
+            <p class="hint-text">{t.games.chooseGame}</p>
+            <ul class="line-list">
+              {choices.slice(0, listed).map(({ moves, side, opponent, date }, index) => (
+                <li key={index}>
+                  <a
+                    class="line-button"
+                    href={routeHref({ name: 'report' })}
+                    onClick={() => {
+                      kept = { stage, who };
+                      openReview(moves, side, { kind: 'games' });
+                    }}
+                  >
+                    <span class="line-button-text">
+                      <span class="line-button-title player-line">{opponent || t.games.noName}</span>
+                      <span class="line-button-move">
+                        <span class={`side-dot side-dot-${side}`} aria-hidden="true" />
+                        {[t.learn.playAs[side], date].filter(Boolean).join(', ')}
+                      </span>
+                    </span>
+                    <span class="line-button-result">
+                      {fmt(t.games.gameLength, { n: Math.ceil(moves.length / 2), moves: plural(Math.ceil(moves.length / 2), t.plural.move) })}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {choices.length > listed && (
+              <button type="button" class="button" onClick={() => setListed(listed + LIST_STEP)}>
+                {fmt(t.games.moreGames, { n: choices.length - listed })}
+              </button>
+            )}
+            <button type="button" class="button" onClick={() => setStage({ ...stage, choosing: false })}>
+              {t.games.back}
+            </button>
+          </>
+        )}
         {stage.step === 'running' && (
           <>
             {/* Outside the live region: a screen reader would read every move. */}
