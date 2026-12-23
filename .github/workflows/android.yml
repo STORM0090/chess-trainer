@@ -12,6 +12,7 @@ on:
     branches:
       - 'm[7-9]*'
       - 'm[1-9][0-9]*'
+      - 'traps-*'
   workflow_dispatch:
 
 permissions:
