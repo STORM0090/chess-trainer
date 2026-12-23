@@ -144,7 +144,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     };
     let walking = 0;
     for (const { man, x, z } of feet) {
-      const wide = (FEET[man.kind] + (man.storm ? 0.055 : 0)) * SCALE;
+      const wide = (FEET[man.kind] + (shapeFor(man) === 'storm' ? 0.055 : 0)) * SCALE;
       if (man.from === man.square && !man.taken) marks.squares[indexOf(man.square, black) * 2 + 1] = wide;
       else if (!man.taken && walking < 2) marks.walking.set([x, z, wide], 3 * walking++);
     }
@@ -170,7 +170,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     const share = calm.matches ? 1 : (now - setOff) / MOVE_MS;
     const up = chosen ? (calm.matches ? 1 : Math.min(1, (now - chosen.at) / LIFT_MS)) : 0;
     if (share >= 1 && isMoving(men)) men = settled(men);
-    const { black, snow, storm } = position;
+    const { black, snow } = position;
     const feet: { man: Man; x: number; z: number }[] = [];
     const figures = men.map((man): Figure => {
       const { x, y, z, size } = poseOf(man, share, black);
@@ -178,14 +178,15 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       const own = chosen?.square === man.square && !man.taken;
       const air = own ? ease(up) : man.from === raised && man.from !== man.square ? 1 - ease(Math.min(1, share)) : 0;
       const mine = man.white !== black;
+      const shape = shapeFor(man);
       return {
-        shape: man.storm && storm && scene?.has('storm') ? 'storm' : man.kind,
+        shape,
         white: man.white,
         x,
         y: y + LIFT * air,
         z,
         size: size * SCALE,
-        turn: (man.storm ? STORM_TURN : TURNS[man.kind]) + (mine ? 0 : Math.PI),
+        turn: (shape === 'storm' ? STORM_TURN : TURNS[man.kind]) + (mine ? 0 : Math.PI),
         snow: fall && snow && !man.taken && man.from === man.square ? (snow.pieces[man.square] ?? 0) : 0,
         glow: man.square === threatened && !man.taken && !own ? -1 : air,
       };
