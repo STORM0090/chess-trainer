@@ -10,14 +10,14 @@ progress is lost** (unless a progress file was saved first: "Ещё", "Данн�
 
 ## 0. What is needed
 
-- A JDK with `keytool`. Android Studio brings one: `C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe`.
-  Any JDK 17 or later works too. Check in PowerShell:
+- A JDK 17 or later, for its `keytool`. The owner's machine has one (Temurin 17) on the PATH.
+  Check in PowerShell:
 
   ```powershell
-  & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -help
+  keytool -help
   ```
 
-  If the file is elsewhere, use that path in the commands below.
+  If PowerShell does not know `keytool`, use the full path of `bin\keytool.exe` in a JDK.
 - The GitHub CLI `gh`, signed in by the owner (`gh auth status` shows the account).
 - A password manager (for the two passwords) and a second offline medium (a USB stick) for a
   copy of the key file.
@@ -30,7 +30,7 @@ that is not synced anywhere public. In PowerShell:
 ```powershell
 New-Item -ItemType Directory -Force D:\keys
 Set-Location D:\keys
-& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore chess-trainer-release.jks -alias chess-trainer -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Chess Trainer"
+keytool -genkeypair -v -keystore chess-trainer-release.jks -alias chess-trainer -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Chess Trainer"
 ```
 
 (If there is no drive `D:`, use any folder outside the project, for example
@@ -72,8 +72,8 @@ After `m7` is merged into `main`, a tag starts the release workflow. In the proj
 Set-Location "C:\Git Hub Projects\Chess Trainer"
 git switch main
 git pull
-git tag v0.8.0
-git push origin v0.8.0
+git tag v0.9.0
+git push origin v0.9.0
 ```
 
 The tag must be the version in `package.json` with a `v` in front; the workflow stops when
