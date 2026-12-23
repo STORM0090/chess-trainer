@@ -9,6 +9,7 @@
 import { Chess } from 'chess.js';
 import type { PuzzleEntry } from '../../shared/puzzle-types.ts';
 import type { Analyse, Candidate } from '../../shared/bot/policy.ts';
+import { fnv1a } from '../../shared/position-key.ts';
 import { isOwnId } from './tactics';
 
 export { isOwnId };
@@ -224,15 +225,25 @@ export function gamesOf(games: ReadGame[], key: string): PlayerGame[] {
   );
 }
 
-/** FNV-1a, as eight hex digits. */
-function hash(text: string): string {
-  let value = 0x811c9dc5;
-  for (let index = 0; index < text.length; index++) {
-    value ^= text.charCodeAt(index);
-    value = Math.imul(value, 0x01000193) >>> 0;
-  }
-  return value.toString(16).padStart(8, '0');
+/** A game in the list to choose one for the review. The opponent is shown there and nowhere else. */
+export interface GameChoice extends PlayerGame {
+  opponent: string;
+  /** "DD.MM.YYYY", or empty. */
+  date: string;
 }
+
+/** The games of the chosen player (a name key, or a colour when the games have no names). */
+export function gameChoices(games: ReadGame[], who: string, byColour: boolean): GameChoice[] {
+  return games.flatMap(({ white, black, moves, date }): GameChoice[] => {
+    const side = byColour ? (who as Side) : playerKey(white) === who ? 'white' : playerKey(black) === who ? 'black' : undefined;
+    if (side === undefined) return [];
+    const name = side === 'white' ? black : white;
+    return [{ moves, side, opponent: name === '?' ? '' : name, date: date.slice(0, 10).split('.').reverse().join('.') }];
+  });
+}
+
+/** Eight hex digits. */
+const hash = (text: string): string => fnv1a(text).toString(16).padStart(8, '0');
 
 export interface MiningRules {
   /** Engine nodes per search. */
