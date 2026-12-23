@@ -611,8 +611,10 @@ Sixteen findings, all fixed on `m8a`; the table is in `docs/QA/M8a.md`. Decision
 - **`npm audit` on 2026-12-23, before the release APK: 12 (1 critical, 6 high, 5 moderate), 0 in
   what is shipped.** All in build tools: `cross-spawn` (critical, on Windows), `tar`, `plist` and
   what depends on it (Capacitor CLI), `terser`, `glob`, `minimatch`, `workbox-build`,
-  `vite-plugin-pwa`. The owner released with this known; the ones with a fix without `--force`
-  are a separate change.
+  `vite-plugin-pwa`. The owner released with this known.
+  Updated the same day in the lock file only: `cross-spawn` 7.1.2, `terser` 5.51.4, `tar` 7.5.24.
+  Left: 10 (6 high, 4 moderate). `tar` is still listed: the fix is in 8.x, and Capacitor CLI
+  8.6.2 asks for `^7.5.3`; forcing 8.x under it is not done. `plist` waits for Capacitor too.
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
   data for opponent mistakes yet.
 - Reproducibility of verify across machines: confirmed on 2026-11-13. The manual workflow
