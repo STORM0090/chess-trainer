@@ -25,7 +25,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | Two faults found by the tests after the merge: buttons that jumped when the engine got ready; a report that stayed "8 из 9" | `m9b` | fixed and tested, merged into `main` on the owner's word, `v0.11.0` (2026-12-23) |
 | Traps T1: eight new traps, new lines of Scholar's Mate | `traps-1` | read and passed on the S24, merged into `main` (2026-12-23) **without a release: the APK comes with M11** (owner); iPad not checked |
 | M11 clocks, take-back, hints, premove | `m11` | in work since 2026-12-23, from `main` with T1 |
-| M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here.** Built and tested; waits for the owner's pass (`docs/QA/M12.md`) and the choice of a StormTrack look, then an independent review; merged after M11 |
+| M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own; not to be done here.** Passed on the S24 on 2026-12-23. Then, on the owner's word: only the look "Механизм" stays, the style "Реалистичный" is gone. Merged after M11, on the owner's word; the format of the progress file is 9 |
 | Traps T2 | none | plan approved; after the owner has read T1. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 

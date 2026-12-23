@@ -286,7 +286,7 @@ the badge "!?".
 
 Approved with the order and four decisions: trap practice does not count for StormTrack and a
 resigned game does; for Black the piece is the mirror one (g1, g8); skins show only on the piece
-screen and in "Реалистичный"; bullet does not move the bot level. The owner's six corrections are
+screen (the style "Реалистичный", which would have shown them too, was taken out later); bullet does not move the bot level. The owner's six corrections are
 worked in below. Each stage still starts only after an "ok".
 
 `v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`. Order of the next stages:
@@ -296,8 +296,8 @@ worked in below. Each stage still starts only after an "ok".
 | 1 | M10: sounds, vibration, drag | `m10` | Small; M9 needs the sound code for its badges |
 | 2 | M9: game review, now also for games with the bot | `m9` | Approved earlier; section "M9" |
 | 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
-| 4 | M12: styles | `m12` | Its "realistic" pieces and M13 share the 3D models |
-| 5 | M13: StormTrack and the 3D piece | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
+| 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23 |
+| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand |
 
@@ -422,12 +422,12 @@ on both sides; the screen locked for 20 seconds; take-back after a capture, cast
 
 ![Six ready-made styles](mockups/m12-styles.png)
 
-Pieces and board are chosen separately, or together as a ready-made style:
+**Five of the six stay: the owner took "Реалистичный" out after trying it on the phone (2026-12-23).** Pieces and
+board are chosen separately, or together as a ready-made style:
 
 | Style | Pieces | Licence |
 | --- | --- | --- |
 | Классика | cburnett, as now | GPLv2+ |
-| Реалистичный | pictures rendered from our own 3D models; the knight from Staunton-Pieces | ours; knight MIT |
 | Ретро | our own pixel version of cburnett | GPLv2+ |
 | Киберпанк | our own neon version of cburnett | GPLv2+ |
 | Турнирный | merida, green board | GPLv2+ |
@@ -437,12 +437,6 @@ Pieces and board are chosen separately, or together as a ready-made style:
   2026-12-23). Not taken: sets "for non-commercial use" (staunty, california, fresca and others),
   AGPL sets (pixel, pirouetti), the pieces of chess.com. Boards are our own CSS.
 - Each style has its own colours for the last move, check, hints and badges.
-- **"Реалистичный": king, queen and bishop are larger and easier to tell apart** (owner, 2026-12-23).
-  They were tall and thin, so at 48 pixels a square their heads were specks. Now they are shorter
-  and wider; the king has a large cross, the queen a crown of eight balls, the bishop a round head
-  with a dark slit. At the size of the phone board, before and after:
-
-![Realistic pieces at phone size, before and after](mockups/m12-realistic-phone.png)
 
 Checklist: every style in daylight and in the dark; pieces told apart at a glance, above all
 "Киберпанк"; a mixed choice; the choice after a restart; arrows and badges visible; no lag.
@@ -465,14 +459,15 @@ Checklist: every style in daylight and in the dark; pieces told apart at a glanc
   never leaves a wrong number; no running total is shown during the game.
 - Screen: the model turned by a finger, the number on a plate on its base, five skins, totals by
   kind of piece. The other pieces get skins without a plate.
-- Skins show on this screen and in the "Реалистичный" style; the flat sets have no material to
-  change.
+- Skins show on this screen; the flat sets have no material to change.
 - **Our own small WebGL renderer, not three.js**: a prototype drew the mockup with 4 kB gzipped,
   three.js needs 142 kB gzipped (620 KiB in the precache, over the budget). Five pieces are turned
   shapes made in code; the knight is the MIT model, reduced from 62,500 to 5,474 triangles.
 - It draws only while the piece moves; without WebGL there is a still picture.
+- **The look of the piece that counts is "Механизм"** (owner, 2026-12-23, out of three that were built): brass
+  rings, and a counter with four drums under the piece. "Молния" and "Циклон" are gone.
 
-Checklist: the mark is easy to see in all six styles and gone when the piece is captured; "+1" on
+Checklist: the mark is easy to see in all five styles and gone when the piece is captured; "+1" on
 every capture and only for this piece; a game with captures and a take-back, counted by hand; a game with Black; resignation;
 a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
 export and import.
