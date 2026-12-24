@@ -871,8 +871,8 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   tap, in the middle of the board with none); and in winter nobody could tell White from Black straight from above. Both rules are above. The rest: a chip
   that was lost while the board opened counted as ready; "Вернуть вид" could leave a view from half-way in the settings, and a tap stopped it; a counter or
   a snow that never came kept the board closed; the knight without its counter was turned wrongly and lost the counter when it was taken; a tap on the
-  counter itself missed; the flakes did not follow a window of another size; a next game that opens slowly now says so. The number on the
-  counter cannot be read in the first view on a phone, a digit is a millimetre there: two fingers bring it nearer.
+  counter itself missed; the flakes did not follow a window of another size; a next game that opens slowly now says so. One stays as it is: the
+  number on the counter cannot be read in the first view on a phone, a digit is a millimetre there; two fingers bring it nearer.
   Twelve faults that the reviewer put in on purpose had gone unnoticed. Now each of thirty-four, those twelve among them, is found by a test.
 - **Sizes**: precache 1,139 KiB (M14: 1,103), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
   board is a file of 31 kB (13 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
