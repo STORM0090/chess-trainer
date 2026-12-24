@@ -87,10 +87,18 @@ const list = (values: number[]) => {
 console.log(`  beyond the straits: ${list(both('crossed'))}`);
 console.log(`  landed there from a ship: ${list(both('landed'))}`);
 console.log(`  saw the enemy: ${list(both('met'))}`);
+for (const round of [1, 2, 4, 6, 10, 20, 30]) {
+  const then = results.flatMap(({ glimpses }) => glimpses.filter((glimpse) => glimpse.round === round));
+  const share = (name: 'map' | 'known' | 'foes' | 'ever') => `${Math.round(100 * mean(then.map((glimpse) => glimpse[name])))} %`;
+  console.log(`  the side below in round ${round}: map in sight ${share('map')}, ever seen ${share('known')}; enemies in sight ${share('foes')}, at some moment of the turn ${share('ever')}`);
+}
 const total = (name: string) => results.reduce((sum, { count }) => sum + (count[name] ?? 0), 0) / n;
 console.log(
   `  in a battle: orders ${mean(results.map(({ orders }) => orders)).toFixed(0)}, new pieces ${total('hire').toFixed(1)}, landings ${total('land').toFixed(1)}, ` +
     `ransoms ${total('pay').toFixed(2)}, bribes ${total('set').toFixed(2)}`,
+);
+console.log(
+  `  scouts: ${total('scout hit').toFixed(2)} taken in a battle; seen in the fog because they watch ${total('spy seen').toFixed(1)} times, taken in that very turn ${total('spy hit').toFixed(2)}`,
 );
 if (arg('details', 'no') === 'yes') {
   const names = new Set(results.flatMap(({ count }) => Object.keys(count)));
