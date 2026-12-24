@@ -3,10 +3,11 @@
 import { fmt, plural } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { CASTLE, UNKNOWN, nameOf, xOf } from '../map';
+import { isWatching } from '../fog';
 import { JOKER, KING, KRAKEN, kindOf, priceOf } from '../kinds';
 import { isCalm, jokerModels } from '../moves';
 import { RAID_NEWS } from '../pirates';
-import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
+import { DAWN, passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
 import type { SeaEntry } from '../record';
 
 const news = sea.news;
@@ -146,6 +147,7 @@ export function cardOf(view: State, piece: Piece): Card {
     const models = jokerModels(view, piece).map((model) => `${small(model.kind)} ${nameOf(model.at)}`);
     words.push(models.length > 0 ? fmt(sea.copies, { names: models.join(', ') }) : sea.copiesNobody);
   }
+  if (owner === 0 && view.round < DAWN && isWatching(view, piece)) words.push(sea.watching);
   if (owner === 0 && kindOf(kind).marches && frozen === 0 && !done && isCalm(view, piece)) words.push(sea.marches);
   return { title: `${pieceName(kind)}${ofWhom(piece)}${price > 0 ? `, ${fmt(sea.price, { n: price })}` : ''}.`, words: words.join(' ') };
 }

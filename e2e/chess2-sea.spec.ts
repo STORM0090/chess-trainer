@@ -121,10 +121,10 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
   const king = (await camera(page)).y + (await page.locator('.sea-canvas').boundingBox())!.height / (await camera(page)).size / 2;
   expect(king).toBeGreaterThan(HEIGHT / 2);
 
-  // A soldier marches three cells while nobody is near.
+  // A soldier marches up to three cells while nobody is near, as far as the land is known.
   await tap(page, 'j8');
   await expect(words(page)).toContainText('Солдат, цена 1.');
-  await tap(page, 'j11');
+  await tap(page, 'j10');
   await expect(page.getByRole('img', { name: 'Осталось приказов: 2' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Закончить ход' }).tap();
@@ -133,7 +133,7 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
 
   await page.reload();
   await expect(page.getByText('Круг 2 из 60')).toBeVisible();
-  await tap(page, 'j11');
+  await tap(page, 'j10');
   await expect(words(page)).toContainText('Солдат, цена 1.');
 
   await page.getByRole('button', { name: 'Сдаться' }).tap();
@@ -283,7 +283,11 @@ test('coins buy a soldier, and send the pirates away', async ({ page }) => {
 
 test('the kraken shows itself on a big card before it strikes, and a blow on its head sends it away', async ({ page }) => {
   const problems = watchForErrors(page);
-  const { record, state, order } = battleBefore((one, { beast }) => one.do === 'go' && beast !== undefined && beast.marks.length > 0 && one.to === beast.at, true);
+  const { record, state, order } = battleBefore(
+    // Not under the buttons, which lie over the right edge of the map.
+    ({ do: what, from, to }, { beast }) => what === 'go' && beast !== undefined && beast.marks.length > 0 && to === beast.at && Math.max(xOf(from), xOf(to)) < 14,
+    true,
+  );
   await open(page, record);
   const card = page.getByRole('alertdialog', { name: 'Кракен всплыл!' });
   await expect(card).toBeVisible();
@@ -304,7 +308,7 @@ test('the kraken shows itself on a big card before it strikes, and a blow on its
 test('a battle that cannot be read is given up without an error', async ({ page }) => {
   await page.goto(ADDRESS);
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
-  await saveBattle(page, { version: 4, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
+  await saveBattle(page, { version: 5, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
   await page.reload();
   await expect(page.getByText('Прошлую битву прочитать не удалось, начните новую.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();

@@ -8,10 +8,10 @@ import { giveUp, newBattle, orderText, parseOrder, play, type Order } from './pl
 import type { EndKind, State } from './state.ts';
 
 /** It grows with every change of the rules: an older battle would go another way. */
-const VERSION = 4;
+const VERSION = 5;
 
 export interface SeaRecord {
-  version: 4;
+  version: 5;
   id: string;
   startedAt: number;
   seed: number;

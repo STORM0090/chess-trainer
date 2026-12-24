@@ -3,9 +3,9 @@
 
 import { CELLS, DAM, HEIGHT, ICE_FLOE, ICE_WALL, ISLAND, LAND, ROCK, SHALLOW, UNKNOWN, WIDTH, cellOf, distance, xOf, yOf } from './map.ts';
 import { DIVER, KRAKEN, LAMP_SIGHT, MINER, SCOUT, kindOf } from './kinds.ts';
-import { DAWN, isWater, type Happening, type Mark, type Piece, type Side, type State } from './state.ts';
+import { DAWN, isWater, rivalOf, type Happening, type Mark, type Piece, type Side, type State } from './state.ts';
 
-/** How close a scout or a miner must be to see a mine of the enemy. */
+/** How close a scout or a miner must be to see a mine of the enemy, if its eyes reach that far. */
 const MINE_SIGHT = 3;
 
 function shine(seen: Uint8Array, cell: number, sight: number): void {
@@ -24,6 +24,8 @@ function seenBy(state: State, side: Side): Uint8Array {
   for (const piece of state.pieces) {
     if (piece?.owner === side && piece.ship === 0) shine(seen, piece.at, kindOf(piece.kind).sight);
   }
+  // The people of the own docks look around too, or nobody would know whether a new ship has room there.
+  for (const dock of state.map.docks[side]) shine(seen, dock, 1);
   for (const lamp of state.lamps) if (lamp.owner === side) shine(seen, lamp.at, LAMP_SIGHT);
   // The kraken has eyes under water too.
   if (side === 1 && state.beast) shine(seen, state.beast.at, kindOf(KRAKEN).sight);
@@ -35,20 +37,31 @@ const near = (state: State, side: Side, cell: number, steps: number, test: (piec
     (piece) => piece?.owner === side && piece.ship === 0 && distance(piece.at, cell) <= steps && test(piece),
   );
 
+/** Under water a diver is seen only from the next cell. */
+const isDived = (state: State, { kind, at }: Piece): boolean => kind === DIVER && isWater(state.terrain[at] as number);
+
+/** A scout with an enemy before its eyes. That side sees the scout too, wherever it stands. */
+export function isWatching(state: State, scout: Piece): boolean {
+  if (scout.kind !== SCOUT || scout.owner === 2 || scout.ship !== 0) return false;
+  const { sight } = kindOf(SCOUT);
+  return near(state, rivalOf(scout.owner), scout.at, sight, (other) => !isDived(state, other) || distance(other.at, scout.at) <= 1);
+}
+
 /** Does this side see that piece of somebody else? */
 export function isSeen(state: State, side: Side, piece: Piece): boolean {
   // Its head stands out of the water, the whole sea sees it.
   if (state.open[side].includes(piece.id) || piece.kind === KRAKEN) return true;
+  if (isWatching(state, piece)) return true;
   if (!state.seen[side][piece.at] || piece.ship !== 0) return false;
-  // A diver is under water: only who is next to it sees the bubbles.
-  if (piece.kind === DIVER && isWater(state.terrain[piece.at] as number) && state.round < DAWN) {
-    return near(state, side, piece.at, 1, () => true);
+  // Only who is next to it sees the bubbles.
+  if (isDived(state, piece) && state.round < DAWN) {
+    return near(state, side, piece.at, 1, () => true) || state.map.docks[side].some((dock) => distance(dock, piece.at) <= 1);
   }
   return true;
 }
 
 export const isMineSeen = (state: State, side: Side, mine: Mark): boolean =>
-  mine.owner === side || near(state, side, mine.at, MINE_SIGHT, ({ kind }) => kind === SCOUT || kind === MINER);
+  mine.owner === side || near(state, side, mine.at, MINE_SIGHT, ({ kind, at }) => (kind === SCOUT || kind === MINER) && distance(at, mine.at) <= kindOf(kind).sight);
 
 /** Both sides look around: the map they know grows, and what they remember of the enemy is put right. */
 export function look(state: State): void {

@@ -40,12 +40,12 @@ describe('ships', () => {
   it('carry their passengers along and put them ashore in the same turn', () => {
     let state = scene([`0:${FRIGATE} h3`, `0:${KNIGHT} g4`]);
     const id = idAt(state, 'g4');
-    state = give(state, 'go:g4-h3', 'end', 'end', 'go:h3-d3');
-    expect(state.pieces[id]?.at).toBe(cellNamed('d3'));
-    state = give(state, `land:d3-d4:${id}`);
-    expect(at(state, 'd4')).toMatchObject({ kind: KNIGHT, ship: 0, done: true });
+    state = give(state, 'go:g4-h3', 'end', 'end', 'go:h3-e3');
+    expect(state.pieces[id]?.at).toBe(cellNamed('e3'));
+    state = give(state, `land:e3-e4:${id}`);
+    expect(at(state, 'e4')).toMatchObject({ kind: KNIGHT, ship: 0, done: true });
     // Nobody who is on board sees anything or can be struck.
-    expect(crew(state, 'd3')).toEqual([]);
+    expect(crew(state, 'e3')).toEqual([]);
   });
 
   it('take everybody on board down with them', () => {
@@ -123,6 +123,15 @@ describe('coins', () => {
     const hired = give(state, `hire:c5-c5:${FRIGATE}`);
     expect(at(hired, 'c5')).toMatchObject({ kind: FRIGATE, owner: 0, done: true });
     expect([hired.coins[0], hired.left]).toEqual([0, 2]);
+  });
+
+  it('do not hire a ship where somebody hidden waits: the own docks see the cells around them', () => {
+    const state = scene([`1:${DIVER} c5`, `1:${KNIGHT} d6`], { trade: true, coins: [6, 2] });
+    const view = viewFor(state, 0);
+    expect([at(view, 'c5')?.kind, at(view, 'd6')?.kind]).toEqual([DIVER, KNIGHT]);
+    const places = campOrders(view).filter((one) => one.do === 'hire' && one.n === FRIGATE).map(({ to }) => nameOf(to));
+    expect(places).toContain('c4');
+    expect(places).not.toContain('c5');
   });
 
   it('do not hire a second queen or a fourth ship', () => {

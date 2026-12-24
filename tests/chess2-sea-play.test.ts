@@ -66,8 +66,8 @@ describe('the pieces of the first part', () => {
   });
 
   it('a soldier that meets a hidden stranger straight ahead stops in front of him', () => {
-    // The stranger stands in the fog behind a piece that sees nothing of him.
-    const state = scene([`0:${SOLDIER} e5`, `1:${KNIGHT} e9`], { terrain: { e6: LAND, e7: LAND, e8: LAND } });
+    // A friend sees the way of the soldier, but not the stranger behind its end.
+    const state = scene([`0:${SOLDIER} e5`, `0:${KNIGHT} d6`, `1:${KNIGHT} e9`], { terrain: { e6: LAND, e7: LAND, e8: LAND } });
     const after = give(state, 'go:e5-e8');
     expect(at(after, 'e8')?.kind).toBe(SOLDIER);
     expect(at(after, 'e9')?.kind).toBe(KNIGHT);

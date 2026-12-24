@@ -73,6 +73,8 @@ const POINT = 100;
 const COIN = 30;
 /** For one step nearer to the goal. */
 const STEP = 10;
+/** An enemy scout costs little, but it shows the pieces around it to the guns of its side. */
+const SPY = 150;
 /** For one cell nobody of this side has seen before. */
 const NEWS = 1.2;
 
@@ -303,7 +305,7 @@ function placeValue(view: State, plan: Plan, piece: Piece, side: Side): number {
       if (view.round >= DAWN) return 0;
       const edge = plan.frontier[at] as number;
       // It looks from afar: closer than its eyes reach there is nothing to gain.
-      return -6 * Math.max(0, Math.min(40, edge) - 5) + 2 * Math.min(12, byLand(at));
+      return -6 * Math.max(0, Math.min(40, edge) - (kindOf(SCOUT).sight - 2)) + 2 * Math.min(12, byLand(at));
     }
     case 'sail':
       return plan.trip ? 25 - 12 * Math.min(14, plan.trip.walk[at] as number) : STEP * byLand(at);
@@ -361,7 +363,7 @@ function weigh(view: State, mind: Mind): number {
     if (piece.owner === side) own.push(piece);
     else {
       enemies.push(piece);
-      score -= (piece.owner === 2 ? 0.6 : 1) * POINT * priceOf(piece.kind) + 12 * piece.shield;
+      score -= (piece.owner === 2 ? 0.6 : 1) * POINT * priceOf(piece.kind) + 12 * piece.shield + (piece.kind === SCOUT ? SPY : 0);
     }
   }
   const hunters = [...enemies, ...ghosts];
@@ -414,6 +416,13 @@ function weigh(view: State, mind: Mind): number {
     if (enemy.owner === 2 || kindOf(enemy.kind).home === 'water') continue;
     if (inCastle(view, side, enemy.at) && enemy.frozen === 0) score -= [260, 700, 5000][Math.min(SIEGE - 1, view.siege[rival])] as number;
     else if (distance(enemy.at, homeCell) <= 4) score -= 35;
+  }
+  // A scout picks cells nobody can strike at once. So the hunt takes two steps: first somebody comes to where
+  // he strikes it next, or clears the line for a friend, and it has to leave or is lost.
+  for (const enemy of enemies) {
+    if (enemy.kind !== SCOUT || enemy.frozen > 0) continue;
+    const hunters = own.filter((piece) => piece.ship === 0 && piece.kind !== KING && attacks(view, piece, enemy.at));
+    if (hunters.length > 0) score += SPY * (view.left > 1 && !enemy.held && hunters.some(({ done }) => !done) ? 0.8 : 0.4);
   }
   // What this side can take next, if it still has an order for it.
   if (view.left > 1) {

@@ -3,8 +3,8 @@ import { seededRandom } from '../shared/bot/policy.ts';
 import { randomArmy } from '../src/chess2/sea/army.ts';
 import { aimOf } from '../src/chess2/sea/beast.ts';
 import { chooseOrder, makePlan, playTurn } from '../src/chess2/sea/bot.ts';
-import { isSeen, look, shown, viewFor } from '../src/chess2/sea/fog.ts';
-import { BISHOP, DIVER, KING, KNIGHT, QUEEN, ROOK, SCOUT, SOLDIER } from '../src/chess2/sea/kinds.ts';
+import { isSeen, isWatching, look, shown, viewFor } from '../src/chess2/sea/fog.ts';
+import { BISHOP, DIVER, FRIGATE, KING, KNIGHT, QUEEN, ROOK, SCOUT, SOLDIER } from '../src/chess2/sea/kinds.ts';
 import { CASTLE, CELLS, LAND, MOUNTAIN, UNKNOWN, cellNamed, distance } from '../src/chess2/sea/map.ts';
 import { newBattle, orderText } from '../src/chess2/sea/play.ts';
 import { DAWN, clone, pieceAt, type Side, type State } from '../src/chess2/sea/state.ts';
@@ -13,17 +13,45 @@ import { at, give, scene, whats } from './chess2-sea-scene.ts';
 const seen = (state: State, side: Side, name: string) => state.seen[side][cellNamed(name)] === 1;
 
 describe('the fog', () => {
-  it('shows three cells around a piece, and eight around a scout', () => {
-    const state = scene([`0:${KNIGHT} e9`]);
-    expect([seen(state, 0, 'e12'), seen(state, 0, 'e13'), seen(state, 0, 'b12'), seen(state, 0, 'a9')]).toEqual([true, false, true, false]);
-    const watched = scene([`0:${SCOUT} j9`]);
-    expect([seen(watched, 0, 'j17'), seen(watched, 0, 'j18'), seen(watched, 0, 'b17')]).toEqual([true, false, true]);
+  it('shows two cells around a piece, one around a soldier, three around a scout and a frigate', () => {
+    const reach = (kind: number) => {
+      const state = scene([`0:${kind} j9`]);
+      return ['j10', 'j11', 'j12', 'j13'].filter((name) => seen(state, 0, name)).length;
+    };
+    expect([SOLDIER, KNIGHT, QUEEN, SCOUT, FRIGATE].map(reach)).toEqual([1, 2, 2, 3, 3]);
+    const corner = scene([`0:${KNIGHT} e9`]);
+    expect([seen(corner, 0, 'c11'), seen(corner, 0, 'b11')]).toEqual([true, false]);
+  });
+
+  it('shows a scout to those it watches, and only as long as it watches somebody', () => {
+    // Three cells apart: the scout sees the knight, the knight does not see so far.
+    const near = scene([`0:${SCOUT} i13`, `1:${KNIGHT} i16`]);
+    expect(seen(near, 1, 'i13')).toBe(false);
+    expect(at(viewFor(near, 0), 'i16')?.kind).toBe(KNIGHT);
+    expect(isWatching(near, at(near, 'i13') as never)).toBe(true);
+    expect(at(viewFor(near, 1), 'i13')).toMatchObject({ kind: SCOUT, owner: 0 });
+    // One step back and it is hidden again; the other side only remembers where it was.
+    const back = give(near, 'go:i13-i12');
+    expect(at(viewFor(back, 1), 'i13')).toBeUndefined();
+    expect(at(viewFor(back, 1), 'i12')).toBeUndefined();
+    expect(viewFor(back, 1).memory[1]).toMatchObject([{ kind: SCOUT, at: cellNamed('i13') }]);
+    // The same for the scout of the bot, and for nobody but scouts.
+    expect(at(viewFor(scene([`1:${SCOUT} i13`, `0:${KNIGHT} i10`]), 0), 'i13')?.kind).toBe(SCOUT);
+    expect(at(viewFor(scene([`1:${KNIGHT} i13`, `0:${KNIGHT} i10`]), 0), 'i13')).toBeUndefined();
+  });
+
+  it('does not show a scout that sees nobody: a diver under water, or a crew on board', () => {
+    expect(at(viewFor(scene([`0:${SCOUT} h4`, `1:${DIVER} h1`]), 1), 'h4')).toBeUndefined();
+    const state = scene([`0:${SCOUT} h4`, `0:${FRIGATE} h3`, `1:${KNIGHT} h7`]);
+    expect(at(viewFor(state, 1), 'h4')?.kind).toBe(SCOUT);
+    const aboard = give(state, 'go:h4-h3');
+    expect(viewFor(aboard, 1).pieces.some((piece) => piece?.kind === SCOUT)).toBe(false);
   });
 
   it('keeps the land that was seen and hides who stands there', () => {
-    const state = scene([`0:${ROOK} k10`, `1:${KNIGHT} l13`]);
+    const state = scene([`0:${ROOK} k11`, `1:${KNIGHT} l13`]);
     expect(at(viewFor(state, 0), 'l13')?.kind).toBe(KNIGHT);
-    const away = give(state, 'go:k10-k9');
+    const away = give(state, 'go:k11-k9');
     const view = viewFor(away, 0);
     expect(view.terrain[cellNamed('l13')]).toBe(state.terrain[cellNamed('l13')]);
     expect(at(view, 'l13')).toBeUndefined();
@@ -129,6 +157,8 @@ function lie(state: State, side: Side, random: () => number): State {
       twin.ship = 0;
     } else other.board[twin.at] = twin.id;
     twin.kind = hidden(twin.at) ? 2 + Math.floor(random() * 23) : twin.kind;
+    // A scout next to somebody would be seen, and that is no secret any more.
+    if (isWatching(other, twin)) twin.kind = KNIGHT;
     twin.rest = Math.floor(random() * 4);
   }
   for (let n = 0; n < 4; n++) {
@@ -193,6 +223,30 @@ describe('the bot', () => {
       state = playTurn(state, 2, seededRandom(turn)).state;
     }
   }, 60_000);
+
+  it('strikes a scout in the fog that gives itself away, and nobody it cannot know of', () => {
+    const watched = scene([`0:${SCOUT} i13`, `0:${SOLDIER} e4`, `1:${ROOK} i16`], { side: 1 });
+    expect(seen(watched, 1, 'i13')).toBe(false);
+    const after = playTurn(watched, 3, seededRandom(4)).state;
+    expect(after.pieces.some((piece) => piece?.kind === SCOUT)).toBe(false);
+    expect(after.spoils[1]).toBe(2);
+    // The same rook does not know of a knight there.
+    expect(at(viewFor(scene([`0:${KNIGHT} i13`, `1:${ROOK} i16`], { side: 1 }), 1), 'i13')).toBeUndefined();
+  });
+
+  it('clears the line for a friend to strike a scout, two orders for one blow', () => {
+    const state = scene([`0:${SCOUT} i13`, `0:${SOLDIER} e4`, `1:${ROOK} i17`, `1:${SOLDIER} i16`], { side: 1 });
+    expect(isWatching(state, at(state, 'i13') as never)).toBe(true);
+    const turn = playTurn(state, 3, seededRandom(4));
+    expect(turn.orders.length).toBeGreaterThan(1);
+    expect(turn.state.pieces.some((piece) => piece?.kind === SCOUT)).toBe(false);
+  });
+
+  it('comes to where it threatens a scout it cannot strike yet', () => {
+    const state = scene([`0:${SCOUT} i13`, `0:${SOLDIER} e4`, `1:${ROOK} k16`], { side: 1, coins: [0, 0], terrain: { i14: LAND, i15: LAND } });
+    const first = playTurn(state, 3, seededRandom(4)).orders[0];
+    expect(orderText(first as never)).toBe('go:k16-i16');
+  });
 
   it('finds out about hidden enemies in the same way as the player', () => {
     const state = scene([`0:${KNIGHT} e9`, `1:${KNIGHT} e17`]);

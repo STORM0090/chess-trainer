@@ -61,7 +61,7 @@ const kind = (price: number, more: Partial<Kind> = {}): Kind => ({
   heavy: false,
   bites: true,
   marches: false,
-  sight: 3,
+  sight: 2,
   room: 0,
   shield: 0,
   rest: 0,
@@ -75,7 +75,7 @@ const slow = (price: number, more: Partial<Kind> = {}): Kind => kind(price, { ma
 export const KINDS: readonly Kind[] = [
   kind(0, { most: 0 }),
   /* king */ kind(0, { most: 0 }),
-  /* soldier */ slow(1, { most: 8 }),
+  /* soldier */ slow(1, { sight: 1, most: 8 }),
   /* knight */ kind(3),
   /* bishop */ kind(3),
   /* rook */ kind(5, { heavy: true }),
@@ -83,8 +83,8 @@ export const KINDS: readonly Kind[] = [
   /* joker */ slow(4),
   /* eagle */ kind(3),
   /* hedgehog */ slow(2),
-  /* scout */ kind(2, { bites: false, sight: 8 }),
-  /* frigate */ kind(3, { home: 'water', heavy: true, sight: 4, room: 2 }),
+  /* scout */ kind(2, { bites: false, sight: 3 }),
+  /* frigate */ kind(3, { home: 'water', heavy: true, sight: 3, room: 2 }),
   /* turtle */ kind(3, { home: 'both', bites: false, room: 1, shield: 1 }),
   /* diver */ kind(3, { home: 'both' }),
   /* fire ship */ kind(2, { home: 'water', heavy: true, bites: false }),
@@ -121,6 +121,6 @@ export const isFighter = (number: number): boolean =>
 export const MOST_MINES = 3;
 export const MOST_LAMPS = 2;
 /** How far a lamp shines. */
-export const LAMP_SIGHT = 4;
+export const LAMP_SIGHT = 3;
 /** Long moves and pulls end here, as on a board of eight. */
 export const REACH = 7;

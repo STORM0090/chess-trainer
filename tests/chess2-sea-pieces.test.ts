@@ -130,15 +130,15 @@ describe('the rhino', () => {
 
 describe('the magnet', () => {
   it('pulls a light piece next to itself, which then cannot be pulled again', () => {
-    const start = scene([`0:${MAGNET} h8`, `0:${MAGNET} i5`, `1:${KNIGHT} n8`]);
+    const start = scene([`0:${MAGNET} h8`, `0:${MAGNET} i5`, `0:${KNIGHT} m6`, `1:${KNIGHT} n8`]);
     const state = give(start, 'use:h8-n8');
     expect(at(state, 'i8')).toMatchObject({ kind: KNIGHT, owner: 1, held: true });
     expect(places(state, 'use', 'i5')).toEqual([]);
   });
 
   it('does not move heavy ones, kings or ships', () => {
-    expect(places(scene([`0:${MAGNET} h8`, `1:${ROOK} n8`]), 'use', 'h8')).toEqual([]);
-    expect(places(scene([`0:${MAGNET} e5`, `1:${FRIGATE} a5`]), 'use', 'e5')).toEqual([]);
+    expect(places(scene([`0:${MAGNET} h8`, `0:${KNIGHT} m6`, `1:${ROOK} n8`]), 'use', 'h8')).toEqual([]);
+    expect(places(scene([`0:${MAGNET} e5`, `0:${FRIGATE} b3`, `1:${FRIGATE} a5`]), 'use', 'e5')).toEqual([]);
   });
 
   it('takes an own piece out of danger, and that is its move', () => {
@@ -175,7 +175,7 @@ it('the beaver gnaws bushes and builds dams on shallow water, a shell breaks the
 });
 
 it('the catapult throws a light friend three to six cells, also onto somebody', () => {
-  const start = scene([`0:${CATAPULT} i8`, `0:${KNIGHT} h8`, `0:${ROOK} h7`, `1:${BISHOP} n8`]);
+  const start = scene([`0:${CATAPULT} i8`, `0:${KNIGHT} h8`, `0:${ROOK} h7`, `0:${KNIGHT} m6`, `1:${BISHOP} n8`]);
   const from = cellNamed('h8');
   expect(new Set(legalOrders(start).filter((one) => one.do === 'use').map(({ n }) => n))).toEqual(new Set([from]));
   const state = give(start, `use:i8-n8:${from}`);
@@ -209,11 +209,11 @@ describe('the miner', () => {
   });
 });
 
-it('a lamp shines four cells far until somebody of the other side steps on it', () => {
+it('a lamp shines three cells far until somebody of the other side steps on it', () => {
   let state = scene([`0:${LAMPLIGHTER} h8`, `1:${KNIGHT} k10`]);
-  expect(viewFor(state, 0).seen[0][cellNamed('i13')]).toBe(0);
+  expect(viewFor(state, 0).seen[0][cellNamed('i12')]).toBe(0);
   state = give(state, 'use:h8-i9');
-  expect(viewFor(state, 0).seen[0][cellNamed('i13')]).toBe(1);
+  expect(['i12', 'i13'].map((name) => viewFor(state, 0).seen[0][cellNamed(name)])).toEqual([1, 0]);
   state = give(state, 'end', 'go:k10-i9');
   expect(state.lamps).toEqual([]);
 });

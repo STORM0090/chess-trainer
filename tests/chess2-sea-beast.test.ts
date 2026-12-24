@@ -21,7 +21,7 @@ function below(pieces: readonly string[], cell: string, extra: Extra = {}, beast
 describe('the kraken', () => {
   it('comes up where it can drag down the most, and says so a turn before', () => {
     // A frigate of the player in sight of a scout of the bot.
-    const start = below([`0:${FRIGATE} b9`, `1:${SCOUT} b16`], 'b13');
+    const start = below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13');
     const up = give(start, 'end');
     expect(whats(up)).toContain('surface');
     const head = up.pieces.find((piece) => piece?.kind === KRAKEN);
@@ -47,14 +47,14 @@ describe('the kraken', () => {
   });
 
   it('gets nobody when everybody has gone', () => {
-    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} b16`], 'b13'), 'end');
-    const after = give(up, 'go:b9-b4', 'end', 'end');
+    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13'), 'end');
+    const after = give(up, 'go:b9-b6', 'end', 'end');
     expect(whats(after)).toContain('strike');
-    expect(at(after, 'b4')?.kind).toBe(FRIGATE);
+    expect(at(after, 'b6')?.kind).toBe(FRIGATE);
   });
 
   it('is sent away by a blow on the head, and three of them kill it', () => {
-    let state = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} b16`], 'b13'), 'end');
+    let state = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13'), 'end');
     const head = nameOf(state.beast?.at as number);
     state = give(state, `go:b9-${head}`);
     expect(whats(state)).toContain('dive');
@@ -65,14 +65,14 @@ describe('the kraken', () => {
     expect(whats(later)).not.toContain('strike');
     expect(at(later, head)?.kind).toBe(FRIGATE);
 
-    const last = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} b16`], 'b13', {}, { hits: 2 }), 'end');
+    const last = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13', {}, { hits: 2 }), 'end');
     const dead = give(last, `go:b9-${nameOf(last.beast?.at as number)}`);
     expect(dead.beast).toBeUndefined();
     expect(dead.pieces.some((piece) => piece?.kind === KRAKEN)).toBe(false);
   });
 
   it('is answered by a bot too: it strikes the head or leaves', () => {
-    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} b16`], 'b13'), 'end');
+    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13'), 'end');
     const marks = up.beast?.marks as number[];
     const { state: after } = playTurn(up, 3, seededRandom(3));
     const ship = after.pieces.find((piece) => piece?.kind === FRIGATE && piece.owner === 0);
@@ -108,10 +108,10 @@ describe('the kraken', () => {
   });
 
   it('leaves small fry alone, and swims no more than four cells in a round', () => {
-    const state = below([`0:${FIRESHIP} b9`, `1:${SCOUT} b16`], 'b13');
+    const state = below([`0:${FIRESHIP} b9`, `1:${SCOUT} e12`], 'b13');
     const after = give(state, 'end');
     expect(whats(after)).not.toContain('surface');
-    const far = below([`0:${FRIGATE} b3`, `1:${SCOUT} b9`], 'b20');
+    const far = below([`0:${FRIGATE} b3`, `1:${SCOUT} b6`, `1:${SCOUT} b18`], 'b20');
     const swam = give(far, 'end').beast?.at as number;
     expect(distance(swam, cellNamed('b20'))).toBe(4);
     expect(isWater(far.terrain[swam] as number)).toBe(true);
