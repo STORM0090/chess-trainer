@@ -333,7 +333,7 @@ file, as now.
 | v0.9.0 (measured) | 814 | 117.8 |
 | M10, more screens loaded on demand (measured) | +17 | -7.2 |
 | M9 review, report and opening book (measured) | +68 | +2 (texts and the seven sounds) |
-| M11 clocks | +12 | +2 |
+| M11 clocks (measured) | +8 | +0.5 |
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
 | 16 traps | +39 | +11 |

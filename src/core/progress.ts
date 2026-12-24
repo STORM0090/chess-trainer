@@ -58,6 +58,10 @@ export interface GameEntry {
 export const SOUND_VOLUMES = ['quiet', 'normal', 'loud'] as const;
 export type SoundVolume = (typeof SOUND_VOLUMES)[number];
 
+/** Clocks of a game against the bot: none, ten minutes, one minute. The rules are in clock.ts. */
+export const TIME_CONTROLS = ['none', 'ten', 'bullet'] as const;
+export type TimeControl = (typeof TIME_CONTROLS)[number];
+
 /** Ready-made styles. Pieces and board are chosen together, or each from another style. */
 export const STYLES = ['classic', 'retro', 'cyberpunk', 'tournament', 'minimal'] as const;
 export type Style = (typeof STYLES)[number];
@@ -97,6 +101,8 @@ export interface Settings {
   soundVolume: SoundVolume;
   /** Vibration on the player's own moves; Android only. */
   vibrationOn: boolean;
+  /** The time control chosen last for a game against the bot. */
+  timeControl: TimeControl;
   /** The style that the pieces come from, and the one of the board. */
   pieces: Style;
   board: Style;
@@ -122,6 +128,7 @@ export function defaultSettings(): Settings {
     soundOn: true,
     soundVolume: 'normal',
     vibrationOn: true,
+    timeControl: 'none',
     pieces: 'classic',
     board: 'classic',
     winterOff: null,

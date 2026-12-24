@@ -29,6 +29,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
+| Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
@@ -726,6 +727,33 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
   T2 of the same size would leave about 3 kB. Owner's decision (2026-12-23): the limit is not raised; the lines
   of the traps load on demand before T2 (`docs/PLAN.md`, "16 new traps").
 
+## Clocks, take-back, hints, a move ahead (M11)
+
+Approved in `docs/PLAN.md`, "M11"; built 2026-12-23. What the plan did not say:
+
+- **Time is counted from a moment, by the clock of the device** (`src/core/clock.ts`), not in ticks. A page that slept
+  shows the right time when it wakes. `performance.now()` is not used: on a phone it can stand still in sleep.
+- **The bot is not charged for a phone that sleeps.** A page in the background stands still, and the search with it. The
+  bot's move counts from the moment it meant to make it (at most the 1.5 s limit of a search when the search itself was
+  caught by the sleep); the rest is the player's. Otherwise locking the phone would beat the bot on time.
+- **The first move of each side is free**: the clocks run from the second move of White.
+- **How long the bot takes**: usual 5 s or 1.2 s, times 0.6 in the first ten plies, 0.35 for a recapture, 0.3 for the only
+  move, 1.3 with four captures or more, times a random factor with the mean 1 (0.4 to 2.2). Never more than a twelfth of
+  what is left, so it hurries; never less than 0.65 s or 0.25 s. In bullet it runs out after about 50 to 110 moves.
+- **A failed engine stops the clocks**; the bot's time goes back to the start of that turn.
+- **The screen stays on in a game with a clock** (the wake lock of the review): at ten minutes a think is longer than
+  the usual screen timeout. A lock by hand works as before.
+- **Take-back works on the player's turn only, and not after the end**: the result is recorded by then. It can be used
+  again and again. The ШВУ checklist asks again.
+- **Inside the lines of a trap the hint is the move of the trap**, not of the engine: some traps are not the best move, and
+  the engine would lead the player out of what they practise. Lines tagged as mistakes give no hints. Elsewhere: the
+  engine at 100,000 nodes.
+- **Trap practice has no clocks**, but has take-back and hints. It never moved the level.
+- **After a game that does not move the level**, "Ещё партия" keeps the level just played.
+- A dropped move ahead makes no sound and shows no message: it is the player's turn, the board says so.
+- **Format 8**: `settings.timeControl` (`none`, `ten`, `bullet`). The preview of M12 already writes format 9 **without** this
+  field, so from format 9 on a missing `timeControl` is read as `none`; in format 8 it makes the file "damaged".
+
 ## Styles and pieces in 3D (M12 and the visual part of M13, branch `m12`, 2026-12-23)
 
 Built in a parallel chat, before M11, on the owner's word. The plan and the mockups are in `docs/PLAN.md`, "M12" and "M13".
@@ -792,7 +820,8 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   outline carries snow), so a new set needs no new files. It has a thin dark line, without which it would melt into a white piece.
 - **The marks were measured on snow** as on wood (CIEDE2000, all boards, light and dark squares): last move 18 to 30, chosen
   square 20 to 33, targets 23 to 73, check 41 to 50; on wood they are 15 to 30, 20 to 33, 20 to 91, 25 to 55. Light and dark squares under
-  snow are 10 to 14 apart (on wood 8 to 30). The weakest is the premove of "Киберпанк" on a light square, 14: look at it at the merge with M11.
+  snow are 10 to 14 apart (on wood 8 to 30). The weakest is the premove of "Киберпанк" on a light square, 14. Looked at
+  with M11 taken in (2026-12-24): the two squares are plain to see in all five styles.
 - **The prints** (2026-12-24, `ground.ts`). The outline of a print is a circle bent by the smooth noise that also makes the waves of
   the snow, so every square has a shape of its own, always the same one: a take-back changes nothing. This noise comes again after
   one and a half squares, so every square reads it turned by an angle of its own; without that, squares three apart had nearly the
@@ -817,7 +846,8 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
 - **Format 10** of the progress file; M13, which had 10 in the plan, gets 12. What is written above about `timeControl` and files of
   format 9 holds for the files of format 10 from the previews of this branch too (`tests/fixtures/backup-format-10.json`).
 - **The browser tests have a season of their own** (`e2e/test.ts`): summer by default, whatever the calendar says;
-  `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge.
+  `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge. A test that lets the time jump with
+  `page.clock` has `season: 'none'` and starts its clock at `dayOf()`: with a season the timers jump and the date does not.
 - **Sizes**: precache 1,104 KiB (M12: 1,084), start-up scripts 123.3 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
 - **What the independent review changed** (2026-12-23, on `98f749b`). The snow on the pieces was drawn in one go: with a processor
   four times slower the page stood still for 1.6 s when a game began, six times slower for 2.3 to 3.4 s, and moves made pieces stop on

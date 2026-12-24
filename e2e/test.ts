@@ -11,12 +11,19 @@ export type Season = 'summer' | 'winter' | 'none';
 /** The day on which the tests of a season take place; the time of day stays the real one. */
 const DAYS = { summer: [5, 10], winter: [11, 20] } as const;
 
+/** The season of this run. */
+const SEASON = process.env.E2E_SEASON === 'winter' ? 'winter' : 'summer';
+
+/** Now, on the day of a season. A test that needs `page.clock` starts it here and has `season: 'none'`: the two do not mix. */
+export function dayOf(season: keyof typeof DAYS = SEASON): Date {
+  const then = new Date();
+  const [month, day] = DAYS[season];
+  then.setMonth(month, day);
+  return then;
+}
+
 /** Moves the calendar of the pages opened from now on to a day of the season; time goes on as usual. */
 async function setSeason(context: BrowserContext, season: keyof typeof DAYS): Promise<void> {
-  const now = new Date();
-  const [month, day] = DAYS[season];
-  const then = new Date(now);
-  then.setMonth(month, day);
   await context.addInitScript((shift) => {
     const RealDate = Date;
     globalThis.Date = class extends RealDate {
@@ -25,7 +32,7 @@ async function setSeason(context: BrowserContext, season: keyof typeof DAYS): Pr
       }
       static override now = () => RealDate.now() + shift;
     } as DateConstructor;
-  }, then.getTime() - now.getTime());
+  }, dayOf(season).getTime() - Date.now());
 }
 
 /**
@@ -36,7 +43,7 @@ async function setSeason(context: BrowserContext, season: keyof typeof DAYS): Pr
  * the run, also when the test passes: the case is rare, and the second start hides it.
  */
 export const test = base.extend<{ season: Season; calendar: void; engineLog: void }>({
-  season: [process.env.E2E_SEASON === 'winter' ? 'winter' : 'summer', { option: true }],
+  season: [SEASON, { option: true }],
   calendar: [
     async ({ context, season }, use) => {
       if (season !== 'none') await setSeason(context, season);
