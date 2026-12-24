@@ -509,6 +509,8 @@ The owner's task of 2026-12-23.
 - Legal moves, the last move, a check and the choice of a promotion are seen.
 - The winter works here too, by the same rules.
 - Without WebGL the usual board stays.
+- A move ahead (M11, in the game of one minute) works here too: the owner, 2026-12-24. It is built when M11 and M15 meet; what
+  it takes is in `docs/DECISIONS.md`, "The 3D board".
 - Our own renderer is extended; no heavy 3D library without the owner's word. Everything new is loaded on demand; the
   start-up scripts stay within 130 kB, the precache may grow to 1,500 KiB.
 

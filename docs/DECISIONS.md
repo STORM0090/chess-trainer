@@ -861,8 +861,18 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   `timeControl`, and a missing one must get the default.
 - **At the merge with M11** (`PlayScreen.tsx`, `Board.tsx`): `GameBoard` takes the place of `Board`. The clock of the player has to stand between
   the board and the row with "3D", so `GameBoard` needs a place for it. `onMove` has a third argument there: the 3D board calls it with `false`.
-  Hints work already (the type `BoardHint` is the same), a take-back and a loss on time too: both only change the position and the legal moves. A move ahead
-  does not exist in 3D: taps while the bot thinks do nothing. Decide with the owner whether it is wanted there.
+  Hints work already (the type `BoardHint` is the same), a take-back and a loss on time too: both only change the position and the legal moves.
+- **A move ahead on the 3D board: the owner wants it (2026-12-24), and it is built at that merge.** Until then taps while the bot thinks do nothing.
+  M11 allows it in the game of one minute only (`TIME_RULES`), so it is the same here. What it takes:
+  - `Board3D` takes the props of `Board`, so `premove` arrives by itself. It has to do what the effect in `Board.tsx` of M11 does: play the
+    move as soon as the player is to move, drop it when it is not legal then, forget it when `premove` goes off (the end of the game).
+    A tap on the board cancels it.
+  - Where a piece may go ahead of its turn: `legalDests` is empty while the bot thinks. `premove()` of `@lichess-org/chessground/premove` is what the
+    usual board uses; with it both boards offer the same squares, and there is no new dependency.
+  - `stage.ts`: `tapOn` can take these squares in place of the legal ones. The move is then kept and marked, not handed over; when it is played,
+    `onMove` gets `true` as its third argument, and `PlayScreen` makes a pawn a queen without asking.
+  - A mark of its own for the two squares (`MARK` in `shaders.ts`), to be seen on snow too. On the usual board it is `--premove` in `boards.css`.
+  - Tests: the three cases of `e2e/clock.spec.ts` (played, dropped, cancelled) on the 3D board, and a row in `docs/QA/M15.md`.
 - **The browser tests** draw without a graphics chip: 0.17 s for a picture, 0.25 in winter, on all cores. So `e2e/board3d.spec.ts` has a
   density of 1, a longer limit, and moves only where the way of a piece is tested. `data-rest` on the canvas says that nothing moves, and how the
   camera stands; from that the tests work out where a square is. Do not run that file beside the others: they starve each other.
