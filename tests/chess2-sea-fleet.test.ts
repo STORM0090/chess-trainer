@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../shared/bot/policy.ts';
-import { FLEET_ARMY } from '../src/chess2/sea/army.ts';
+import { READY } from '../src/chess2/sea/army.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
 import { DIVER, EAGLE, FIRESHIP, FRIGATE, KING, KNIGHT, PIRATE, PIRATE_SHIP, QUEEN, ROOK, SHIELD, SOLDIER, TURTLE } from '../src/chess2/sea/kinds.ts';
 import { ROCK, cellNamed, nameOf } from '../src/chess2/sea/map.ts';
@@ -144,7 +144,7 @@ describe('coins', () => {
 });
 
 describe('the pirates', () => {
-  const begin = (): State => newBattle({ seed: 4, armies: [FLEET_ARMY, FLEET_ARMY], raids: true, beast: false });
+  const begin = (): State => newBattle({ seed: 4, armies: [READY.sea, READY.sea], raids: true, beast: false });
   /** Only rounds go by. */
   const wait = (state: State, until: (now: State) => boolean): State => {
     let now = state;
@@ -215,7 +215,7 @@ describe('the pirates', () => {
 });
 
 it('a battle with a fleet has room for everybody at the start', () => {
-  const state = newBattle({ seed: 11, armies: [FLEET_ARMY, FLEET_ARMY], raids: true, beast: false });
-  expect(state.pieces.filter(Boolean)).toHaveLength(2 * (FLEET_ARMY.length + 1));
+  const state = newBattle({ seed: 11, armies: [READY.sea, READY.sea], raids: true, beast: false });
+  expect(state.pieces.filter(Boolean)).toHaveLength(2 * (READY.sea.length + 1));
   expect(seededRandom(1)()).toBeGreaterThan(0);
 });

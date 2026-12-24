@@ -448,10 +448,10 @@ function news(view: State, side: Side, at: number, sight: number): number {
   return count;
 }
 
-/** What the weighing does not see in an order: a shell on its way, a frozen enemy, a lamp. */
 /** What a chest holds, by and large: nobody sees into it. */
 const CHEST = 7;
 
+/** What the weighing does not see in an order: a shell on its way, a frozen enemy, a lamp. */
 function bonus(view: State, one: Order, side: Side): number {
   const piece = one.do === 'hire' || one.do === 'pay' || one.do === 'set' || one.do === 'end' ? undefined : pieceAt(view, one.from);
   switch (one.do) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../shared/bot/policy.ts';
-import { FLEET_ARMY, READY, READY_NAMES, isArmy, randomArmy, type Army } from '../src/chess2/sea/army.ts';
+import { READY, READY_NAMES, isArmy, randomArmy, type Army } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
 import { FOR_HIRE, KING, PIRATE, PIRATE_SHIP } from '../src/chess2/sea/kinds.ts';
@@ -10,7 +10,7 @@ import { centred, cellUnder, hold, isInSight, smallest, zoom } from '../src/ches
 import { HEIGHT, WIDTH, cellNamed } from '../src/chess2/sea/map.ts';
 import { sea } from '../src/i18n/chess2-sea.ru.ts';
 
-const choices = { skill: 2, beast: false, army: [...FLEET_ARMY] } as const;
+const choices = { skill: 2, beast: false, army: [...READY.sea] } as const;
 const fresh = () => newRecord({ ...choices, army: [...choices.army] }, 1_800_000_000_000, seededRandom(4));
 
 /** A record after some turns of both sides. */
@@ -93,7 +93,7 @@ describe('the camera', () => {
 describe('the armies', () => {
   it('ready and random ones keep to the rules', () => {
     for (const name of READY_NAMES) expect(isArmy(READY[name] as Army)).toBe(true);
-    expect(isArmy(FLEET_ARMY)).toBe(true);
+    expect(isArmy(READY.sea)).toBe(true);
     for (let seed = 1; seed < 60; seed++) expect(isArmy(randomArmy(seededRandom(seed)))).toBe(true);
   });
 });

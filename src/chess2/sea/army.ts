@@ -2,11 +2,11 @@
 
 import {
   BEAVER,
+  BISHOP,
   BLIZZARD,
   CATAPULT,
   CONJURER,
   DIVER,
-  BISHOP,
   EAGLE,
   FIRESHIP,
   FOR_HIRE,
@@ -70,8 +70,6 @@ export const READY = {
   siege: sorted([...of(SOLDIER, 7), MORTAR, CATAPULT, ROOK, ROOK, RHINO, LAMPLIGHTER, SCOUT, FRIGATE, MINER]),
   tricks: sorted([...of(SOLDIER, 4), QUEEN, CONJURER, BLIZZARD, MAGNET, MINER, LAMPLIGHTER, SCOUT, EAGLE, HEDGEHOG, HEDGEHOG, FRIGATE]),
 } as const;
-/** The first army with a fleet. */
-export const FLEET_ARMY: Army = sorted([...of(SOLDIER, 6), ROOK, KNIGHT, JOKER, EAGLE, EAGLE, SCOUT, FRIGATE, FRIGATE, TURTLE, DIVER, FIRESHIP]);
 export type ReadyName = keyof typeof READY;
 export const READY_NAMES = Object.keys(READY) as ReadyName[];
 
