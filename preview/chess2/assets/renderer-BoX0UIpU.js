@@ -33,9 +33,6 @@ float lit(vec3 p, float soft) {
   }
   return sum / 16.;
 }`,d=`
-${s}
-${u}
-
 float hash(vec3 p) {
   p = fract(p * vec3(.1031, .1030, .0973));
   p += dot(p, p.yxz + 33.33);
@@ -48,7 +45,7 @@ float noise(vec3 p) {
   return mix(
     mix(mix(hash(i), hash(i + e.yxx), f.x), mix(hash(i + e.xyx), hash(i + e.yyx), f.x), f.y),
     mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x), mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y), f.z);
-}
+}`,f=`
 /** Turned from a plank: year rings round an axis outside the piece, fine fibres along it. 0 is light wood, 1 dark. */
 float plank(vec3 p, out float rough) {
   vec3 bent = p + .05 * vec3(noise(p * vec3(2.5, 1.1, 2.5)), 0, noise(p.zyx * vec3(2.5, 1.3, 2.5) + 7.));
@@ -64,7 +61,11 @@ float plank(vec3 p, out float rough) {
   float cloud = noise(p * vec3(3.1, 1.3, 3.1) + 11.) - .5;
   rough = pore;
   return clamp(dark * .8 + cloud * .55 + fibre * .5, 0., 1.);
-}
+}`,p=`
+${s}
+${u}
+${d}
+${f}
 struct Surface {
   /** What scatters light, and what mirrors it like a metal. */
   vec3 base, metal;
@@ -116,7 +117,7 @@ vec3 shine(Surface s, vec3 n, vec3 v, float open, float seen) {
   vec3 c = s.base * diffuse + clear * s.lacquer + dull * min(s.lacquer * 1.4, 1.) + metal;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
-}`,f=(e=`void adorn(inout Surface s) {}`)=>`${a}
+}`,m=(e=`void adorn(inout Surface s) {}`)=>`${a}
 in vec3 wood, place, facing, straight;
 in float open;
 flat in int stuff;
@@ -126,7 +127,7 @@ uniform mat3 turn;
 uniform vec3 early, late;
 uniform float gain;
 out vec4 colour;
-${d}
+${p}
 ${e}
 void main() {
   Surface s = varnished(wood, early, late, gain, straight);
@@ -135,7 +136,7 @@ void main() {
   vec3 n = normalize(turn * s.up);
   float seen = dot(n, KEY) > 0. ? lit(place + normalize(facing) * .012, .014) : 0.;
   colour = vec4(shine(s, n, normalize(eye - place), open, seen), 1);
-}`,p=`${a}
+}`,h=`${a}
 in vec2 corner;
 uniform mat4 camera;
 uniform float middle, reach;
@@ -143,7 +144,7 @@ out vec3 place;
 void main() {
   place = vec3(corner.x * reach, -middle, corner.y * reach);
   gl_Position = camera * vec4(place, 1);
-}`,m=`${a}
+}`,g=`${a}
 in vec3 place;
 uniform float reach, foot, below;
 out vec4 colour;
@@ -154,7 +155,7 @@ void main() {
   float close = exp(-max(far - foot, 0.) * 9.);
   float fade = 1. - smoothstep(reach * .35, reach * .95, far);
   colour = vec4(0, 0, 0, .5 * hidden * fade + .55 * close * (1. - .5 * hidden)) * below;
-}`,h={white:{early:[.76,.555,.33],late:[.5,.3,.135],gain:.55},black:{early:[.021,.0095,.0058],late:[.0062,.0038,.003],gain:1}},g=26*Math.PI/180,_=1024;function v(e){let[t=0,n=0,r=1]=e,i=Math.hypot(t,r),a=[r/i,0,-t/i],o=[-t*n/i,i,-r*n/i];return[0,1,2].map(t=>[a[t]??0,o[t]??0,e[t]??0])}function y(t){let a=t.getContext(`webgl2`,{antialias:!0,alpha:!0,premultipliedAlpha:!0});if(!a)return;let s=(t,n,r=[`at`,`up`,`light`])=>{let i=e(a,t,n,r);return i.check(),i},u=new Map,d=e=>{let t=e?.name??``,n=u.get(t)??s(`#version 300 es
+}`,_={white:{early:[.76,.555,.33],late:[.5,.3,.135],gain:.55},black:{early:[.021,.0095,.0058],late:[.0062,.0038,.003],gain:1}},v=26*Math.PI/180,y=1024;function b(e){let[t=0,n=0,r=1]=e,i=Math.hypot(t,r),a=[r/i,0,-t/i],o=[-t*n/i,i,-r*n/i];return[0,1,2].map(t=>[a[t]??0,o[t]??0,e[t]??0])}function x(t){let a=t.getContext(`webgl2`,{antialias:!0,alpha:!0,premultipliedAlpha:!0});if(!a)return;let s=(t,n,r=[`at`,`up`,`light`])=>{let i=e(a,t,n,r);return i.check(),i},u=new Map,d=e=>{let t=e?.name??``,n=u.get(t)??s(`#version 300 es
 precision highp float;
 precision highp sampler2D;
 precision highp sampler2DShadow;
@@ -176,4 +177,4 @@ void main() {
   stuff = int(light * .5 + .25);
   open = light - 2. * float(stuff);
   gl_Position = camera * vec4(place, 1);
-}`,f(e?.code));return u.set(t,n),n},y=d(),b=s(c,l),x=s(p,m,[`corner`]),S=n(a,_),C=a.createVertexArray(),w=a.createBuffer();a.bindVertexArray(C),a.bindBuffer(a.ARRAY_BUFFER,w),a.bindBuffer(a.ELEMENT_ARRAY_BUFFER,a.createBuffer()),[3,3,1].forEach((e,t)=>{a.enableVertexAttribArray(t),a.vertexAttribPointer(t,e,a.FLOAT,!1,28,t*12)});let T=a.createVertexArray();a.bindVertexArray(T),a.bindBuffer(a.ARRAY_BUFFER,a.createBuffer()),a.bufferData(a.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),a.STATIC_DRAW),a.enableVertexAttribArray(0),a.vertexAttribPointer(0,2,a.FLOAT,!1,0,0);let E=[],D=(e,t)=>{a.activeTexture(a.TEXTURE1+E.length),E.push({name:e,texture:i(a,t)}),a.activeTexture(a.TEXTURE0)};a.enable(a.DEPTH_TEST),a.enable(a.CULL_FACE),a.clearColor(0,0,0,0),a.blendFunc(a.ONE,a.ONE_MINUS_SRC_ALPHA);let O=0,[k,A,j]=[1,.5,1],M;return{show({vertices:e,triangles:t},n){y=d(n),M=n;for(let{texture:e}of E.splice(0))a.deleteTexture(e);for(let[e,t]of Object.entries(M?.pictures??{}))D(e,t);let r=new Float32Array(e.length*7),[i,o]=[0,0];A=0,e.forEach(({at:e,up:t,light:n,stuff:a=0},s)=>{r.set([...e,...t,n+2*a],s*7);let c=Math.hypot(e[0],e[2]);i=Math.max(i,e[1]),o=Math.max(o,c),e[1]===0&&(A=Math.max(A,c))}),k=i/2,j=Math.hypot(k,o),a.bindVertexArray(C),a.bindBuffer(a.ARRAY_BUFFER,w),a.bufferData(a.ARRAY_BUFFER,r,a.STATIC_DRAW),a.bufferData(a.ELEMENT_ARRAY_BUFFER,new Uint32Array(t),a.STATIC_DRAW),O=t.length},draw({yaw:e,pitch:n},i){if(O===0||a.isContextLost())return;let[s,c,l,u]=[Math.cos(e),Math.sin(e),Math.cos(n),Math.sin(n)],d=[s,0,-c,0,1,0,c,0,s],[f=[],p=[],m=[]]=v(o),w=[f,p,m].flatMap(([e=0,t=0,n=0])=>[e/j,t/j,-n/j/2.2,0]).concat(0,0,0,1),D=j/Math.sin(g/2),N=[0,u*D,l*D],[P,F]=[D-j*2.4,D+j*2.4],I=1/Math.tan(g/2),L=I*t.height/t.width,[R,z]=[(F+P)/(P-F),2*F*P/(P-F)],B=[L,0,0,0,0,I*l,R*u,-u,0,-I*u,R*l,-l,0,0,z-R*D,D],V=({use:e,place:t})=>{e(),a.uniformMatrix3fv(t(`turn`),!1,d),a.uniform1f(t(`middle`),k),a.uniformMatrix4fv(t(`lamp`),!1,w),a.uniformMatrix4fv(t(`camera`),!1,B)};a.bindFramebuffer(a.FRAMEBUFFER,S),a.viewport(0,0,_,_),a.clear(a.DEPTH_BUFFER_BIT),a.bindVertexArray(C),V(b),a.uniformMatrix4fv(b.place(`camera`),!1,w),a.drawElements(a.TRIANGLES,O,a.UNSIGNED_INT,0),a.bindFramebuffer(a.FRAMEBUFFER,null),a.viewport(0,0,t.width,t.height),a.clear(a.COLOR_BUFFER_BIT|a.DEPTH_BUFFER_BIT),V(y);let{early:H,late:U,gain:W}=h[i];a.uniform3fv(y.place(`eye`),N),a.uniform3fv(y.place(`early`),H),a.uniform3fv(y.place(`late`),U),a.uniform1f(y.place(`gain`),W);for(let[e,t]of Object.entries(M?.values??{}))r(a,y.place(e),t);E.forEach(({name:e},t)=>a.uniform1i(y.place(e),t+1)),a.drawElements(a.TRIANGLES,O,a.UNSIGNED_INT,0),n<=0||(a.enable(a.BLEND),a.bindVertexArray(T),V(x),a.uniform1f(x.place(`reach`),j*1.6),a.uniform1f(x.place(`foot`),A),a.uniform1f(x.place(`below`),Math.min(1,n*8)),a.disable(a.CULL_FACE),a.drawArrays(a.TRIANGLE_STRIP,0,4),a.enable(a.CULL_FACE),a.disable(a.BLEND))},free(){a.getExtension(`WEBGL_lose_context`)?.loseContext()}}}export{o as a,i as c,r as d,t as f,a as i,n as l,y as n,l as o,v as r,d as s,h as t,e as u};
+}`,m(e?.code));return u.set(t,n),n},f=d(),p=s(c,l),x=s(h,g,[`corner`]),S=n(a,y),C=a.createVertexArray(),w=a.createBuffer();a.bindVertexArray(C),a.bindBuffer(a.ARRAY_BUFFER,w),a.bindBuffer(a.ELEMENT_ARRAY_BUFFER,a.createBuffer()),[3,3,1].forEach((e,t)=>{a.enableVertexAttribArray(t),a.vertexAttribPointer(t,e,a.FLOAT,!1,28,t*12)});let T=a.createVertexArray();a.bindVertexArray(T),a.bindBuffer(a.ARRAY_BUFFER,a.createBuffer()),a.bufferData(a.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),a.STATIC_DRAW),a.enableVertexAttribArray(0),a.vertexAttribPointer(0,2,a.FLOAT,!1,0,0);let E=[],D=(e,t)=>{a.activeTexture(a.TEXTURE1+E.length),E.push({name:e,texture:i(a,t)}),a.activeTexture(a.TEXTURE0)};a.enable(a.DEPTH_TEST),a.enable(a.CULL_FACE),a.clearColor(0,0,0,0),a.blendFunc(a.ONE,a.ONE_MINUS_SRC_ALPHA);let O=0,[k,A,j]=[1,.5,1],M;return{show({vertices:e,triangles:t},n){f=d(n),M=n;for(let{texture:e}of E.splice(0))a.deleteTexture(e);for(let[e,t]of Object.entries(M?.pictures??{}))D(e,t);let r=new Float32Array(e.length*7),[i,o]=[0,0];A=0,e.forEach(({at:e,up:t,light:n,stuff:a=0},s)=>{r.set([...e,...t,n+2*a],s*7);let c=Math.hypot(e[0],e[2]);i=Math.max(i,e[1]),o=Math.max(o,c),e[1]===0&&(A=Math.max(A,c))}),k=i/2,j=Math.hypot(k,o),a.bindVertexArray(C),a.bindBuffer(a.ARRAY_BUFFER,w),a.bufferData(a.ARRAY_BUFFER,r,a.STATIC_DRAW),a.bufferData(a.ELEMENT_ARRAY_BUFFER,new Uint32Array(t),a.STATIC_DRAW),O=t.length},draw({yaw:e,pitch:n},i){if(O===0||a.isContextLost())return;let[s,c,l,u]=[Math.cos(e),Math.sin(e),Math.cos(n),Math.sin(n)],d=[s,0,-c,0,1,0,c,0,s],[m=[],h=[],g=[]]=b(o),w=[m,h,g].flatMap(([e=0,t=0,n=0])=>[e/j,t/j,-n/j/2.2,0]).concat(0,0,0,1),D=j/Math.sin(v/2),N=[0,u*D,l*D],[P,F]=[D-j*2.4,D+j*2.4],I=1/Math.tan(v/2),L=I*t.height/t.width,[R,z]=[(F+P)/(P-F),2*F*P/(P-F)],B=[L,0,0,0,0,I*l,R*u,-u,0,-I*u,R*l,-l,0,0,z-R*D,D],V=({use:e,place:t})=>{e(),a.uniformMatrix3fv(t(`turn`),!1,d),a.uniform1f(t(`middle`),k),a.uniformMatrix4fv(t(`lamp`),!1,w),a.uniformMatrix4fv(t(`camera`),!1,B)};a.bindFramebuffer(a.FRAMEBUFFER,S),a.viewport(0,0,y,y),a.clear(a.DEPTH_BUFFER_BIT),a.bindVertexArray(C),V(p),a.uniformMatrix4fv(p.place(`camera`),!1,w),a.drawElements(a.TRIANGLES,O,a.UNSIGNED_INT,0),a.bindFramebuffer(a.FRAMEBUFFER,null),a.viewport(0,0,t.width,t.height),a.clear(a.COLOR_BUFFER_BIT|a.DEPTH_BUFFER_BIT),V(f);let{early:H,late:U,gain:W}=_[i];a.uniform3fv(f.place(`eye`),N),a.uniform3fv(f.place(`early`),H),a.uniform3fv(f.place(`late`),U),a.uniform1f(f.place(`gain`),W);for(let[e,t]of Object.entries(M?.values??{}))r(a,f.place(e),t);E.forEach(({name:e},t)=>a.uniform1i(f.place(e),t+1)),a.drawElements(a.TRIANGLES,O,a.UNSIGNED_INT,0),n<=0||(a.enable(a.BLEND),a.bindVertexArray(T),V(x),a.uniform1f(x.place(`reach`),j*1.6),a.uniform1f(x.place(`foot`),A),a.uniform1f(x.place(`below`),Math.min(1,n*8)),a.disable(a.CULL_FACE),a.drawArrays(a.TRIANGLE_STRIP,0,4),a.enable(a.CULL_FACE),a.disable(a.BLEND))},free(){a.getExtension(`WEBGL_lose_context`)?.loseContext()}}}export{o as a,u as c,i as d,n as f,t as h,a as i,l,r as m,x as n,d as o,e as p,b as r,f as s,_ as t,p as u};
