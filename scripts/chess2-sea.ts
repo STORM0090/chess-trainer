@@ -2,10 +2,11 @@
 // in the fog, do the battles end, is the map fair. The numbers go into docs/CHESS2.md, section 11.
 // Reproducible: every battle has its own seed.
 //
-//   npm run chess2:sea -- [--games 200] [--skills 3-3] [--armies lot|even|sea|siege|tricks|same]
+//   npm run chess2:sea -- [--games 200] [--skills 3-3] [--armies lot|even|sea|siege|tricks|same] [--foe lot]
 //                         [--beast yes [--trump 12]] [--raids no] [--jobs 8]
 //
-// "same" gives both sides one army drawn by lot; "lot" gives each side its own. In a pair of two
+// "same" gives both sides one army drawn by lot; "lot" gives each side its own; with --foe the side
+// above, the bot of the screen, gets another one than the side below. In a pair of two
 // different bots the sides alternate; the bot of the first number is reported.
 
 import { availableParallelism } from 'node:os';
@@ -24,6 +25,7 @@ const games = Number(arg('games', '200'));
 const skills = arg('skills', '3-3').split('-').map(Number) as [Skill, Skill];
 if (skills.length !== 2 || skills.some((skill) => !SKILLS.includes(skill))) throw new Error('No such pair of bots');
 const armies = arg('armies', 'lot');
+const foe = arg('foe', armies);
 const raids = arg('raids', 'yes') === 'yes';
 const beast = arg('beast', 'no') === 'yes';
 /** Points the army of the bot has less for its trump. */
@@ -32,14 +34,14 @@ const workers = Math.max(1, Number(arg('jobs', String(Math.min(8, availableParal
 
 const jobs: SeaJob[] = Array.from({ length: games }, (_, id) => {
   const random = seededRandom(id * 104_729 + 7);
-  const draw = (points?: number) => (armies in READY ? [...READY[armies as ReadyName]] : randomArmy(random, points));
-  const first = draw();
+  const draw = (name: string, points?: number) => (name in READY ? [...READY[name as ReadyName]] : randomArmy(random, points));
+  const first = draw(armies);
   return {
     id,
     // Two battles in a row have the map turned over.
     seed: id + 1,
     skills: id % 4 < 2 ? skills : [skills[1], skills[0]],
-    armies: [first, armies === 'same' ? first : draw(BUDGET - trump)],
+    armies: [first, armies === 'same' ? first : draw(foe, BUDGET - trump)],
     raids,
     beast,
   };
@@ -69,7 +71,7 @@ const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0)
 const both = (name: 'crossed' | 'landed' | 'met') => results.flatMap((result) => result[name]);
 
 const below = results.filter(({ end }) => end.winner === 0).length;
-console.log(`${n} battles, bots ${skills.join(' and ')}, armies: ${armies}, pirates and coins: ${raids}, kraken: ${beast ? `yes, the bot has ${trump} points less` : 'no'}`);
+console.log(`${n} battles, bots ${skills.join(' and ')}, armies: ${armies}${foe === armies ? '' : ` against ${foe}`}, pirates and coins: ${raids}, kraken: ${beast ? `yes, the bot has ${trump} points less` : 'no'}`);
 console.log(`  the side below, which goes first, wins ${percent(below)} % (error ${error(below)})`);
 if (skills[0] !== skills[1]) {
   const first = results.filter((result) => result.skills[result.end.winner] === skills[0]).length;
