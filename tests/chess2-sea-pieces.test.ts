@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { seededRandom } from '../shared/bot/policy.ts';
+import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
 import {
   BEAVER,
@@ -59,6 +61,14 @@ describe('the mortar', () => {
     const state = give(scene([`0:${MORTAR} h8`, `0:${SOLDIER} e4`, `1:${SHIELD} l8`]), 'use:h8-k8', 'end', 'end');
     expect(at(state, 'l8')).toMatchObject({ kind: SHIELD, shield: 0 });
   });
+});
+
+it('the bot sees a shell coming and goes away from under it', () => {
+  const state = scene([`0:${ROOK} h4`, `0:${SOLDIER} e4`, `1:${SOLDIER} e21`]);
+  state.shells.push({ at: cellNamed('h4'), owner: 1, left: 1 });
+  const { state: after } = playTurn(state, 3, seededRandom(5));
+  expect(at(after, 'h4')).toBeUndefined();
+  expect(after.pieces.some((piece) => piece?.owner === 0 && piece.kind === ROOK)).toBe(true);
 });
 
 describe('the shield bearer', () => {

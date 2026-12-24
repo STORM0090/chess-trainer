@@ -64,9 +64,9 @@ export const SKILLS = [1, 2, 3] as const;
 export type Skill = (typeof SKILLS)[number];
 
 /** One order in so many is given without a look at what the enemy can take. The captain makes none. */
-const SLIPS: Record<Skill, number> = { 1: 0.3, 2: 0.12, 3: 0 };
+const SLIPS: Record<Skill, number> = { 1: 0.8, 2: 0.5, 3: 0 };
 /** How much a threatened piece worries the bot. */
-const CARE: Record<Skill, number> = { 1: 0.5, 2: 1, 3: 1 };
+const CARE: Record<Skill, number> = { 1: 0.5, 2: 0.85, 3: 1 };
 
 /** Everything is counted in hundredths of a point of price. */
 const POINT = 100;
@@ -392,6 +392,11 @@ function weigh(view: State, mind: Mind): number {
     }
     if (inCastle(view, rival, piece.at)) inside = Math.max(inside, danger > 0 ? 0.35 : 1);
   }
+  // Everybody sees where a shell comes down; the next turn of the one who shot it is right after this one.
+  for (const { at, left } of view.shells) {
+    const piece = pieceAt(view, at);
+    if (piece?.owner === side && piece.kind !== KING && piece.frozen === 0) score -= (left <= 1 ? 0.95 : 0.3) * worth(view, piece) * mind.care;
+  }
   // Whoever stays in the arms of the kraken goes down with it. For the one it hunts it is worth more to strike its head.
   const { beast } = view;
   if (beast) {
@@ -458,7 +463,7 @@ function bonus(view: State, one: Order, side: Side): number {
       switch (piece.kind) {
         case MORTAR: {
           if (!victim || victim.owner === side) return -60;
-          const chance = victim.frozen > 0 ? 0 : flightOf(distance(piece.at, one.to)) === 1 ? 0.35 : 0.15;
+          const chance = victim.frozen > 0 ? 0 : flightOf(distance(piece.at, one.to)) === 1 ? 0.25 : 0.1;
           return chance * worth(view, victim) + (victim.shield > 0 ? 20 : 0);
         }
         case BLIZZARD:

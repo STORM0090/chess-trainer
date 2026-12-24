@@ -71,6 +71,15 @@ describe('the kraken', () => {
     expect(dead.pieces.some((piece) => piece?.kind === KRAKEN)).toBe(false);
   });
 
+  it('is answered by a bot too: it strikes the head or leaves', () => {
+    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} b16`], 'b13'), 'end');
+    const marks = up.beast?.marks as number[];
+    const { state: after } = playTurn(up, 3, seededRandom(3));
+    const ship = after.pieces.find((piece) => piece?.kind === FRIGATE && piece.owner === 0);
+    expect(ship).toBeDefined();
+    expect(after.beast?.hits === 1 || !marks.includes(ship?.at as number)).toBe(true);
+  });
+
   it('can be struck from the shore by somebody who then stays there', () => {
     // The head next to the shore at c8, an eagle two cells away from it.
     const state = scene([`0:${EAGLE} e8`, `0:${KNIGHT} d8`], {});
