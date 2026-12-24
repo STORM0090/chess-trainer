@@ -101,11 +101,14 @@ export const KINDS: readonly Kind[] = [
   /* lamplighter */ slow(2),
   /* pirate */ kind(2, { most: 0 }),
   /* pirate ship */ kind(4, { home: 'water', heavy: true, most: 0 }),
-  /* kraken */ kind(12, { home: 'water', heavy: true, most: 0, sight: 4, shield: 3 }),
+  /* kraken */ kind(12, { home: 'water', heavy: true, most: 0, bites: false, sight: 4, shield: 3 }),
 ];
 
 export const kindOf = (number: number): Kind => KINDS[number] as Kind;
 export const priceOf = (number: number): number => kindOf(number).price;
+
+/** What every blow on the head of the kraken brings. */
+export const HEAD_PRICE = 2;
 
 /** Everything that can be chosen for an army and hired, in the order of the shop. */
 export const FOR_HIRE: readonly number[] = KINDS.flatMap(({ most }, number) => (most > 0 ? [number] : []));

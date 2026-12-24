@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../shared/bot/policy.ts';
 import { randomArmy } from '../src/chess2/sea/army.ts';
+import { aimOf } from '../src/chess2/sea/beast.ts';
 import { chooseOrder, makePlan, playTurn } from '../src/chess2/sea/bot.ts';
 import { isSeen, look, shown, viewFor } from '../src/chess2/sea/fog.ts';
 import { BISHOP, DIVER, KING, KNIGHT, QUEEN, ROOK, SCOUT, SOLDIER } from '../src/chess2/sea/kinds.ts';
@@ -136,6 +137,8 @@ function lie(state: State, side: Side, random: () => number): State {
     other.pieces.push({ id: other.pieces.length, owner: rival, kind: QUEEN, at: cell, ship: 0, shield: 0, frozen: 0, rest: 0, done: false, held: false });
   }
   for (let cell = 0; cell < CELLS; cell++) if (hidden(cell) && random() < 0.3 && other.terrain[cell] !== CASTLE) other.terrain[cell] = random() < 0.5 ? MOUNTAIN : LAND;
+  // The kraken under water may be anywhere, as long as the player sees no shadow.
+  if (other.beast && side === 0 && other.beast.marks.length === 0 && hidden(other.beast.at)) other.beast = { ...other.beast, at: free(), rest: 3, hits: 2 };
   other.coins[rival] += 50;
   other.chance = Math.floor(random() * 2 ** 31);
   other.chests = {};
@@ -152,7 +155,7 @@ describe('the bot', () => {
     let orders = 0;
     for (let seed = 1; seed <= 3; seed++) {
       const random = seededRandom(seed);
-      let state = newBattle({ seed, armies: [randomArmy(random), randomArmy(random)], raids: true, beast: false });
+      let state = newBattle({ seed, armies: [randomArmy(random), randomArmy(random)], raids: true, beast: seed > 1 });
       for (let turn = 0; turn < 32 && !state.end; turn++) {
         const { side } = state;
         const view = viewFor(state, side);
@@ -164,6 +167,8 @@ describe('the bot', () => {
         if (JSON.stringify(twin) !== JSON.stringify(view)) expect(twin).toEqual(view);
         const order = (seen: State) => orderText(chooseOrder(seen, 3, seededRandom(seed * 100 + turn), makePlan(seen, side)));
         expect(order(twin)).toBe(order(view));
+        // The kraken hunts by the same view.
+        if (side === 1 && view.beast) expect(aimOf(twin, view.beast)).toEqual(aimOf(view, view.beast));
         orders++;
         state = playTurn(state, 3, random).state;
       }

@@ -8,10 +8,10 @@ import { giveUp, newBattle, orderText, parseOrder, play, type Order } from './pl
 import type { EndKind, State } from './state.ts';
 
 /** It grows with every change of the rules: an older battle would go another way. */
-const VERSION = 3;
+const VERSION = 4;
 
 export interface SeaRecord {
-  version: 3;
+  version: 4;
   id: string;
   startedAt: number;
   seed: number;
@@ -48,7 +48,10 @@ export interface SeaChoices {
   army: number[];
 }
 
-/** The army of the bot comes from the lot of the battle, so it is not written down anywhere. */
+/**
+ * The army of the bot comes from the lot of the battle, so it is not written down anywhere. It has as
+ * many points as the player's, with the kraken too: in the matches the blows on its head make up for it.
+ */
 export const foeArmy = (seed: number): number[] => randomArmy(seededRandom(seed * 31 + 5));
 
 export function newRecord({ skill, beast, army }: SeaChoices, at: number, chance: () => number): SeaRecord {

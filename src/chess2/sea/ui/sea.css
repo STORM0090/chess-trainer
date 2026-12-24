@@ -306,3 +306,70 @@
 .sea-points small {
   font-weight: 400;
 }
+
+/* The trump of the bot: over everything, until it was read. */
+.sea-omen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow-y: auto;
+  background: rgb(8 12 28 / 0.72);
+}
+
+.sea-omen-card {
+  width: min(100%, 26rem);
+  padding: 1.25rem 1.25rem 1rem;
+  border: 3px solid #ff5aa5;
+  border-radius: 1.25rem;
+  background: linear-gradient(#3a1440, #14284a);
+  color: #fff;
+  text-align: center;
+  animation: sea-omen 0.35s ease-out;
+}
+
+.sea-omen-card h2 {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.75rem;
+}
+
+.sea-omen-card p {
+  margin: 0.5rem 0;
+}
+
+.sea-omen-weak {
+  margin: 0.75rem 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(255 210 61 / 0.16);
+}
+
+.sea-omen-weak h3 {
+  margin: 0;
+  color: #ffd84a;
+  font-size: 1.0625rem;
+}
+
+.sea-omen-weak p {
+  margin: 0.25rem 0 0;
+}
+
+.sea-omen-card .button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+@keyframes sea-omen {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sea-omen-card {
+    animation: none;
+  }
+}

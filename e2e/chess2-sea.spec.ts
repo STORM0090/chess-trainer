@@ -278,10 +278,30 @@ test('coins buy a soldier, and send the pirates away', async ({ page }) => {
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
+test('the kraken shows itself on a big card before it strikes, and a blow on its head sends it away', async ({ page }) => {
+  const problems = watchForErrors(page);
+  const { record, state, order } = battleBefore((one, { beast }) => one.do === 'go' && beast !== undefined && beast.marks.length > 0 && one.to === beast.at, true);
+  await open(page, record);
+  const card = page.getByRole('alertdialog', { name: 'Кракен всплыл!' });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(`Голова на ${nameOf(order.to)}.`);
+  await expect(card).toContainText('В конце следующего хода бота');
+  await expect(card).toContainText('Слабое место: голова');
+  await expect(card).toContainText(`Осталось: ${3 - (state.beast?.hits ?? 0)}.`);
+  await card.getByRole('button', { name: 'Понятно' }).tap();
+  await expect(card).toBeHidden();
+  await expect(words(page)).toContainText(`Кракен на ${nameOf(order.to)} ударит в конце хода бота!`);
+  await wholeMap(page);
+  await tap(page, nameOf(order.from));
+  await tap(page, nameOf(order.to));
+  await expect(words(page)).toContainText(/Удар в голову! Кракен нырнул без добычи|Кракен убит!/);
+  expect(problems, 'errors in the browser console').toEqual([]);
+});
+
 test('a battle that cannot be read is given up without an error', async ({ page }) => {
   await page.goto(ADDRESS);
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
-  await saveBattle(page, { version: 3, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
+  await saveBattle(page, { version: 4, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
   await page.reload();
   await expect(page.getByText('Прошлую битву прочитать не удалось, начните новую.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();

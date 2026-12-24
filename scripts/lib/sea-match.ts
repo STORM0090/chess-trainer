@@ -6,7 +6,7 @@ import { seededRandom } from '../../shared/bot/policy.ts';
 import { playTurn, type Skill } from '../../src/chess2/sea/bot.ts';
 import { kindOf } from '../../src/chess2/sea/kinds.ts';
 import { isWater, rivalOf, type End, type Side } from '../../src/chess2/sea/state.ts';
-import { newBattle } from '../../src/chess2/sea/play.ts';
+import { newBattle, play } from '../../src/chess2/sea/play.ts';
 import { yOf } from '../../src/chess2/sea/map.ts';
 
 export interface SeaJob {
@@ -64,8 +64,11 @@ export function playSea(job: SeaJob): SeaResult {
       count[name] = (count[name] ?? 0) + 1;
       if (one.do === 'land' && landed[side] === 0 && isOver(side, one.to)) landed[side] = state.round;
     }
-    state = turn.state;
-    for (const event of state.happened) count[`! ${event.what}`] = (count[`! ${event.what}`] ?? 0) + 1;
+    // Once more, order by order: every one of them has its own events.
+    for (const one of turn.orders) {
+      state = play(state, one);
+      for (const { what } of state.happened) count[`! ${what}`] = (count[`! ${what}`] ?? 0) + 1;
+    }
     for (const player of [0, 1] as const) {
       if (crossed[player] === 0 && state.pieces.some((piece) => piece?.owner === player && piece.ship === 0 && !isWater(state.terrain[piece.at] as number) && isOver(player, piece.at))) {
         crossed[player] = state.round;

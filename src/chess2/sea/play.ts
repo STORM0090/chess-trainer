@@ -29,6 +29,7 @@ import {
   FIRESHIP,
   FOR_HIRE,
   FRIGATE,
+  HEAD_PRICE,
   HEDGEHOG,
   JOKER,
   KING,
@@ -61,6 +62,7 @@ import {
   uses,
   wayTo,
 } from './moves.ts';
+import { actBeast } from './beast.ts';
 import { actPirates, bribeOf, nextRaid, ransomOf, sendAway, turnAround } from './pirates.ts';
 import {
   DAWN,
@@ -149,7 +151,7 @@ export function placesFor(state: State, side: Side, kind: number): number[] {
   const { home, most } = kindOf(kind);
   if (most === 1 && own.some((piece) => piece?.kind === kind)) return [];
   if (home !== 'water') return state.map.castles[side].filter((cell) => state.board[cell] === 0);
-  if (own.filter((piece) => piece && kindOf(piece.kind).home === 'water').length >= MOST_SHIPS) return [];
+  if (own.filter((piece) => piece && piece.kind !== KRAKEN && kindOf(piece.kind).home === 'water').length >= MOST_SHIPS) return [];
   return dockWater(state, side);
 }
 
@@ -233,22 +235,18 @@ export function strike(state: State, victim: Piece, by: Owner | undefined, heavy
   return true;
 }
 
-/** The kraken is hit on its head: it dives and forgets its prey. The third blow is the last. */
+/** The kraken is hit on its head: it dives without its prey, and with the third blow for good. */
 function hurtBeast(state: State, head: Piece, by: Owner | undefined): void {
   const { beast } = state;
   if (!beast) return;
-  beast.hits++;
-  beast.marks = [];
-  beast.rest = 5;
-  beast.id = 0;
-  if (beast.hits >= kindOf(KRAKEN).shield) {
-    state.beast = undefined;
-    takeOff(state, head, by);
-    return;
-  }
+  const hits = beast.hits + 1;
   state.board[head.at] = 0;
   state.pieces[head.id] = undefined;
-  tell(state, 'dive', head.at, { kind: KRAKEN, owner: 1, n: beast.hits });
+  state.beast = hits < kindOf(KRAKEN).shield ? { ...beast, hits, marks: [], rest: 5, id: 0 } : undefined;
+  tell(state, 'dive', head.at, { kind: KRAKEN, owner: 1, n: hits });
+  if (by !== 0) return;
+  state.spoils[0] += HEAD_PRICE;
+  if (state.trade) state.coins[0] += HEAD_PRICE;
 }
 
 /** Who has taken a piece is seen by the one who lost it. */
@@ -577,6 +575,7 @@ function finishTurn(state: State): void {
   }
   state.open[side] = [];
   if (side === 1) {
+    actBeast(state);
     actPirates(state);
     if (state.round >= LAST_ROUND) return over(state, 'count', countWinner(state));
     state.round++;

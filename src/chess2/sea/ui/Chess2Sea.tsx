@@ -8,7 +8,8 @@ import { READY, isArmy } from '../army';
 import { SeaBot } from '../ask';
 import { SKILLS, type Skill } from '../bot';
 import { shown, viewFor } from '../fog';
-import { CATAPULT, KNIGHT, kindOf } from '../kinds';
+import { CATAPULT, KNIGHT, KRAKEN, kindOf } from '../kinds';
+import { nameOf } from '../map';
 import { attacks, isInCheck, reach } from '../moves';
 import { END, campOrders, countWinner, giveUp, isSafe, landingsOf, ordersOf, play, type Order } from '../play';
 import { bribeOf, ransomOf } from '../pirates';
@@ -17,6 +18,7 @@ import { DAWN, LAST_ROUND, ORDERS, SIEGE, passengersOf, pieceAt, type Happening,
 import { loadSea, saveArmy, saveSea } from '../store';
 import { ArmyCount, ArmyPick } from './ArmyPick';
 import { Journal, Rules } from './Papers';
+import { Omen } from './Omen';
 import { SeaBoard } from './SeaBoard';
 import { Shop } from './Shop';
 import type { Marked } from './scene';
@@ -45,6 +47,7 @@ type Aim = { kind: 'use'; load?: number } | { kind: 'land'; passenger: number } 
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const names = SKILLS.map(String) as string[];
+const TRUMPS = ['none', 'kraken'] as const;
 
 function ordersFor(view: State, piece: Piece): Order[] {
   if (piece.owner !== 0 || view.side !== 0 || view.end) return [];
@@ -53,6 +56,7 @@ function ordersFor(view: State, piece: Piece): Order[] {
 
 /** Everywhere an enemy could strike, as far as it is known. */
 function threatsOf(view: State, piece: Piece): number[] {
+  if (piece.kind === KRAKEN) return view.beast?.marks ?? [];
   const cells: number[] = [];
   reach(view, piece, (to) => cells.push(to));
   return cells.filter((cell) => attacks(view, piece, cell) || kindOf(piece.kind).bites);
@@ -74,6 +78,8 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   const [aim, setAim] = useState<Aim>();
   const [asking, setAsking] = useState(false);
   const [shopping, setShopping] = useState(false);
+  // The kraken is out of the water: the big card, also after the app was opened again.
+  const [omen, setOmen] = useState(() => Boolean(view.beast?.marks.length));
   const looks = useRef(0);
   const [attention, setAttention] = useState<{ cell: number; n: number }>();
 
@@ -92,6 +98,7 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
     if (state.side === 0 && happened.some(({ what, owner }) => what !== 'refused' && owner === 0)) setTouched(undefined);
     const loud = happened.find(({ what, owner }) => ['hit', 'sink', 'raid', 'surface', 'strike', 'boom'].includes(what) && (owner === 0 || what !== 'hit'));
     if (loud) setAttention({ cell: loud.at, n: ++looks.current });
+    if (happened.some(({ what }) => what === 'surface')) setOmen(true);
   }, [state]);
 
   const camp = useMemo(() => (ownTurn ? campOrders(view) : []), [view, ownTurn]);
@@ -162,10 +169,16 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
     setAim({ kind: 'hire', hired: kind });
     setAttention({ cell: place.to, n: ++looks.current });
   };
+  const closeOmen = () => {
+    setOmen(false);
+    // Straight to the place: the answer is given there.
+    if (view.beast) setAttention({ cell: view.beast.at, n: ++looks.current });
+  };
   const deals = camp.filter((one) => one.do === 'pay' || one.do === 'set');
 
   const warnings: string[] = [];
   if (!end) {
+    if (view.beast?.marks.length) warnings.push(fmt(sea.kraken.soon, { cell: nameOf(view.beast.at) }));
     const raid = raidText(view);
     if (raid) warnings.push(raid);
     if (view.siege[1] > 0) warnings.push(fmt(sea.siegeFoe, { n: view.siege[1], last: SIEGE }));
@@ -196,6 +209,7 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
           <i /> {view.coins[0]}
         </span>
       </SeaBoard>
+      {omen && !end && <Omen view={view} close={closeOmen} />}
       <div class="sea-panel">
         <p class="sea-words" aria-live="polite">
           {warnings.map((words) => (
@@ -432,6 +446,18 @@ export function Chess2Sea() {
               choose={(name) => setChoices({ ...choices, skill: Number(name) as Skill })}
             />
             <p class="hint-text">{sea.setup.skillHelp[choices.skill]}</p>
+          </section>
+          <section class="panel">
+            <h2>{sea.setup.trump}</h2>
+            <Choice
+              kind="duel-choice sea-ready"
+              label={sea.setup.trump}
+              names={TRUMPS}
+              texts={sea.setup.trumps}
+              chosen={choices.beast ? 'kraken' : 'none'}
+              choose={(name) => setChoices({ ...choices, beast: name === 'kraken' })}
+            />
+            <p class="hint-text">{sea.setup.trumpHelp[choices.beast ? 'kraken' : 'none']}</p>
           </section>
           <ArmyPick army={choices.army} choose={(army) => setChoices({ ...choices, army })} />
           <div class="sea-start">

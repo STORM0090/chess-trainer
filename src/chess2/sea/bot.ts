@@ -6,19 +6,15 @@ import {
   BRIDGE,
   BUSH,
   CELLS,
-  DAM,
   HEIGHT,
-  ICE_FLOE,
   ICE_WALL,
   ISLAND,
-  LAND,
   MOUNTAIN,
   NEAR,
   ROCK,
   SHALLOW,
   UNKNOWN,
   WIDTH,
-  cellOf,
   distance,
   kingCell,
   xOf,
@@ -45,7 +41,7 @@ import {
   kindOf,
   priceOf,
 } from './kinds.ts';
-import { viewFor } from './fog.ts';
+import { believed, viewFor } from './fog.ts';
 import { attacks, flightOf, isInCheck, kingFoes } from './moves.ts';
 import { END, campOrders, carryOut, isSafe, landingsOf, ordersOf, play, type Order } from './play.ts';
 import {
@@ -112,21 +108,6 @@ function field(goals: readonly number[], cost: (cell: number) => number): Field 
 
 const isWet = (terrain: number): boolean => isWater(terrain) || terrain === UNKNOWN;
 
-/** What the land was before somebody built, froze or robbed there. */
-const PLAIN: Record<number, number> = { [ROCK]: ISLAND, [DAM]: SHALLOW, [ICE_FLOE]: SHALLOW, [ICE_WALL]: LAND };
-
-/**
- * The land as the bot takes it to be: where it has not been, it looks at the same place of its own
- * shore. Both halves of the map are alike, and the player knows that too.
- */
-function believed({ terrain }: State): Uint8Array {
-  return terrain.map((ground, cell) => {
-    if (ground !== UNKNOWN) return ground;
-    const twin = terrain[cellOf(xOf(cell), HEIGHT - 1 - yOf(cell))] as number;
-    return PLAIN[twin] ?? twin;
-  });
-}
-
 /** What is worth going to for a piece. */
 type Role = 'storm' | 'guard' | 'scout' | 'sail' | 'carry' | 'hunt';
 
@@ -191,7 +172,7 @@ export function makePlan(view: State, side: Side): Plan {
   const swimmers = enemies.filter(({ kind }) => kindOf(kind).home !== 'land').map(({ at }) => at);
   const remembered = view.memory[side].filter(({ kind }) => kindOf(kind).home === 'water').map(({ at }) => at);
 
-  const own = view.pieces.filter((piece): piece is Piece => piece !== undefined && piece.owner === side && piece.kind !== KING);
+  const own = view.pieces.filter((piece): piece is Piece => piece !== undefined && piece.owner === side && piece.kind !== KING && piece.kind !== KRAKEN);
   const roles = new Map<number, Role>();
   const near = view.memory[side].filter(({ at, kind }) => distance(at, homeCell) <= 7 && kindOf(kind).home !== 'water').length;
   const guards = Math.min(6, 2 + near);
@@ -376,8 +357,9 @@ function weigh(view: State, mind: Mind): number {
   const own: Piece[] = [];
   for (const piece of view.pieces) {
     if (!piece) continue;
+    if (piece.kind === KRAKEN) continue;
     if (piece.owner === side) own.push(piece);
-    else if (piece.kind !== KRAKEN) {
+    else {
       enemies.push(piece);
       score -= (piece.owner === 2 ? 0.6 : 1) * POINT * priceOf(piece.kind) + 12 * piece.shield;
     }
@@ -409,6 +391,12 @@ function weigh(view: State, mind: Mind): number {
       losses.push(danger);
     }
     if (inCastle(view, rival, piece.at)) inside = Math.max(inside, danger > 0 ? 0.35 : 1);
+  }
+  // Whoever stays in the arms of the kraken goes down with it. For the one it hunts it is worth more to strike its head.
+  const { beast } = view;
+  if (beast) {
+    for (const piece of own) if (beast.marks.includes(piece.at) && piece.ship === 0 && piece.kind !== KING && piece.frozen === 0) score -= 0.9 * worth(view, piece);
+    score += (side === 0 ? 1 : -1) * 150 * beast.hits;
   }
   // The enemy has three orders, so no more than three pieces go at once.
   losses.sort((a, b) => b - a);

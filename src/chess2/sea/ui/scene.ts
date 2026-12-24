@@ -2,6 +2,7 @@
 // frame when something has changed; the water alone moves slowly, and only while somebody looks.
 
 import { CELLS, HEIGHT, UNKNOWN, WIDTH, xOf, yOf } from '../map';
+import { armsAt } from '../beast';
 import { KING, KRAKEN, PIRATE_SHIP, SHIELD, kindOf } from '../kinds';
 import { RAID_NEWS } from '../pirates';
 import { DAWN, isWater, passengersOf, type Happening, type Owner, type State } from '../state';
@@ -165,11 +166,14 @@ export class Stage {
       case 'sink':
       case 'build':
       case 'melt':
-      case 'surface':
       case 'dive':
       case 'raid':
-      case 'strike':
         spark('splash', 900);
+        return;
+      case 'surface':
+      case 'strike':
+        // The whole sea around it boils.
+        for (const cell of armsAt(at)) this.sparks.push({ what: 'splash', at: cell, start: now + (cell === at ? 0 : 120), lasts: 1100 });
         return;
       case 'hit':
       case 'block':
@@ -275,6 +279,8 @@ export class Stage {
     pen.translate(left, top);
     pen.scale(size, size);
     this.things(view, drift);
+    // It never comes up far from the player's pieces, so the fog does not hide it.
+    this.beast(view, drift);
     this.drawMarks(scene, true);
     this.pieces(view, time);
     pen.restore();
@@ -426,7 +432,8 @@ export class Stage {
     pen.fill();
     pen.stroke();
     const picture = signPicture(kind, owner, () => this.ask());
-    if (picture) pen.drawImage(picture, x + 0.13, y + (afloat ? 0.1 : 0.11), 0.74, 0.74);
+    if (picture && kind === KRAKEN) pen.drawImage(picture, x - 0.22, y - 0.32, 1.44, 1.44);
+    else if (picture) pen.drawImage(picture, x + 0.13, y + (afloat ? 0.1 : 0.11), 0.74, 0.74);
     pen.globalAlpha = 1;
     for (let mark = 0; mark < shield && kind !== KRAKEN; mark++) {
       pen.fillStyle = '#ffd84a';
@@ -540,6 +547,42 @@ export class Stage {
       pen.lineTo(x, y + 0.48);
       pen.stroke();
       badge(pen, x, y, `${left}`, TEAM[owner]);
+    }
+  }
+
+  /** The arms of the kraken on the cells it will strike, or its shadow under the water. */
+  private beast({ beast }: State, drift: number): void {
+    if (!beast) return;
+    const { pen } = this;
+    if (beast.marks.length === 0) {
+      const [x, y] = [xOf(beast.at) + 0.5 + 0.08 * Math.sin(drift * 1.3), yOf(beast.at) + 0.5];
+      pen.fillStyle = 'rgb(18 8 40 / 0.5)';
+      pen.beginPath();
+      pen.ellipse(x, y, 0.62, 0.4, 0, 0, 7);
+      for (let arm = -2; arm <= 2; arm++) pen.ellipse(x + arm * 0.26, y + 0.5, 0.07, 0.3, 0.15 * arm + 0.2 * Math.sin(drift * 2 + arm), 0, 7);
+      pen.fill();
+      return;
+    }
+    const beat = 0.5 + 0.5 * Math.sin(drift * 5);
+    for (const cell of beast.marks) {
+      const [x, y] = [xOf(cell), yOf(cell)];
+      pen.fillStyle = `rgb(150 20 90 / ${0.26 + 0.16 * beat})`;
+      pen.fillRect(x, y, 1, 1);
+      pen.strokeStyle = '#ff5aa5';
+      pen.lineWidth = 0.06;
+      pen.strokeRect(x + 0.05, y + 0.05, 0.9, 0.9);
+      if (cell === beast.at) continue;
+      // An arm that reaches out of the water, bent away from the head.
+      const [dx, dy] = [Math.sign(xOf(cell) - xOf(beast.at)), Math.sign(yOf(cell) - yOf(beast.at))];
+      const sway = 0.08 * Math.sin(drift * 3 + cell);
+      pen.strokeStyle = '#6d1f4d';
+      pen.lineWidth = 0.17;
+      pen.lineCap = 'round';
+      pen.beginPath();
+      pen.moveTo(x + 0.5 - dx * 0.45, y + 0.5 - dy * 0.45);
+      pen.quadraticCurveTo(x + 0.5 + dy * 0.3 + sway, y + 0.5 - dx * 0.3 + sway, x + 0.5 + dx * 0.28 + sway, y + 0.42 + dy * 0.2);
+      pen.stroke();
+      pen.lineCap = 'butt';
     }
   }
 

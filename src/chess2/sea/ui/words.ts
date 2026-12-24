@@ -3,7 +3,7 @@
 import { fmt, plural } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { CASTLE, UNKNOWN, nameOf, xOf } from '../map';
-import { JOKER, KRAKEN, kindOf, priceOf } from '../kinds';
+import { JOKER, KING, KRAKEN, kindOf, priceOf } from '../kinds';
 import { isCalm, jokerModels } from '../moves';
 import { RAID_NEWS } from '../pirates';
 import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
@@ -79,6 +79,15 @@ export function newsOf(happened: readonly Happening[], view: State, own: boolean
         // One that was not ordered: the free ship.
         if (owner === 0 && !own) add(news.ship, { cell });
         break;
+      case 'surface':
+        add(news.surface, { cell });
+        break;
+      case 'strike':
+        add(news.strike, { cell });
+        break;
+      case 'dive':
+        add(n < kindOf(KRAKEN).shield ? news.dive : news.dead, { n: kindOf(KRAKEN).shield - n });
+        break;
       case 'dawn':
         add(sea.dawn);
         break;
@@ -91,7 +100,7 @@ export function newsOf(happened: readonly Happening[], view: State, own: boolean
 /** Enemies who came into sight between two views. */
 export function sightedText(before: State, after: State): string | undefined {
   const names = after.pieces.flatMap((piece) =>
-    piece && piece.owner !== 0 && !before.pieces[piece.id] ? [`${small(piece.kind)}${ofWhom(piece)} ${nameOf(piece.at)}`] : [],
+    piece && piece.owner !== 0 && piece.kind !== KRAKEN && !before.pieces[piece.id] ? [`${small(piece.kind)}${ofWhom(piece)} ${nameOf(piece.at)}`] : [],
   );
   return names.length > 0 ? fmt(news.seen, { names: names.slice(0, 3).join(', ') }) : undefined;
 }
@@ -104,6 +113,18 @@ export function raidText({ raid, round }: State): string | undefined {
   return fmt(sea.raid.soon, { who, n: raid.round, side: xOf(raid.at) === 0 ? sea.raid.west : sea.raid.east });
 }
 
+/** Blows on its head the kraken still survives, and one more. */
+export const livesOf = ({ beast }: State): number => kindOf(KRAKEN).shield - (beast?.hits ?? 0);
+
+/** The player's pieces in its arms, by name. */
+export function caughtText(view: State): string {
+  const names = (view.beast?.marks ?? []).flatMap((cell) => {
+    const piece = pieceAt(view, cell);
+    return piece && piece.owner === 0 && piece.kind !== KING && piece.frozen === 0 ? [piece, ...passengersOf(view, piece)].map(({ kind }) => small(kind)) : [];
+  });
+  return names.length > 0 ? fmt(sea.kraken.caught, { names: names.join(', ') }) : sea.kraken.nobody;
+}
+
 export interface Card {
   title: string;
   words: string;
@@ -112,6 +133,7 @@ export interface Card {
 /** What is known about a piece the player has touched. */
 export function cardOf(view: State, piece: Piece): Card {
   const { kind, owner, shield, frozen, rest, done } = piece;
+  if (kind === KRAKEN) return { title: `${pieceName(kind)}.`, words: fmt(sea.kraken.card, { n: livesOf(view) }) };
   const price = priceOf(kind);
   const words = [sea.help[kind] ?? ''];
   if (owner === 0 && done && view.side === 0) words.push(sea.acted);
@@ -132,6 +154,7 @@ export function cardOf(view: State, piece: Piece): Card {
 export function groundText(view: State, cell: number): string {
   const ground = view.terrain[cell] as number;
   if (ground === UNKNOWN) return sea.fog;
+  if (view.beast?.at === cell) return sea.kraken.shadow;
   const mill = view.mills.find(({ at }) => at === cell);
   if (mill) return fmt(sea.mill, { n: mill.left });
   for (const side of [0, 1] as const) if (view.map.docks[side].includes(cell)) return sea.dock[side] as string;

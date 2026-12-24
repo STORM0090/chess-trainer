@@ -31,6 +31,7 @@ export function Rules() {
       <List title={text.fog} lines={text.fogList} />
       <List title={text.sea} lines={text.seaList} />
       <List title={text.coins} lines={text.coinList} />
+      <List title={text.trump} lines={text.trumpList} />
       <h3>{text.pieces}</h3>
       <div class="duel-pieces">
         {[KING, ...FOR_HIRE, PIRATE, PIRATE_SHIP].map((kind) => (

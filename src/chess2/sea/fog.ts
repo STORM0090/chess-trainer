@@ -1,8 +1,8 @@
 // The fog: what a side sees, what it remembers, and the battle as it looks from its shore. The bot
 // thinks about nothing but this view, and the screen of the player draws nothing but this view.
 
-import { CELLS, HEIGHT, UNKNOWN, WIDTH, distance, xOf, yOf } from './map.ts';
-import { DIVER, LAMP_SIGHT, MINER, SCOUT, kindOf } from './kinds.ts';
+import { CELLS, DAM, HEIGHT, ICE_FLOE, ICE_WALL, ISLAND, LAND, ROCK, SHALLOW, UNKNOWN, WIDTH, cellOf, distance, xOf, yOf } from './map.ts';
+import { DIVER, KRAKEN, LAMP_SIGHT, MINER, SCOUT, kindOf } from './kinds.ts';
 import { DAWN, isWater, type Happening, type Mark, type Piece, type Side, type State } from './state.ts';
 
 /** How close a scout or a miner must be to see a mine of the enemy. */
@@ -25,6 +25,8 @@ function seenBy(state: State, side: Side): Uint8Array {
     if (piece?.owner === side && piece.ship === 0) shine(seen, piece.at, kindOf(piece.kind).sight);
   }
   for (const lamp of state.lamps) if (lamp.owner === side) shine(seen, lamp.at, LAMP_SIGHT);
+  // The kraken has eyes under water too.
+  if (side === 1 && state.beast) shine(seen, state.beast.at, kindOf(KRAKEN).sight);
   return seen;
 }
 
@@ -35,7 +37,8 @@ const near = (state: State, side: Side, cell: number, steps: number, test: (piec
 
 /** Does this side see that piece of somebody else? */
 export function isSeen(state: State, side: Side, piece: Piece): boolean {
-  if (state.open[side].includes(piece.id)) return true;
+  // Its head stands out of the water, the whole sea sees it.
+  if (state.open[side].includes(piece.id) || piece.kind === KRAKEN) return true;
   if (!state.seen[side][piece.at] || piece.ship !== 0) return false;
   // A diver is under water: only who is next to it sees the bubbles.
   if (piece.kind === DIVER && isWater(state.terrain[piece.at] as number) && state.round < DAWN) {
@@ -116,6 +119,21 @@ export function viewFor(state: State, side: Side): State {
     chance: 0,
     happened: [],
   };
+}
+
+/** What the land was before somebody built, froze or robbed there. */
+const PLAIN: Record<number, number> = { [ROCK]: ISLAND, [DAM]: SHALLOW, [ICE_FLOE]: SHALLOW, [ICE_WALL]: LAND };
+
+/**
+ * The land as the bot takes it to be: where it has not been, it looks at the same place of its own
+ * shore. Both halves of the map are alike, and the player knows that too.
+ */
+export function believed({ terrain }: State): Uint8Array {
+  return terrain.map((ground, cell) => {
+    if (ground !== UNKNOWN) return ground;
+    const twin = terrain[cellOf(xOf(cell), HEIGHT - 1 - yOf(cell))] as number;
+    return PLAIN[twin] ?? twin;
+  });
 }
 
 /** Is this cell in the fog of a side that knows it, or has never seen it? */
