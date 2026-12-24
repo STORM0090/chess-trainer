@@ -19,8 +19,8 @@ declare global {
   }
 }
 
-/** Six kinds of pieces, each drawn at once; in previews and test builds the knight on its counter is one more. */
-const KINDS = testClock ? 7 : 6;
+/** Six kinds of pieces, each drawn at once; the knight on its counter is one more in previews and test builds, the lumps in winter. */
+const KINDS = 6 + (testClock ? 1 : 0) + (process.env.E2E_SEASON === 'winter' ? 1 : 0);
 /** The crunch of a step on snow, in seconds: see src/core/winter-sounds.ts. */
 const CRUNCH = 0.24;
 
@@ -531,6 +531,26 @@ test.describe('winter on the 3D board', () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await expect.poll(width).toBeCloseTo(fine, 1);
     expect(await flakes.evaluate((node) => node.clientWidth)).toBe(320);
+  });
+
+  test('a piece stands in a print with lumps of snow, and leaves only a trace behind', async ({ page }) => {
+    await calm(page);
+    await scriptedBot(page, ['e7e5', 'd7d6']);
+    await page.goto('./#/play');
+    await page.getByRole('button', { name: 'Начать партию' }).tap();
+    await open3D(page);
+    await move3D(page, 'c2c4', 'white');
+    await expect(page.locator('.movelist-item')).toHaveCount(2);
+    // To the left of the pawn the wood is bare; before it lies one of the largest lumps on such wood.
+    const [bare, lump] = [{ right: -0.33, near: 0.15 }, { right: 0.044, near: 0.387, height: 0.04 }];
+    await expectSeen(page, 'c4', 'white', 'wood', bare);
+    await expectSeen(page, 'c4', 'white', 'snow', lump);
+    await expectSeen(page, 'c2', 'white', 'wood', {}, false);
+
+    // The pawn goes on, and what it leaves is thin snow without a lump.
+    await move3D(page, 'c4c5', 'white');
+    await expect(page.locator('.movelist-item')).toHaveCount(4);
+    await expectSeen(page, 'c4', 'white', 'wood', bare, false);
   });
 
   test('without motion the snow lies, and nothing falls', async ({ page }) => {

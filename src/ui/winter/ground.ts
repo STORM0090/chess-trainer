@@ -92,10 +92,20 @@ function snowHeight(column: number, row: number, x: number, y: number, ground: G
   return mix(wave, mix(thin, 0.42 + 0.35 * ground, ground), smooth(-0.05, 0.22, inside) * (1 - rim));
 }
 
-/** The snow of one square of the 3D board: `points`² heights, row after row. */
+/** The snow of one square of the 3D board: `points`² heights, row after row, without its lumps. */
 export function heightsOf(column: number, row: number, ground: Ground, points: number): Float32Array {
   const at = (index: number): number => (index + 0.5) / points - 0.5;
-  return Float32Array.from({ length: points * points }, (_, i) => snowHeight(column, row, at(i % points), at(Math.floor(i / points)), ground, []));
+  const heights = new Float32Array(points * points);
+  for (let y = 0; y < points; y++) {
+    for (let x = 0; x < points; x++) heights[y * points + x] = snowHeight(column, row, at(x), at(y), ground, []);
+  }
+  return heights;
+}
+
+/** The lumps of one square of the 3D board, each with the height of the snow on which it lies. */
+export function lumpsOf(column: number, row: number, ground: Ground): (Lump & { on: number })[] {
+  if (ground !== 'trodden') return [];
+  return lumpsOn(column, row).map((lump) => ({ ...lump, on: snowHeight(column, row, lump.x, lump.y, ground, []) }));
 }
 
 /** Draws the snow of one square. `size` is the side of a square in pixels of the canvas. */

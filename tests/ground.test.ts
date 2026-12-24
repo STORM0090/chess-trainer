@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Ground } from '../src/core/snow';
-import { drawSnow, type Tints } from '../src/ui/winter/ground';
+import { drawSnow, heightsOf, lumpsOf, type Tints } from '../src/ui/winter/ground';
 
 /** Points along a square: a phone has a square of 48, and the snow has two to each. */
 const SIZE = 96;
@@ -144,5 +144,31 @@ describe('the snow on the squares', () => {
 
   it('the same square looks the same again', () => {
     expect(draw([3, 4], 'trodden').colours).toEqual(prints[4 * 8 + 3]?.colours);
+  });
+});
+
+describe('the snow of the 3D board', () => {
+  it.each(['trodden', 0, 1] as const)('is the same as on the usual board: %s', (ground) => {
+    for (const [column, row] of SQUARES) {
+      const heights = heightsOf(column, row, ground, SIZE);
+      const { solid } = draw([column, row], ground);
+      // Only the lumps are not in the heights. Snow of this height covers half of the wood.
+      expect(mean(solid.map((part, i) => (isBare(part) === (heights[i] ?? 0) < 0.24 ? 0 : 1)))).toBeLessThan(0.05);
+    }
+  });
+
+  it('has the lumps as things of their own: on the square of a piece, inside of its edges, unlike each other', () => {
+    const all = SQUARES.map(([column, row]) => lumpsOf(column, row, 'trodden'));
+    for (const lumps of all) {
+      expect(lumps.length).toBeGreaterThan(10);
+      for (const { x, y, wide, on } of lumps) {
+        expect(Math.max(Math.abs(x), Math.abs(y)) + wide).toBeLessThan(0.5);
+        expect(on).toBeGreaterThanOrEqual(0);
+      }
+    }
+    expect(new Set(all.map((lumps) => JSON.stringify(lumps))).size).toBe(64);
+    expect(all.flat().some(({ on }) => on === 0), 'some lie on the wood').toBe(true);
+    expect(all.flat().some(({ on }) => on > 0.8), 'and some on the snow').toBe(true);
+    for (const ground of [0, 0.4, 1]) expect(lumpsOf(3, 4, ground)).toEqual([]);
   });
 });

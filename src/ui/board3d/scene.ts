@@ -5,13 +5,16 @@ import { greyPicture, makeDepth, makeProgram, setValue, smoothPicture, type Prog
 import type { Piece } from '../piece3d/pieces.ts';
 import { lookAlong, WOOD, type Look } from '../piece3d/renderer.ts';
 import { KEY, SHADOW_COLOURS } from '../piece3d/shaders.ts';
-import { join, loft, type Shape, type Vec } from '../piece3d/shape.ts';
+import { join, loft, rounded, type Shape, type Vec } from '../piece3d/shape.ts';
 import { EDGE, THICK, type View } from './camera.ts';
 import {
   BOARD_COLOURS,
   BOARD_POINTS,
+  DEEP,
+  LUMP_COLOURS,
   menColours,
   MEN_POINTS,
+  SINK,
   SNOW_COLOURS,
   SNOW_POINTS,
   TABLE_COLOURS,
@@ -32,6 +35,14 @@ export interface Figure {
   /** The snow on it, from 0 to 1, and how strongly its edge glows: 1 for a chosen piece, -1 for a king in check. */
   snow: number;
   glow: number;
+}
+
+/** A lump of snow: the place from the middle of its square, how wide it is, and how high the snow lies under it. */
+export interface Lump {
+  x: number;
+  y: number;
+  wide: number;
+  on: number;
 }
 
 export interface Marks {
@@ -59,8 +70,8 @@ export interface Scene {
   mark(marks: Marks): void;
   /** Gets ready for snow. */
   winter(): void;
-  /** The snow of one square: `HEIGHTS`² heights, row after row. */
-  fall(column: number, row: number, heights: Float32Array): void;
+  /** The snow of one square: `HEIGHTS`² heights, row after row, and the lumps on it. They are seen from the next `stand` on. */
+  fall(column: number, row: number, heights: Float32Array, lumps: readonly Lump[]): void;
   /** Whether snow lies on the squares at all. */
   snowy(on: boolean): void;
   draw(view: View): void;
@@ -68,9 +79,9 @@ export interface Scene {
 }
 
 /** Points of the height map along one square. */
-export const HEIGHTS = 48;
+export const HEIGHTS = 64;
 /** Cells of the cloth of snow along the board: fine enough for the prints, their light comes from the height map. */
-const CLOTH = 144;
+const CLOTH = 240;
 const DEPTH_SIZE = 2048;
 const NUMBERS = { point: 7, copy: 8 };
 /** How often to ask whether the chip has finished, in milliseconds. */
@@ -94,6 +105,13 @@ function slab(): Shape {
   };
   const walls = [foot, rim, top].map((points) => ({ points: points.slice().reverse(), light: 1 }));
   return join(lid, loft(walls));
+}
+
+/** A lump of snow: a ball that is not quite round. */
+function lump(): Shape {
+  const ends: Vec[] = [[1.15, 0, 0.1], [0.1, 0.95, 0], [-0.1, 0, 0.85], [-0.9, 0.1, 0], [0, 0, -1.1], [0, -0.7, 0]];
+  const vertices = ends.map((at) => ({ at, up: at.map((value) => value / Math.hypot(...at)) as Vec, light: 1 }));
+  return rounded(rounded({ vertices, triangles: [0, 1, 2, 2, 1, 3, 3, 1, 4, 4, 1, 0, 2, 5, 0, 3, 5, 2, 4, 5, 3, 0, 5, 4] }));
 }
 
 /** a to h, then 1 to 8, side by side. */
@@ -150,7 +168,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
   smoothPicture(gl);
 
   /** Points in a buffer of their own, with the corners of the triangles. `sizes` says what a point has. */
-  const load = (data: Float32Array, sizes: number[], triangles?: number[]): WebGLVertexArrayObject => {
+  const load = (data: Float32Array, sizes: number[], triangles?: ArrayLike<number>): WebGLVertexArrayObject => {
     const array = gl.createVertexArray();
     gl.bindVertexArray(array);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -181,7 +199,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     first: number;
     copies: number;
   }
-  const stock = new Map<Figure['shape'], Stock>();
+  const stock = new Map<Figure['shape'] | 'lump', Stock>();
+  /** The numbers of every copy of a lump, by squares. */
+  const lumps: number[][][] = [];
   /** Programs that know the colours of the pieces, which stay the same. */
   const told = new Set<Program>();
   const copies = gl.createBuffer();
@@ -234,6 +254,19 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     }
   };
 
+  /** Takes in a shape of which there may be many copies. */
+  const keep = (name: Figure['shape'] | 'lump', { vertices, triangles }: Shape, program: Program, look?: Look): void => {
+    const data = new Float32Array(vertices.length * NUMBERS.point);
+    vertices.forEach(({ at, up, light, stuff = 0 }, i) => data.set([...at, ...up, light + 2 * stuff], i * NUMBERS.point));
+    const array = load(data, [3, 3, 1], triangles);
+    for (const place of [3, 4]) {
+      gl.enableVertexAttribArray(place);
+      gl.vertexAttribDivisor(place, 1);
+    }
+    stock.set(name, { array, count: triangles.length, program, look, first: 0, copies: 0 });
+    moved = true;
+  };
+
   return {
     ready() {
       // A chip that has lost everything has nothing ready, although it says so.
@@ -248,25 +281,17 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
 
     has: (name) => stock.has(name),
 
-    async shape(name, { vertices, triangles }, look) {
+    async shape(name, shape, look) {
       const program = look ? makeProgram(gl, MEN_POINTS, menColours(look.code), MAN) : plain;
       if (look) {
         while (!program.ready()) await new Promise((done) => setTimeout(done, ASK_MS));
         program.check();
       }
-      const data = new Float32Array(vertices.length * NUMBERS.point);
-      vertices.forEach(({ at, up, light, stuff = 0 }, i) => data.set([...at, ...up, light + 2 * stuff], i * NUMBERS.point));
-      const array = load(data, [3, 3, 1], triangles);
-      for (const place of [3, 4]) {
-        gl.enableVertexAttribArray(place);
-        gl.vertexAttribDivisor(place, 1);
-      }
       Object.values(look?.pictures ?? {}).forEach((picture, i) => {
         gl.activeTexture(gl.TEXTURE3 + i);
         greyPicture(gl, picture);
       });
-      stock.set(name, { array, count: triangles.length, program, look, first: 0, copies: 0 });
-      moved = true;
+      keep(name, shape, program, look);
     },
 
     side(front) {
@@ -274,18 +299,17 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     },
 
     stand(figures) {
-      const sorted = [...stock].flatMap(([name, one]) => {
+      const all: number[] = [];
+      for (const [name, one] of stock) {
         const own = figures.filter(({ shape }) => shape === name);
-        return own.map((figure) => ({ figure, one }));
-      });
-      const data = new Float32Array(sorted.length * NUMBERS.copy);
-      for (const one of stock.values()) one.copies = 0;
-      sorted.forEach(({ figure: { x, y, z, size, turn, white, snow, glow }, one }, i) => {
-        if (one.copies++ === 0) one.first = i;
-        data.set([x, y, z, size, turn, white ? 1 : 0, snow, glow], i * NUMBERS.copy);
-      });
+        const numbers = own.map(({ x, y, z, size, turn, white, snow, glow }) => [x, y, z, size, turn, white ? 1 : 0, snow, glow]);
+        if (name === 'lump' && snowy) numbers.push(...lumps.flat());
+        one.first = all.length / NUMBERS.copy;
+        one.copies = numbers.length;
+        all.push(...numbers.flat());
+      }
       gl.bindBuffer(gl.ARRAY_BUFFER, copies);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(all), gl.DYNAMIC_DRAW);
       moved = true;
     },
 
@@ -299,17 +323,28 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R16F, 8 * HEIGHTS, 8 * HEIGHTS);
       smoothPicture(gl);
-      const points = Array.from({ length: (CLOTH + 1) ** 2 }, (_, i) => [i % (CLOTH + 1), Math.floor(i / (CLOTH + 1))]).flat();
-      const cells = Array.from({ length: CLOTH ** 2 }, (_, i) => {
-        const at = Math.floor(i / CLOTH) * (CLOTH + 1) + (i % CLOTH);
-        return [at, at + CLOTH + 1, at + 1, at + 1, at + CLOTH + 1, at + CLOTH + 2];
-      }).flat();
-      const array = load(new Float32Array(points.map((value) => (value / CLOTH) * 8 - 4)), [2], cells);
+      const side = CLOTH + 1;
+      const points = new Float32Array(2 * side * side);
+      const cells = new Uint32Array(6 * CLOTH * CLOTH);
+      for (let y = 0; y < side; y++) {
+        for (let x = 0; x < side; x++) {
+          const at = y * side + x;
+          points.set([(x / CLOTH) * 8 - 4, (y / CLOTH) * 8 - 4], 2 * at);
+          if (x < CLOTH && y < CLOTH) cells.set([at, at + side, at + 1, at + 1, at + side, at + side + 1], 6 * (y * CLOTH + x));
+        }
+      }
+      const array = load(points, [2], cells);
       cloth = { program: makeProgram(gl, SNOW_POINTS, SNOW_COLOURS, ['corner']), array, count: cells.length };
-      asked.push(cloth.program);
+      const white = makeProgram(gl, MEN_POINTS, LUMP_COLOURS, MAN);
+      keep('lump', lump(), white);
+      asked.push(cloth.program, white);
     },
 
-    fall(column, row, heights) {
+    fall(column, row, heights, own) {
+      lumps[row * 8 + column] = own.map(({ x, y, wide, on }) => {
+        const high = Math.max(0, on * DEEP - SINK) + 0.2 * wide;
+        return [column - 3.5 + x, high, row - 3.5 + y, wide, 99 * x, 1, 0, 0];
+      });
       gl.activeTexture(gl.TEXTURE2);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, column * HEIGHTS, row * HEIGHTS, HEIGHTS, HEIGHTS, gl.RED, gl.FLOAT, heights);
@@ -349,13 +384,13 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       gl.uniform1f(board.place('black'), black ? 1 : 0);
       gl.bindVertexArray(groundArray);
       gl.drawElements(gl.TRIANGLES, ground.triangles.length, gl.UNSIGNED_INT, 0);
+      gl.enable(gl.BLEND);
       if (snowy && cloth) {
         begin(cloth.program, view);
         gl.uniform1i(cloth.program.place('heights'), 2);
         gl.bindVertexArray(cloth.array);
         gl.drawElements(gl.TRIANGLES, cloth.count, gl.UNSIGNED_INT, 0);
       }
-      gl.enable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
       begin(table, view);
       gl.uniform1f(table.place('below'), -THICK);

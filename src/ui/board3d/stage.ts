@@ -13,7 +13,7 @@ import { watchSize } from '../watch-size.ts';
 import { between, HOME, kept, pinched, project, rayAt, sameView, turned, viewOf, type Camera } from './camera.ts';
 import { changed, gone, isMoving, menOf, poseOf, sameMen, settled, spotOf, type Man } from './men.ts';
 import { outlineOf, sightOf, tapOn, type Outline } from './pick.ts';
-import { createScene, HEIGHTS, type Figure, type Marks, type Scene } from './scene.ts';
+import { createScene, HEIGHTS, type Figure, type Lump, type Marks, type Scene } from './scene.ts';
 import { MARK } from './shaders.ts';
 
 /** What stands on the board, and what is to be marked on it. */
@@ -45,8 +45,12 @@ export interface StageEvents {
   look(camera: Camera): void;
 }
 
-/** The snow of one square as heights, row after row; loaded in winter only. */
-export type Fall = (column: number, row: number, ground: Ground, points: number) => Float32Array;
+/** The snow of one square, see winter/ground.ts; loaded in winter only. */
+export interface Fall {
+  /** As heights, row after row. */
+  heightsOf(column: number, row: number, ground: Ground, points: number): Float32Array;
+  lumpsOf(column: number, row: number, ground: Ground): Lump[];
+}
 
 export interface Stage {
   /** Shows the position. What is new in it goes to its place. */
@@ -134,7 +138,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       const index = indexOf(square, position.black);
       if (fallen[index] === own) continue;
       fallen[index] = own;
-      scene.fall(index % 8, Math.floor(index / 8), fall(index % 8, Math.floor(index / 8), own, HEIGHTS));
+      const [column, row] = [index % 8, Math.floor(index / 8)];
+      scene.fall(column, row, fall.heightsOf(column, row, own, HEIGHTS), fall.lumpsOf(column, row, own));
     }
   };
 
@@ -193,10 +198,10 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
         glow: man.square === threatened && !man.taken && !own ? -1 : air,
       };
     });
-    scene.stand(figures);
-    scene.mark(marksOf(position, feet));
     // The snow gives way when the foot comes down, not before.
     if (share > 0.65) cover();
+    scene.stand(figures);
+    scene.mark(marksOf(position, feet));
     return share < 1 || (chosen !== undefined && up < 1);
   };
 

@@ -7,8 +7,8 @@ import { HEAD, STUDIO } from '../piece3d/shaders.ts';
 export const MARK = { last: 1, chosen: 2, target: 4, prize: 8, check: 16, hint: 32 } as const;
 
 /** How high fresh snow lies, in squares, and how far its thin edge sinks into the board. */
-const DEEP = 0.105;
-const SINK = 0.014;
+export const DEEP = 0.105;
+export const SINK = 0.014;
 
 /** Every piece is there once; where it stands, and whose it is, comes with each copy. */
 export const MEN_POINTS = `${HEAD}
@@ -219,46 +219,79 @@ void main() {
   colour = vec4(shine(s, n, v, frame ? 1. : beside(p), seen), 1);
 }`;
 
-/** The snow on the squares is a cloth over the board. Where there is none, it lies inside the wood and is not seen. */
+/** The heights of winter/ground.ts: 0 is bare wood, 1 fresh snow. At the rim of the board it runs out. */
+const SNOW = `
+uniform sampler2D heights;
+float snowAt(vec2 p) {
+  vec2 rim = smoothstep(vec2(4.), vec2(3.86), abs(p));
+  return texture(heights, p / 8. + .5).r * sqrt(rim.x * rim.y);
+}`;
+
+/** The colour of the snow at p: under it the board is still a chessboard, and it is marked like the board. */
+const WHITE = `
+vec3 snowOn(vec2 p) {
+  vec2 q = fract(p + 4.), cell = floor(p + 4.);
+  vec2 soft = smoothstep(vec2(.5), vec2(.47), abs(q - .5));
+  float dark = mix(.5, mod(cell.x + cell.y, 2.), soft.x * soft.y);
+  return marked(mix(vec3(.42, .45, .5), vec3(.17, .235, .34), dark), p, 1.);
+}`;
+
+/** The snow on the squares is a cloth over the board; where there is none, it cannot be seen. */
 export const SNOW_POINTS = `${HEAD}
 in vec2 corner;
 uniform mat4 camera;
-uniform sampler2D heights;
 out vec3 place;
-float high(vec2 p) {
-  vec2 rim = smoothstep(vec2(4.), vec2(3.86), abs(p));
-  return texture(heights, p / 8. + .5).r * sqrt(rim.x * rim.y) * ${DEEP} - ${SINK};
-}
+${SNOW}
 void main() {
-  place = vec3(corner.x, high(corner), corner.y);
+  // The cloth is coarser than the heights: between its corners the banks would become splinters.
+  vec3 e = vec2(.01, 0).xyy;
+  float high = (snowAt(corner - e.xz) + snowAt(corner + e.xz) + snowAt(corner - e.zx) + snowAt(corner + e.zx)) / 4.;
+  place = vec3(corner.x, max(high * ${DEEP} - ${SINK}, .002), corner.y);
   gl_Position = camera * vec4(place, 1);
 }`;
 
 export const SNOW_COLOURS = `${HEAD}
 in vec3 place;
 uniform vec3 eye;
-uniform sampler2D heights;
 out vec4 colour;
 ${STUDIO}
 ${MARKS}
-float high(vec2 p) {
-  vec2 rim = smoothstep(vec2(4.), vec2(3.86), abs(p));
-  return texture(heights, p / 8. + .5).r * sqrt(rim.x * rim.y) * ${DEEP} - ${SINK};
-}
+${SNOW}
+${WHITE}
 void main() {
   vec2 p = place.xz;
-  if (high(p) < -.004) discard;
+  float high = snowAt(p);
+  // The wood is seen through thin snow, as on the usual board.
+  float cover = smoothstep(.06, .42, high);
+  // What stands higher on the way to the light throws a shadow, on the snow and on the wood.
+  float shade = 0.;
+  for (int i = 1; i < 5; i++) {
+    float far = .022 * float(i);
+    shade = max(shade, smoothstep(0., .3, snowAt(p + normalize(KEY.xz) * far) - high - far * KEY.y / length(KEY.xz) / ${DEEP}));
+  }
+  float onWood = .55 * shade * (1. - cover);
+  if (cover + onWood < .01) discard;
   vec2 e = vec2(.014, 0);
-  vec3 n = normalize(vec3(high(p - e) - high(p + e), 2. * e.x, high(p - e.yx) - high(p + e.yx)));
-  // Under the snow the board is still a chessboard.
-  vec2 q = fract(p + 4.), cell = floor(p + 4.);
-  vec2 soft = smoothstep(vec2(.5), vec2(.47), abs(q - .5));
-  float dark = mod(cell.x + cell.y, 2.);
-  dark = mix(.5, dark, soft.x * soft.y);
-  vec3 base = mix(vec3(.42, .45, .5), vec3(.17, .235, .34), dark);
-  Surface s = Surface(marked(base, p, 1.), vec3(0), n, .0, .5, 0.);
-  float seen = dot(n, KEY) > 0. ? lit(place + vec3(0, .02, 0), .0045) : 0.;
-  colour = vec4(shine(s, n, normalize(eye - place), beside(p), seen), 1);
+  vec3 n = normalize(vec3(snowAt(p - e) - snowAt(p + e), 2. * e.x / ${DEEP}, snowAt(p - e.yx) - snowAt(p + e.yx)));
+  Surface s = Surface(snowOn(p), vec3(0), n, .0, .5, 0.);
+  float seen = dot(n, KEY) > 0. ? lit(place + vec3(0, .02, 0), .0045) * (1. - .8 * shade) : 0.;
+  colour = vec4(shine(s, n, normalize(eye - place), beside(p), seen) * cover, cover + onWood);
+}`;
+
+/** A lump of snow is drawn like a piece, see `MEN_POINTS`. */
+export const LUMP_COLOURS = `${HEAD}
+in vec3 wood, place, facing;
+uniform vec3 eye;
+out vec4 colour;
+${STUDIO}
+${MARKS}
+${WHITE}
+void main() {
+  vec3 rough = vec3(noise(wood * 3. + place * 9.), noise(wood * 3. + place * 9. + 40.), noise(wood * 3. + place * 9. + 80.)) - .5;
+  vec3 n = normalize(facing + rough * .9);
+  Surface s = Surface(snowOn(place.xz), vec3(0), n, .0, .5, 0.);
+  float seen = dot(n, KEY) > 0. ? lit(place + n * .02, .0035) : 0.;
+  colour = vec4(shine(s, n, normalize(eye - place), beside(place.xz), seen), 1);
 }`;
 
 /** The shadow of the board on the table. */

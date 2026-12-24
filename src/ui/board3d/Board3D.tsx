@@ -81,7 +81,7 @@ export function Board3D(props: Board3DProps) {
   const snows = useSnows();
   useLayoutEffect(() => {
     if (!snows) return;
-    stage.current?.winter(winter().then((part) => part?.heightsOf));
+    stage.current?.winter(winter());
     return () => stage.current?.winter(undefined);
   }, [snows]);
   useEffect(() => {
