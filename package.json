@@ -32,6 +32,7 @@
     "build:pieces": "node scripts/build-pieces.ts",
     "bot:calibrate": "node scripts/bot-calibrate.ts",
     "chess2:selfplay": "node scripts/chess2-selfplay.ts",
+    "chess2:sea": "node scripts/chess2-sea.ts",
     "count:traps": "node scripts/count-traps.ts"
   },
   "dependencies": {
