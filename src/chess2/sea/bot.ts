@@ -6,15 +6,19 @@ import {
   BRIDGE,
   BUSH,
   CELLS,
+  DAM,
   HEIGHT,
+  ICE_FLOE,
   ICE_WALL,
   ISLAND,
+  LAND,
   MOUNTAIN,
   NEAR,
   ROCK,
   SHALLOW,
   UNKNOWN,
   WIDTH,
+  cellOf,
   distance,
   kingCell,
   xOf,
@@ -108,6 +112,21 @@ function field(goals: readonly number[], cost: (cell: number) => number): Field 
 
 const isWet = (terrain: number): boolean => isWater(terrain) || terrain === UNKNOWN;
 
+/** What the land was before somebody built, froze or robbed there. */
+const PLAIN: Record<number, number> = { [ROCK]: ISLAND, [DAM]: SHALLOW, [ICE_FLOE]: SHALLOW, [ICE_WALL]: LAND };
+
+/**
+ * The land as the bot takes it to be: where it has not been, it looks at the same place of its own
+ * shore. Both halves of the map are alike, and the player knows that too.
+ */
+function believed({ terrain }: State): Uint8Array {
+  return terrain.map((ground, cell) => {
+    if (ground !== UNKNOWN) return ground;
+    const twin = terrain[cellOf(xOf(cell), HEIGHT - 1 - yOf(cell))] as number;
+    return PLAIN[twin] ?? twin;
+  });
+}
+
 /** What is worth going to for a piece. */
 type Role = 'storm' | 'guard' | 'scout' | 'sail' | 'carry' | 'hunt';
 
@@ -124,16 +143,18 @@ export interface Plan {
   chest: Field;
   prey: Field;
   back: Field;
-  /** The passengers a ship waits for, by their id. */
-  shipFor: Map<number, number>;
+  /** The ship that takes a crew on board now, and where: over land to that shore, and over water. */
+  trip: { ship: number; walk: Field; sail: Field } | undefined;
   mills: Map<number, number>;
+  /** Ships with somebody on board. */
+  loaded: Set<number>;
 }
 
 const LANES = [WIDTH * 0.22, WIDTH * 0.5, WIDTH * 0.78];
 
 /** Looks over the whole map once a turn. */
 export function makePlan(view: State, side: Side): Plan {
-  const { terrain } = view;
+  const terrain = believed(view);
   const goal = kingCell(view.map, rivalOf(side));
   const homeCell = kingCell(view.map, side);
   const walkable = (cell: number): number => {
@@ -164,7 +185,7 @@ export function makePlan(view: State, side: Side): Plan {
       if (climbs) shores.push(cell);
     }
     if (ground === ISLAND) chests.push(...(NEAR[cell] as readonly number[]).filter((to) => to >= 0 && isWet(terrain[to] as number)));
-    if (ground === UNKNOWN && NEAR[cell]?.some((to) => to >= 0 && terrain[to] !== UNKNOWN)) edge.push(cell);
+    if (view.terrain[cell] === UNKNOWN && NEAR[cell]?.some((to) => to >= 0 && view.terrain[to] !== UNKNOWN)) edge.push(cell);
   }
   const enemies = view.pieces.filter((piece): piece is Piece => piece !== undefined && piece.owner === rivalOf(side));
   const swimmers = enemies.filter(({ kind }) => kindOf(kind).home !== 'land').map(({ at }) => at);
@@ -172,7 +193,6 @@ export function makePlan(view: State, side: Side): Plan {
 
   const own = view.pieces.filter((piece): piece is Piece => piece !== undefined && piece.owner === side && piece.kind !== KING);
   const roles = new Map<number, Role>();
-  const shipFor = new Map<number, number>();
   const near = view.memory[side].filter(({ at, kind }) => distance(at, homeCell) <= 7 && kindOf(kind).home !== 'water').length;
   const guards = Math.min(6, 2 + near);
   // Slow and stubborn ones stay at home; among equals the one that is there already.
@@ -189,22 +209,7 @@ export function makePlan(view: State, side: Side): Plan {
     else if (piece.kind === DIVER || piece.kind === FIRESHIP) roles.set(piece.id, 'hunt');
     else if (!roles.has(piece.id)) roles.set(piece.id, 'storm');
   }
-  // A ship waits for the two who are nearest, if it is still at home.
-  for (const ship of own) {
-    if (roles.get(ship.id) !== 'carry' || distance(ship.at, homeCell) > 10) continue;
-    let room = roomOn(view, ship);
-    const crew = own
-      .filter((piece) => {
-        const { heavy, home } = kindOf(piece.kind);
-        return roles.get(piece.id) === 'storm' && home === 'land' && !heavy && isFighter(piece.kind) && piece.ship === 0 && !shipFor.has(piece.id) && piece.kind !== MORTAR;
-      })
-      .sort((a, b) => distance(a.at, ship.at) - distance(b.at, ship.at) || a.id - b.id);
-    for (const piece of crew) {
-      if (room-- <= 0 || distance(piece.at, ship.at) > 9) break;
-      shipFor.set(piece.id, ship.id);
-      roles.set(piece.id, 'sail');
-    }
-  }
+  const trip = planTrip(view, side, roles, own, walkable, wet);
   // The nearest one that is free takes a mill on its way.
   const mills = new Map<number, number>();
   for (const mill of view.mills) {
@@ -228,12 +233,69 @@ export function makePlan(view: State, side: Side): Plan {
     chest: field(chests, wet),
     prey: field(swimmers.length > 0 ? swimmers : remembered, anywhere),
     back: field(view.map.docks[side].flatMap((dock) => (NEAR[dock] as readonly number[]).filter((cell) => cell >= 0 && isWater(terrain[cell] as number))), wet),
-    shipFor,
+    trip,
     mills,
+    loaded: new Set(own.map(({ ship }) => ship)),
   };
 }
 
+/** Orders for a way of so many steps. */
+const ordersFor = (steps: number, atOnce: number): number => Math.ceil(steps / atOnce);
+
+/**
+ * One ship at a time gathers a crew: the one that needs the fewest orders until everybody is on board.
+ * Those who sail get their role here.
+ */
+function planTrip(
+  view: State,
+  side: Side,
+  roles: Map<number, Role>,
+  own: readonly Piece[],
+  walkable: (cell: number) => number,
+  wet: (cell: number) => number,
+): Plan['trip'] {
+  const homeCell = kingCell(view.map, side);
+  const isNear = (cell: number) => Math.abs(yOf(cell) - yOf(homeCell)) <= 6;
+  const ships = own.filter((ship) => ship.kind === FRIGATE && ship.frozen === 0 && roomOn(view, ship) > 0 && isNear(ship.at));
+  if (ships.length === 0) return undefined;
+  const sailors = own
+    .filter(({ id, kind, ship, frozen, at }) => {
+      const { heavy, home } = kindOf(kind);
+      return roles.get(id) === 'storm' && isNear(at) && home === 'land' && !heavy && isFighter(kind) && kind !== MORTAR && ship === 0 && frozen === 0;
+    })
+    .sort((a, b) => distance(a.at, homeCell) - distance(b.at, homeCell) || a.id - b.id)
+    .slice(0, 8)
+    .map((piece) => ({ piece, steps: field([piece.at], walkable) }));
+  let best: { orders: number; ship: Piece; at: number; crew: Piece[] } | undefined;
+  for (const ship of ships) {
+    const load = passengersOf(view, ship).length;
+    const sea = field([ship.at], wet);
+    for (let at = 0; at < CELLS; at++) {
+      if ((sea[at] as number) >= 25 || !isNear(at) || !isWater(view.terrain[at] as number)) continue;
+      const around = (NEAR[at] as readonly number[]).filter((cell) => cell >= 0);
+      const near = sailors
+        .map(({ piece, steps }) => ({ piece, orders: ordersFor(Math.min(...around.map((cell) => steps[cell] as number)), 2) + 1 }))
+        .filter(({ orders }) => orders <= 5)
+        .sort((a, b) => a.orders - b.orders || a.piece.id - b.piece.id)
+        .slice(0, roomOn(view, ship));
+      if (near.length === 0) continue;
+      // A ship with somebody on board does not wait long for the second one.
+      if (load > 0 && (near[0] as { orders: number }).orders > 2) continue;
+      const orders = ordersFor(sea[at] as number, 6) + near.reduce((sum, one) => sum + one.orders, 0) + 4 * (roomOn(view, ship) - near.length);
+      if (!best || orders < best.orders) best = { orders, ship, at, crew: near.map(({ piece }) => piece) };
+    }
+  }
+  if (!best) return undefined;
+  for (const { id } of best.crew) roles.set(id, 'sail');
+  const { at, crew } = best;
+  const shore = (NEAR[at] as readonly number[]).filter((cell) => cell >= 0 && (walkable(cell) > 0 || crew.some((piece) => piece.at === cell)));
+  return { ship: best.ship.id, walk: field(shore, walkable), sail: field([at], wet) };
+}
+
 // --- Weighing --------------------------------------------------------------------------------------
+
+/** What it is worth to be on board of a ship that is still far away. */
+const ABOARD = 60;
 
 /** How good a cell is for this piece: 0 at home, more towards its goal. */
 function placeValue(view: State, plan: Plan, piece: Piece, side: Side): number {
@@ -247,7 +309,8 @@ function placeValue(view: State, plan: Plan, piece: Piece, side: Side): number {
     // On board: the way that is left over water, and a little for the landing itself.
     const ship = view.pieces[piece.ship];
     const over = ship?.kind === TURTLE ? plan.swim[at] : plan.landing[at];
-    return STEP * (start - 4) - 4.5 * Math.min(60, over as number);
+    const there = STEP * (start - 5);
+    return there + ((ABOARD - there) * Math.min(30, over as number)) / 30;
   }
   switch (role) {
     case 'guard': {
@@ -261,16 +324,13 @@ function placeValue(view: State, plan: Plan, piece: Piece, side: Side): number {
       // It looks from afar: closer than its eyes reach there is nothing to gain.
       return -6 * Math.max(0, Math.min(40, edge) - 5) + 2 * Math.min(12, byLand(at));
     }
-    case 'sail': {
-      const ship = view.pieces[plan.shipFor.get(piece.id) ?? 0];
-      return ship ? 60 - 9 * Math.min(15, distance(at, ship.at)) : STEP * byLand(at);
-    }
+    case 'sail':
+      return plan.trip ? 25 - 12 * Math.min(14, plan.trip.walk[at] as number) : STEP * byLand(at);
     case 'carry': {
-      const load = passengersOf(view, piece).length;
-      const waits = [...plan.shipFor.values()].includes(piece.id);
-      if (load === 0) return piece.kind === TURTLE ? 0 : waits ? 0 : -3 * Math.min(40, plan.back[at] as number);
-      const chest = Math.min(12, plan.chest[at] as number);
-      return (waits && load === 1 && view.round < 8 ? 25 * -Math.min(4, plan.back[at] as number) : 0) - 8 * chest;
+      if (plan.trip?.ship === piece.id) return -8 * Math.min(25, plan.trip.sail[at] as number);
+      // A ship that had somebody on board when the turn began: to a chest that is near, and to the far shore.
+      if (plan.loaded.has(piece.id)) return -6 * Math.min(8, plan.chest[at] as number) - 4 * Math.min(45, (piece.kind === TURTLE ? plan.swim : plan.landing)[at] as number);
+      return piece.kind === TURTLE ? 0 : -3 * Math.min(40, plan.back[at] as number);
     }
     case 'hunt': {
       const prey = plan.prey[at] as number;
@@ -278,7 +338,7 @@ function placeValue(view: State, plan: Plan, piece: Piece, side: Side): number {
     }
     default: {
       const ground = view.terrain[at];
-      if (ground === ISLAND || ground === ROCK) return STEP * (start - 6) - 4.5 * Math.min(60, plan.landing[at] as number);
+      if (ground === ISLAND || ground === ROCK) return STEP * (start - 6) - 3.5 * Math.min(45, plan.landing[at] as number);
       const mill = plan.mills.get(piece.id);
       const cells = byLand(at);
       // Those who do not strike stay a little behind.
@@ -389,6 +449,9 @@ function news(view: State, side: Side, at: number, sight: number): number {
 }
 
 /** What the weighing does not see in an order: a shell on its way, a frozen enemy, a lamp. */
+/** What a chest holds, by and large: nobody sees into it. */
+const CHEST = 7;
+
 function bonus(view: State, one: Order, side: Side): number {
   const piece = one.do === 'hire' || one.do === 'pay' || one.do === 'set' || one.do === 'end' ? undefined : pieceAt(view, one.from);
   switch (one.do) {
@@ -399,6 +462,8 @@ function bonus(view: State, one: Order, side: Side): number {
     case 'hire':
       // The piece itself is already in the balance.
       return -15 * (kindOf(one.n).home === 'water' ? 8 : 0) - (priceOf(one.n) < 3 ? 60 : 0);
+    case 'land':
+      return view.trade && view.terrain[one.to] === ISLAND ? CHEST * COIN : 0;
     case 'use': {
       if (!piece) return 0;
       const victim = pieceAt(view, one.to);

@@ -2,13 +2,16 @@
 // is always worked out again. Pure code; storing is in store.ts.
 
 import { seededRandom } from '../../../shared/bot/policy.ts';
-import { LAND_ARMY, isArmy, randomArmy, type Army } from './army.ts';
+import { FLEET_ARMY, isArmy, randomArmy, type Army } from './army.ts';
 import { SKILLS, type Skill } from './bot.ts';
 import { giveUp, newBattle, orderText, parseOrder, play, type Order } from './play.ts';
 import type { EndKind, State } from './state.ts';
 
+/** It grows with every change of the rules: an older battle would go another way. */
+const VERSION = 2;
+
 export interface SeaRecord {
-  version: 1;
+  version: 2;
   id: string;
   startedAt: number;
   seed: number;
@@ -51,7 +54,7 @@ export const foeArmy = (seed: number): number[] => randomArmy(seededRandom(seed 
 export function newRecord({ skill, beast, army }: SeaChoices, at: number, chance: () => number): SeaRecord {
   const seed = Math.floor(chance() * 2 ** 30);
   return {
-    version: 1,
+    version: VERSION,
     id: `${at.toString(36)}-${seed.toString(36)}`,
     startedAt: at,
     seed,
@@ -67,7 +70,7 @@ export function newRecord({ skill, beast, army }: SeaChoices, at: number, chance
 export type BattleStart = Pick<SeaRecord, 'seed' | 'army' | 'beast'>;
 
 export const startOf = ({ seed, army, beast }: BattleStart): State =>
-  newBattle({ seed, armies: [army, LAND_ARMY], raids: false, beast });
+  newBattle({ seed, armies: [army, FLEET_ARMY], raids: true, beast });
 
 export const ordersOf = (orders: string): Order[] =>
   orders
@@ -95,7 +98,7 @@ export function battleOf(record: Pick<SeaRecord, 'seed' | 'army' | 'beast' | 'or
 export function readRecord(found: unknown, budget?: number): { record: SeaRecord; state: State } | undefined {
   try {
     const record = found as SeaRecord;
-    if (record.version !== 1 || !SKILLS.includes(record.skill) || !isArmy(record.army as Army, budget)) return undefined;
+    if (record.version !== VERSION || !SKILLS.includes(record.skill) || !isArmy(record.army as Army, budget)) return undefined;
     return { record: { ...record, spent: record.spent || 0 }, state: battleOf(record) };
   } catch {
     return undefined;
