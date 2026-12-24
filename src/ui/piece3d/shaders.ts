@@ -49,7 +49,7 @@ float lit(vec3 p, float soft) {
   return sum / 16.;
 }`;
 
-const NOISE = `
+export const NOISE = `
 float hash(vec3 p) {
   p = fract(p * vec3(.1031, .1030, .0973));
   p += dot(p, p.yxz + 33.33);
@@ -64,14 +64,8 @@ float noise(vec3 p) {
     mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x), mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y), f.z);
 }`;
 
-/**
- * How things look in the studio: the pattern of wood, what a surface is made of, and the light on it.
- * For every picture that has shadows.
- */
-export const STUDIO = `
-${KEY_CODE}
-${SHADOW}
-${NOISE}
+/** The pattern of wood; it needs the noise. */
+export const PLANK = `
 /** Turned from a plank: year rings round an axis outside the piece, fine fibres along it. 0 is light wood, 1 dark. */
 float plank(vec3 p, out float rough) {
   vec3 bent = p + .05 * vec3(noise(p * vec3(2.5, 1.1, 2.5)), 0, noise(p.zyx * vec3(2.5, 1.3, 2.5) + 7.));
@@ -87,7 +81,17 @@ float plank(vec3 p, out float rough) {
   float cloud = noise(p * vec3(3.1, 1.3, 3.1) + 11.) - .5;
   rough = pore;
   return clamp(dark * .8 + cloud * .55 + fibre * .5, 0., 1.);
-}
+}`;
+
+/**
+ * How things look in the studio: the pattern of wood, what a surface is made of, and the light on it.
+ * For every picture that has shadows.
+ */
+export const STUDIO = `
+${KEY_CODE}
+${SHADOW}
+${NOISE}
+${PLANK}
 struct Surface {
   /** What scatters light, and what mirrors it like a metal. */
   vec3 base, metal;
