@@ -62,6 +62,17 @@ export type SoundVolume = (typeof SOUND_VOLUMES)[number];
 export const TIME_CONTROLS = ['none', 'ten', 'bullet'] as const;
 export type TimeControl = (typeof TIME_CONTROLS)[number];
 
+/** Ready-made styles. Pieces and board are chosen together, or each from another style. */
+export const STYLES = ['classic', 'retro', 'cyberpunk', 'tournament', 'minimal'] as const;
+export type Style = (typeof STYLES)[number];
+
+/**
+ * The style behind a saved name; `undefined` when there never was one with this name. The
+ * realistic style was taken out again: where it was chosen, there is the classic one now.
+ */
+export const styleOf = (name: unknown): Style | undefined =>
+  name === 'realistic' ? 'classic' : STYLES.find((style) => style === name);
+
 export interface Settings {
   /**
    * Test tool: the app's clock runs this many days ahead of the device, so reviews can be
@@ -92,6 +103,9 @@ export interface Settings {
   vibrationOn: boolean;
   /** The time control chosen last for a game against the bot. */
   timeControl: TimeControl;
+  /** The style that the pieces come from, and the one of the board. */
+  pieces: Style;
+  board: Style;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -111,6 +125,8 @@ export function defaultSettings(): Settings {
     soundVolume: 'normal',
     vibrationOn: true,
     timeControl: 'none',
+    pieces: 'classic',
+    board: 'classic',
   };
 }
 
@@ -130,6 +146,13 @@ export interface AppData {
   own: Record<string, OwnExercise>;
   /** Ids (hashes) of exercises the player took out one by one: importing the game again must not bring them back. */
   ownRemoved: string[];
+}
+
+/** Settings as an older build saved them: fields that came later are missing, and a style may be gone. */
+export function savedSettings(saved: Partial<Settings>): Settings {
+  const settings = { ...defaultSettings(), ...saved };
+  const [pieces, board] = [styleOf(settings.pieces), styleOf(settings.board)];
+  return { ...settings, pieces: pieces ?? 'classic', board: board ?? 'classic' };
 }
 
 export function emptyData(): AppData {

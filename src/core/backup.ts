@@ -10,6 +10,7 @@ import {
   BOT_RESULTS_KEPT,
   defaultSettings,
   SOUND_VOLUMES,
+  styleOf,
   TIME_CONTROLS,
   type AppData,
   type GameEntry,
@@ -39,9 +40,10 @@ export const BACKUP_APP = 'chess-trainer';
  * files are still read and brought up to the current shape. Format 5 (M7) added the switch
  * for notifications. Format 6 (M8) added exercises from the player's own games. Format 7
  * (M10) added the switches for sounds and vibration, and the volume of the sounds. Format 8
- * (M11) added the time control of the bot game.
+ * (M11) added the time control of the bot game. Format 9 (M12) added the styles of the
+ * pieces and of the board.
  */
-export const BACKUP_FORMAT = 8;
+export const BACKUP_FORMAT = 9;
 
 /** The first format with exercises from the player's own games. */
 const FORMAT_WITH_OWN = 6;
@@ -244,8 +246,15 @@ function readSettings(value: unknown, format: number): Settings | undefined {
   const sounds = { ...reminders, soundOn: value.soundOn, soundVolume: volume as SoundVolume, vibrationOn: value.vibrationOn };
   // Format 7 had no clocks.
   if (format < 8) return sounds;
-  if (!TIME_CONTROLS.includes(value.timeControl as TimeControl)) return undefined;
-  return { ...sounds, timeControl: value.timeControl as TimeControl };
+  // The previews of M12, M14 and M15 were made before M11 was taken in: their files, formats 9 to 11, have no time control.
+  const control = format > 8 ? (value.timeControl ?? 'none') : value.timeControl;
+  if (!TIME_CONTROLS.includes(control as TimeControl)) return undefined;
+  const clocks = { ...sounds, timeControl: control as TimeControl };
+  // Format 8 had one style only.
+  if (format < 9) return clocks;
+  const [pieces, board] = [styleOf(value.pieces), styleOf(value.board)];
+  if (!pieces || !board) return undefined;
+  return { ...clocks, pieces, board };
 }
 
 const PUZZLE_ID = /^[A-Za-z0-9]{1,12}$/;

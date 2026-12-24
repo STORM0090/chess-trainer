@@ -30,6 +30,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
 | Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
+| Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -750,7 +751,52 @@ Approved in `docs/PLAN.md`, "M11"; built 2026-12-23. What the plan did not say:
 - **After a game that does not move the level**, "Ещё партия" keeps the level just played.
 - A dropped move ahead makes no sound and shows no message: it is the player's turn, the board says so.
 - **Format 8**: `settings.timeControl` (`none`, `ten`, `bullet`). The preview of M12 already writes format 9 **without** this
-  field: when `m12` takes `main` in, format 9 must read a missing `timeControl` as `none`.
+  field, so from format 9 on a missing `timeControl` is read as `none`; in format 8 it makes the file "damaged".
+
+## Styles and pieces in 3D (M12 and the visual part of M13, branch `m12`, 2026-12-23)
+
+Built in a parallel chat, before M11, on the owner's word. The plan and the mockups are in `docs/PLAN.md`, "M12" and "M13".
+
+- **At the merge after M11.** The file format is 9; 8 belongs to M11, whose fields have to be read for
+  every format from 8 on. M11 calls a file without `timeControl` damaged, but the files of format 9 that were saved in
+  the previews of this branch have none: there a missing one has to get the default, as `soundVolume ?? 'normal'` does
+  for format 7. `tests/fixtures/backup-format-9.json` is such a file; it must stay as it is and open. The colours of premoves are already in `boards.css` for all boards: the
+  library's `chessground.brown.css`, which had them, is not used any more.
+- **The owner's choice after the pass on the S24 (2026-12-23).** Of the three looks of StormTrack "Механизм" stays;
+  "Молния" and "Циклон" are deleted. The style "Реалистичный" is deleted with its pictures and the scripts that drew
+  them. The name `realistic` in saved settings and in progress files of format 9 is read as `classic` (`styleOf` in
+  `progress.ts`); any other unknown name in a file still makes it "damaged".
+- **A style is two attributes on the page**, `data-pieces` and `data-board`. They choose a set of CSS
+  properties (`src/ui/board/boards.css`, `sets/*.css`); no component knows which style is on. The classic
+  pieces are in the start-up files, the others are loaded when they are chosen, and all are in the
+  precache. The first screen waits for them for at most 1.5 s. A set that does not load leaves the
+  look as it is.
+- **Badges keep their colours in every style** (the plan said: colours of their own). The colour is the
+  meaning of a badge, so only its rim and glow go with the board.
+- **The marks were measured**, not only looked at: the distance of each mark from the plain square
+  (CIEDE2000) on all boards. The square under the finger in "Минимализм" was too weak and was changed. Now all
+  are about as visible as on the classic board or more.
+- **The flat sets are written by a script** (`npm run build:pieces`) from the files of lila at a fixed commit, with fewer
+  digits in their paths; "Ретро" is drawn in the script, "Киберпанк" uses the outlines of cburnett.
+- **What the style "Реалистичный" taught**, for any small picture of a 3D piece: at 48 pixels a square the slim
+  proportions of a real set cannot be told apart. King, queen and bishop had to be 1.2 to 1.5 times wider at the head.
+- **The 3D renderer is ours** (`src/ui/piece3d/`), WebGL 2, no library. Five pieces are turned shapes made in
+  code. The head of the knight is the MIT model, cut from 62,500 to 3,600 triangles for one half and mirrored
+  (`npm run build:knight`). It draws only while something moves. Without WebGL there is the flat piece of
+  the classic set.
+- **The counter of StormTrack** (`src/ui/piece3d/storm/`) is a file of its own, loaded when it is wanted. Until M13
+  counts, it can be seen on the pieces screen with a switch and the example number 147, and only where the test clock
+  is: previews and test builds (`TRIAL` in `build-info.ts`).
+- **Sizes** after the choice, with T1: precache 1,084 of 1,200 KiB (before: 1,123 without T1), start-up scripts
+  122.1 of 130 kB. The budget is not raised.
+- **Every working folder has its own port for the browser tests**, and a server that is already running is
+  never used: two chats may test at the same time.
+- **What the independent review changed** (2026-12-23, on `1206aef`). The line about the mixture is always there and
+  always two lines high, so the buttons below it do not jump. Vite asks for a style sheet only once, also when it did not
+  come: `loadPart` (`src/ui/load-part.ts`) asks for the missing ones again before any lazy part is opened. A board no
+  longer waits for the pieces of its style. Black pieces have their light edge in the promotion dialog too. The brass
+  rings of the counter had small holes. With less motion the arrow keys turn a piece by steps, and a held key has a top
+  speed. A window that goes to a denser screen gets a finer picture (`watch-size.ts`). Two tests proved less than they said.
 
 ## Known open points
 

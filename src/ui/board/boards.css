@@ -1,0 +1,223 @@
+/*
+ * Five boards. The attribute `data-board` on the page, or on a small sample, names the board;
+ * everything that is drawn on it takes its colours from there:
+ *
+ *   --squares             the picture of the squares
+ *   --on-light, --on-dark coordinates on a light and on a dark square
+ *   --last, --last-edge   squares of the last move, and a frame inside them
+ *   --chosen, --chosen-edge   the same for the square of the chosen piece
+ *   --target, --over      where that piece can go, and the same under the finger
+ *   --dot, --ring         other shapes for a free target and for a piece that can be taken
+ *   --premove             a move made ahead of its turn, and where it can go
+ *   --check               the king in check
+ *   --hint, --strength    circles and arrows of hints, and how solid they are
+ *   --rim, --badge        the rim of a badge on the board, and what is around it
+ *   --halo                what makes black pieces stand out from squares that are black as well
+ */
+
+:where(:root),
+[data-board='classic'] {
+  --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0d9b5' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23b58863' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
+  --on-light: #946f4d;
+  --on-dark: #f0d9b5;
+  --last: rgb(155 199 0 / 0.41);
+  --last-edge: none;
+  --chosen: rgb(20 85 30 / 0.5);
+  --chosen-edge: none;
+  --target: rgb(20 85 30 / 0.5);
+  --over: rgb(20 85 30 / 0.3);
+  --dot: initial;
+  --ring: initial;
+  --premove: rgb(20 30 85 / 0.5);
+  --check: radial-gradient(#f00, #e70000 25%, rgb(169 0 0 / 0) 89%);
+  --hint: #15781b;
+  --strength: 0.6;
+  --rim: #fff;
+  --badge: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+  --halo: none;
+}
+
+[data-board='retro'] {
+  --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23c5cf9a' d='M0 0h8v8H0z'/%3E%3Cpath fill='%237d8f52' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
+  --on-light: #64763a;
+  --on-dark: #dbe4b4;
+  --last: rgb(255 206 0 / 0.5);
+  --last-edge: none;
+  --chosen: rgb(36 48 24 / 0.6);
+  --chosen-edge: none;
+  --target: #243018;
+  --over: rgb(36 48 24 / 0.4);
+  --dot: linear-gradient(#243018, #243018) center / 25% 25% no-repeat;
+  --ring: linear-gradient(90deg, #243018 9%, transparent 0 91%, #243018 0) center / 100% 100% no-repeat,
+    linear-gradient(#243018 9%, transparent 0 91%, #243018 0);
+  --premove: rgb(22 74 112 / 0.75);
+  --check: radial-gradient(#d3301f 50%, rgb(211 48 31 / 0.6) 0 68%, transparent 0);
+  --hint: #d95200;
+  --strength: 0.8;
+  --rim: #f8fad6;
+  --badge: drop-shadow(1px 1px 0 #243018);
+  --halo: none;
+}
+
+[data-board='cyberpunk'] {
+  --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1638' d='M0 0h8v8H0z'/%3E%3Cpath fill='%230d0a1f' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3Cpath fill='none' stroke='%23ff2bd6' stroke-opacity='.28' stroke-width='.03' d='M0 0h8v8H0zM1 0v8M2 0v8M3 0v8M4 0v8M5 0v8M6 0v8M7 0v8M0 1h8M0 2h8M0 3h8M0 4h8M0 5h8M0 6h8M0 7h8'/%3E%3C/svg%3E");
+  --on-light: #a08fe6;
+  --on-dark: #a08fe6;
+  --last: rgb(255 226 0 / 0.2);
+  --last-edge: inset 0 0 0 2px #ffe200, inset 0 0 10px rgb(255 226 0 / 0.6);
+  --chosen: rgb(40 255 150 / 0.25);
+  --chosen-edge: inset 0 0 0 2px #35ff9b, inset 0 0 10px rgb(53 255 155 / 0.6);
+  --target: #35ff9b;
+  --over: rgb(53 255 155 / 0.35);
+  --dot: radial-gradient(#35ff9b 15%, rgb(53 255 155 / 0.45) 17%, transparent 36%);
+  --ring: radial-gradient(transparent 66%, rgb(53 255 155 / 0.4) 76%, #35ff9b);
+  --premove: rgb(76 134 255 / 0.75);
+  --check: radial-gradient(#ff3524, #ff2a1a 30%, rgb(255 30 20 / 0) 88%);
+  --hint: #35ff9b;
+  --strength: 0.9;
+  --rim: #fff;
+  --badge: saturate(1.5) brightness(1.25) drop-shadow(0 0 3px rgb(255 255 255 / 0.7));
+  --halo: drop-shadow(0 0 0.5px #fff) drop-shadow(0 0 1px #cdbcff) drop-shadow(0 0 2.5px #8a66ff);
+}
+
+[data-board='tournament'] {
+  --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23eeeed2' d='M0 0h8v8H0z'/%3E%3Cpath fill='%236f9152' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
+  --on-light: #5d7d42;
+  --on-dark: #eeeed2;
+  --last: rgb(255 212 0 / 0.5);
+  --last-edge: none;
+  --chosen: rgb(24 78 168 / 0.5);
+  --chosen-edge: none;
+  --target: rgb(24 78 168 / 0.55);
+  --over: rgb(24 78 168 / 0.35);
+  --dot: initial;
+  --ring: initial;
+  --premove: rgb(124 38 158 / 0.5);
+  --check: radial-gradient(#f0210f, #dd1a0a 25%, rgb(190 0 0 / 0) 89%);
+  --hint: #174aa3;
+  --strength: 0.75;
+  --rim: #fff;
+  --badge: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+  --halo: none;
+}
+
+[data-board='minimal'] {
+  --squares: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23dfe5ec' d='M0 0h8v8H0z'/%3E%3Cpath fill='%238fa3b8' fill-rule='evenodd' d='M1 0h1v8H1zM3 0h1v8H3zM5 0h1v8H5zM7 0h1v8H7zM0 1h8v1H0zM0 3h8v1H0zM0 5h8v1H0zM0 7h8v1H0z'/%3E%3C/svg%3E");
+  --on-light: #6d8199;
+  --on-dark: #eef2f6;
+  --last: rgb(0 178 160 / 0.38);
+  --last-edge: none;
+  --chosen: rgb(30 58 110 / 0.5);
+  --chosen-edge: none;
+  --target: rgb(30 58 110 / 0.5);
+  --over: rgb(30 58 110 / 0.42);
+  --dot: initial;
+  --ring: initial;
+  --premove: rgb(128 48 168 / 0.45);
+  --check: radial-gradient(#f0414a, rgb(240 65 74 / 0.9) 30%, rgb(240 65 74 / 0) 85%);
+  --hint: #1d4c94;
+  --strength: 0.75;
+  --rim: #fff;
+  --badge: none;
+  --halo: none;
+}
+
+cg-board,
+.sample {
+  background: var(--squares) 0 0 / var(--across, 100%);
+}
+
+/* The nearest set of pieces above a piece draws it: `sets/*.css`. */
+.white.pawn {
+  --piece: var(--wP);
+}
+.white.knight {
+  --piece: var(--wN);
+}
+.white.bishop {
+  --piece: var(--wB);
+}
+.white.rook {
+  --piece: var(--wR);
+}
+.white.queen {
+  --piece: var(--wQ);
+}
+.white.king {
+  --piece: var(--wK);
+}
+.black.pawn {
+  --piece: var(--bP);
+}
+.black.knight {
+  --piece: var(--bN);
+}
+.black.bishop {
+  --piece: var(--bB);
+}
+.black.rook {
+  --piece: var(--bR);
+}
+.black.queen {
+  --piece: var(--bQ);
+}
+.black.king {
+  --piece: var(--bK);
+}
+
+.cg-wrap piece {
+  background-image: var(--piece);
+}
+.cg-wrap piece.black,
+.sample .black,
+.promotion-piece.black::before {
+  filter: var(--halo);
+}
+
+cg-board square.last-move {
+  background: var(--last);
+  box-shadow: var(--last-edge);
+}
+cg-board square.move-dest {
+  background: var(--dot, radial-gradient(var(--target) 22%, transparent 0));
+}
+cg-board square.oc.move-dest {
+  background: var(--ring, radial-gradient(transparent 80%, var(--target) 0));
+}
+cg-board square.move-dest.last-move {
+  background-color: var(--last);
+}
+cg-board square.move-dest:hover,
+cg-board square.move-dest.hover {
+  background: var(--over);
+}
+cg-board square.premove-dest {
+  background: radial-gradient(var(--premove) 22%, transparent 0);
+}
+cg-board square.oc.premove-dest {
+  background: radial-gradient(transparent 80%, var(--premove) 0);
+}
+cg-board square.premove-dest:hover,
+cg-board square.premove-dest.hover,
+cg-board square.current-premove {
+  background: var(--premove);
+}
+cg-board square.selected {
+  background: var(--chosen);
+  box-shadow: var(--chosen-edge);
+}
+cg-board square.check {
+  background: var(--check);
+}
+
+/* Hints: the library writes one colour into the drawing, the board has its own. */
+.cg-wrap .cg-shapes {
+  opacity: var(--strength);
+}
+.cg-shapes line,
+.cg-shapes circle {
+  stroke: var(--hint);
+}
+.cg-shapes marker path {
+  fill: var(--hint);
+}

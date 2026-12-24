@@ -1,10 +1,7 @@
 import type { Color, PromotionPiece } from '../../core/chess-helpers';
 import { t } from '../../i18n';
 
-const GLYPHS: Record<Color, Record<PromotionPiece, string>> = {
-  white: { q: '♕', r: '♖', b: '♗', n: '♘' },
-  black: { q: '♛', r: '♜', b: '♝', n: '♞' },
-};
+const ROLES: Record<PromotionPiece, string> = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
 
 const ORDER: PromotionPiece[] = ['q', 'n', 'r', 'b'];
 
@@ -23,9 +20,7 @@ export function PromotionPicker({ color, onPick, onCancel }: PromotionPickerProp
         <div class="promotion-grid">
           {ORDER.map((piece) => (
             <button key={piece} type="button" class="promotion-button" onClick={() => onPick(piece)}>
-              <span class="promotion-glyph" aria-hidden="true">
-                {GLYPHS[color][piece]}
-              </span>
+              <span class={`promotion-piece ${color} ${ROLES[piece]}`} aria-hidden="true" />
               {t.board.pieces[piece]}
             </button>
           ))}

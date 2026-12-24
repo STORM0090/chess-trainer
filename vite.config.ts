@@ -49,5 +49,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    // Style sheets are empty for the tests otherwise; tests/styles.test.ts reads them.
+    css: true,
   },
 });

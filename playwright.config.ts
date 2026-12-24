@@ -4,7 +4,10 @@ import { defineConfig } from '@playwright/test';
 // CI builds with a GitHub Pages base path and passes the same path here, so the test opens
 // the app exactly where it will be published.
 const base = process.env.E2E_BASE ?? '/';
-const port = 4173;
+// Two worktrees may test at the same time. Every folder has a port of its own, and a server that
+// is already running is never used: a run must not meet the build of another branch.
+const folder = [...import.meta.dirname].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 400, 0);
+const port = Number(process.env.E2E_PORT ?? 4200 + folder);
 const url = `http://localhost:${port}${base}`;
 
 export default defineConfig({
@@ -28,6 +31,6 @@ export default defineConfig({
   webServer: {
     command: `npx vite preview --port ${port} --strictPort --base=${base}`,
     url,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });

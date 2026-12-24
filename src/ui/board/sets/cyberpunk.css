@@ -1,0 +1,19 @@
+[data-pieces='cyberpunk'] {
+  --wP: url('../../../../content/styles/cyberpunk/wP.svg');
+  --wN: url('../../../../content/styles/cyberpunk/wN.svg');
+  --wB: url('../../../../content/styles/cyberpunk/wB.svg');
+  --wR: url('../../../../content/styles/cyberpunk/wR.svg');
+  --wQ: url('../../../../content/styles/cyberpunk/wQ.svg');
+  --wK: url('../../../../content/styles/cyberpunk/wK.svg');
+  --bP: url('../../../../content/styles/cyberpunk/bP.svg');
+  --bN: url('../../../../content/styles/cyberpunk/bN.svg');
+  --bB: url('../../../../content/styles/cyberpunk/bB.svg');
+  --bR: url('../../../../content/styles/cyberpunk/bR.svg');
+  --bQ: url('../../../../content/styles/cyberpunk/bQ.svg');
+  --bK: url('../../../../content/styles/cyberpunk/bK.svg');
+}
+
+/* These glow by themselves. The attribute stands twice, so this wins over the board. */
+[data-pieces='cyberpunk'][data-pieces] {
+  --halo: none;
+}

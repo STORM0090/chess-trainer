@@ -4,8 +4,9 @@
 //
 // What ships: the runtime dependencies in package.json and everything they pull in, the
 // Stockfish engine files (copied from the dev dependency `stockfish`), the parts of Workbox
-// that go into the service worker, and, in the APK only, AndroidX libraries (Apache-2.0),
-// whose text is taken from a package that carries the Apache license.
+// that go into the service worker, the piece sets, the model of the 3D knight, and, in the APK
+// only, AndroidX libraries (Apache-2.0), whose text is taken from a package that carries the
+// Apache license.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -80,8 +81,17 @@ for (const name of runtimePackages()) {
   }
 }
 sections.push(
-  '== Piece set "cburnett" by Colin M.L. Burnett (GPLv2 or later), shipped inside chessground.',
-  '   See https://github.com/lichess-org/lila/blob/master/COPYING.md',
+  '== Chess pieces, from https://github.com/lichess-org/lila (see COPYING.md there):',
+  '   "cburnett" by Colin M.L. Burnett (GPLv2 or later): the style "Классика" and, redrawn as neon, "Киберпанк".',
+  '   "merida" by Armando Hernandez Marroquin (GPLv2 or later): the style "Турнирный".',
+  '   "mpchess" by Maxime Chupin (GPLv3 or later): the style "Минимализм".',
+  '',
+);
+sections.push(
+  '== Head of the knight in 3D: made from Staunton-Pieces by clarkerubber (MIT), with fewer triangles.',
+  '   https://github.com/clarkerubber/Staunton-Pieces',
+  '',
+  readFileSync(join(ROOT, 'content', 'models', 'LICENSE-knight.txt'), 'utf8').replace(/\r\n/g, '\n').trim(),
   '',
 );
 const apache = existsSync(join(ROOT, 'node_modules', '@playwright', 'test')) ? licenseText('@playwright/test') : undefined;
