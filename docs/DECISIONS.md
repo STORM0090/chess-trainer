@@ -34,6 +34,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
 | The 3D board (M15) | Where it is, what a tap means, the camera, how it is drawn, what it costs, format 11, the merge with M11 |
 | Chess 2, the prototype of the duel (stage 1) | Where the code is, how it stays apart from the trainer, what the document left open, what the measurements say |
+| Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -981,6 +982,45 @@ that can be copied, a bot that does not repeat its way into a lost count, a save
 - **Measurements** (section 8 of the document): 39 % of the games ended by the count in the model, 11 % here. The bot of the
   model gives the old numbers on the new rules; the new bot without its planned errors gives 39 % too. So the errors are
   the reason, not the rules.
+
+## Chess 2, the big sea map (stage 2)
+
+Branch `chess2`, 2026-12-24. The owner replaced the lever by this stage and said ok to it alone; the duel stays as it was, next
+to it. The rules are in section 11 of `docs/CHESS2.md` (Russian), what follows is what was decided without asking.
+
+- **Where it is.** `src/chess2/sea/`, address `#/chess2/sea`, a link from the setup of the duel and back. Pure rules, a screen
+  of its own on a canvas, a bot in a worker of its own, a database of its own (`#chess2-sea`). It shares nothing with the duel
+  but small helpers and styles. Loaded when it is opened; the start-up scripts and the precache are as before.
+- **The map** is 20×25, not 20×24: with an odd height the lower half can be mirrored and both sides get the same ways. The lot
+  turns it left to right. The player is always below and goes first; ties of the count go to the bot.
+- **Long moves end after seven cells**, slow pieces march three cells while nobody is in sight, the king stays in his castle.
+  Without the first a rook strikes across the whole map out of the fog, without the second soldiers walk for twenty rounds.
+- **A castle is taken by standing in it at the end of three own turns**, not by one step: with three orders a turn and fog a
+  single step could not be answered.
+- **The fog lifts at round 40, the spoils are counted after round 60.** Every battle has a winner.
+- **The fog is one function**, `viewFor`. The screen, the bot and the kraken get its result and nothing else; what is hidden is
+  not in it. The test changes everything hidden (pieces, kinds, land, coins, mines, who is on board, the kraken) and asks for the
+  same view and the same order. The bot takes unknown land to be like its own shore: both halves are alike, the player knows it.
+- **An order that opens the king to a hidden piece** is not carried out and costs nothing, the piece is shown. Otherwise the fog
+  would decide battles by orders nobody could know to be wrong.
+- **Left out of this stage:** ★ upgrades, camps and barracks, soldiers that become something else, taking back an order.
+- **Coins and pirates** work alike for both sides. The bot does not see how many coins the player has, nor the player the bot's.
+- **Armies** cost 40 points, at most 22 pieces, two of a kind (eight soldiers, three ships); six strong ones only once. The bot
+  gets an army by the lot of the battle, for the same 40 points.
+- **New pieces** beyond the document: scout, turtle, diver, fire ship, catapult, miner, lamplighter.
+- **The kraken** costs the bot no points: in the matches the blows on its head make up for what it drags down. It strikes at the
+  end of the bot's next turn, so the player has a whole turn after the card. The setup has "Без козыря" and "Кракен" instead of a
+  level number, so the two can be compared. The other six trumps are only described (section 11.9).
+- **The weaker bots** give orders without a look at the answer: the boatswain every second one, the ship's boy four of five. The
+  first numbers (12 % and 30 %) made no difference, the captain won 53 % against the boatswain; now 81 %. Blurring the weighing
+  instead was tried and dropped: such bots do not finish, 38 to 42 % of their battles went to the count.
+- **The bot goes away from under a shell.** Before that the mortar decided battles; found by comparing the armies of winners and
+  losers.
+- **Saved battles** are a list of orders with a version. A change of the rules raises it, and a battle of an older version is
+  given up with a notice; the journal stays.
+- **The screen** draws nine pictures a second while nothing moves and stops when it is out of sight, after 45 seconds without a
+  touch, and with reduced motion. Whether the phone stays cool is for the owner to say.
+- **The sounds** are computed like all the others; the tune of the pirates was made here, nothing is taken from anywhere.
 
 ## Known open points
 
