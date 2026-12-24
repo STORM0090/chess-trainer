@@ -26,6 +26,7 @@ export function Rules() {
     <details class="panel">
       <summary>{text.title}</summary>
       <List title={text.ends} lines={text.endList} />
+      <List title={text.army} lines={text.armyList} />
       <List title={text.turn} lines={text.turnList} />
       <List title={text.fog} lines={text.fogList} />
       <List title={text.sea} lines={text.seaList} />

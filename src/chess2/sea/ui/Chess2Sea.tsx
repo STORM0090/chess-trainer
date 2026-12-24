@@ -4,7 +4,7 @@ import { sea } from '../../../i18n/chess2-sea.ru';
 import { routeHref } from '../../../router';
 import { Choice } from '../../../ui/Choice';
 import { endFeedback, pickFeedback } from '../../../ui/feedback';
-import { FLEET_ARMY } from '../army';
+import { READY, isArmy } from '../army';
 import { SeaBot } from '../ask';
 import { SKILLS, type Skill } from '../bot';
 import { shown, viewFor } from '../fog';
@@ -14,7 +14,8 @@ import { END, campOrders, countWinner, giveUp, isSafe, landingsOf, ordersOf, pla
 import { bribeOf, ransomOf } from '../pirates';
 import { entryOf, newRecord, readRecord, startOf, withOrders, type SeaChoices, type SeaEntry, type SeaRecord } from '../record';
 import { DAWN, LAST_ROUND, ORDERS, SIEGE, passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
-import { loadSea, saveSea } from '../store';
+import { loadSea, saveArmy, saveSea } from '../store';
+import { ArmyCount, ArmyPick } from './ArmyPick';
 import { Journal, Rules } from './Papers';
 import { SeaBoard } from './SeaBoard';
 import { Shop } from './Shop';
@@ -81,6 +82,9 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   const check = ownTurn && isInCheck(view, 0);
   const piece = touched === undefined ? undefined : pieceAt(view, touched);
   const orders = useMemo(() => (piece ? ordersFor(view, piece) : []), [view, piece]);
+
+  // The setup is longer than the screen: the battle begins at its top.
+  useEffect(() => window.scrollTo(0, 0), []);
 
   // A piece that has acted is let go; what happens out of sight is looked at.
   useEffect(() => {
@@ -286,7 +290,7 @@ export function Chess2Sea() {
   const [unreadable, setUnreadable] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  const [choices, setChoices] = useState<SeaChoices>({ skill: 2, beast: false, army: [...FLEET_ARMY] });
+  const [choices, setChoices] = useState<SeaChoices>({ skill: 2, beast: false, army: [...READY.even] });
   /** The state that was put last: an order given to an older one comes too late. */
   const latest = useRef<Game>(undefined);
   const bot = useRef<SeaBot>(undefined);
@@ -302,7 +306,7 @@ export function Chess2Sea() {
           latest.current = { ...read, happened: [], news: [] };
           setGame(latest.current);
           setChoices({ skill: read.record.skill, beast: read.record.beast, army: read.record.army });
-        }
+        } else if (found.army && isArmy(found.army)) setChoices((now) => ({ ...now, army: found.army as number[] }));
         setUnreadable(found.game !== undefined && !read);
         setJournal(found.journal);
         setLoaded(true);
@@ -387,6 +391,8 @@ export function Chess2Sea() {
     setUnreadable(false);
     since.current = Date.now();
     const fresh = newRecord(choices, Date.now(), Math.random);
+    // For the next visit; without it the battle goes on all the same.
+    saveArmy(fresh.army).catch(() => undefined);
     put({ record: fresh, state: startOf(fresh), happened: [], news: [] });
   };
   const give = (one: Order) => {
@@ -426,10 +432,14 @@ export function Chess2Sea() {
               choose={(name) => setChoices({ ...choices, skill: Number(name) as Skill })}
             />
             <p class="hint-text">{sea.setup.skillHelp[choices.skill]}</p>
-            <button type="button" class="button button-primary" onClick={start}>
+          </section>
+          <ArmyPick army={choices.army} choose={(army) => setChoices({ ...choices, army })} />
+          <div class="sea-start">
+            <ArmyCount army={choices.army} />
+            <button type="button" class="button button-primary" disabled={!isArmy(choices.army)} onClick={start}>
               {sea.setup.start}
             </button>
-          </section>
+          </div>
           <a class="button" href={routeHref({ name: 'chess2' })}>
             {sea.toDuel}
           </a>

@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { HEIGHT, cellNamed, nameOf, xOf, yOf } from '../src/chess2/sea/map.ts';
-import { FLEET_ARMY } from '../src/chess2/sea/army.ts';
+import { READY } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
+import { ransomOf } from '../src/chess2/sea/pirates.ts';
 import { legalOrders, type Order } from '../src/chess2/sea/play.ts';
 import { newRecord, startOf, withOrders, type SeaRecord } from '../src/chess2/sea/record.ts';
 import type { State } from '../src/chess2/sea/state.ts';
@@ -66,7 +67,7 @@ async function saveBattle(page: Page, record: SeaRecord): Promise<void> {
 /** Two bots play until the player can give such an order at the start of a turn. */
 function battleBefore(wanted: (one: Order, state: State) => boolean, beast = false): { record: SeaRecord; state: State; order: Order } {
   for (let seed = 1; seed < 40; seed++) {
-    let record = newRecord({ skill: 1, beast, army: [...FLEET_ARMY] }, 1_800_000_000_000, seededRandom(seed));
+    let record = newRecord({ skill: 1, beast, army: [...READY.sea] }, 1_800_000_000_000, seededRandom(seed));
     let state = startOf(record);
     while (!state.end && state.round < 30) {
       if (state.side === 0) {
@@ -200,6 +201,37 @@ test('the map is moved with one finger, brought closer with two, and found again
   }
 });
 
+test('an army of one\'s own goes to battle and is offered again', async ({ page }) => {
+  const problems = watchForErrors(page);
+  await page.goto(ADDRESS);
+  const start = page.getByRole('button', { name: 'В бой' });
+  const points = page.locator('.sea-points');
+  await expect(points).toContainText('Очки: 40 из 40');
+  await page.getByRole('radio', { name: 'Морская' }).tap();
+  await expect(page.getByRole('radio', { name: 'Морская' })).toBeChecked();
+  await page.getByRole('button', { name: 'Убрать всех' }).tap();
+  await expect(start).toBeDisabled();
+  await page.getByText('Собрать самому').tap();
+  const more = (name: string) => page.getByRole('button', { name: `Добавить: ${name}` });
+  for (const name of ['Ферзь', 'Мортира', 'Носорог', 'Носорог', 'Фрегат', 'Солдат', 'Солдат']) await more(name).tap();
+  await expect(points).toContainText('Очки: 27 из 40');
+  // One queen, two rhinos: more of them are not allowed.
+  await expect(more('Ферзь')).toBeDisabled();
+  await expect(more('Носорог')).toBeDisabled();
+  await page.getByRole('button', { name: 'Убрать: Мортира' }).tap();
+  await expect(points).toContainText('Очки: 22 из 40');
+  await start.tap();
+  await expect(status(page)).toHaveText('Ваш ход');
+  await page.getByRole('button', { name: 'Сдаться' }).tap();
+  await page.getByRole('button', { name: 'Да, сдаюсь' }).tap();
+  await page.getByRole('button', { name: 'Новая битва' }).tap();
+  await expect(points).toContainText('Очки: 22 из 40');
+  await page.reload();
+  await page.getByRole('button', { name: 'Новая битва' }).tap();
+  await expect(points).toContainText('Очки: 22 из 40');
+  expect(problems, 'errors in the browser console').toEqual([]);
+});
+
 test('a piece goes on board, and goes ashore from there', async ({ page }) => {
   const problems = watchForErrors(page);
   const { record, state, order } = battleBefore((one, { pieces, board }) => one.do === 'go' && pieces[board[one.to] as number]?.owner === 0);
@@ -231,7 +263,7 @@ test('coins buy a soldier, and send the pirates away', async ({ page }) => {
   await expect(words(page)).toContainText(/Барабаны! Пираты придут к вам|Пираты плывут к вам/);
   await page.getByRole('button', { name: /^Откупиться/ }).tap();
   await expect(words(page)).toContainText('Пираты взяли монеты и уплыли.');
-  const ransom = 2 + state.paid[0];
+  const ransom = ransomOf(state, 0);
   await expect(purse(state.coins[0] - ransom)).toBeVisible();
 
   const rich = battleBefore((one, { coins }) => one.do === 'hire' && one.n === 2 && coins[0] >= 4);
@@ -249,7 +281,7 @@ test('coins buy a soldier, and send the pirates away', async ({ page }) => {
 test('a battle that cannot be read is given up without an error', async ({ page }) => {
   await page.goto(ADDRESS);
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
-  await saveBattle(page, { version: 2, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
+  await saveBattle(page, { version: 3, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
   await page.reload();
   await expect(page.getByText('Прошлую битву прочитать не удалось, начните новую.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
