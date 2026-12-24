@@ -794,17 +794,19 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   square 20 to 33, targets 23 to 73, check 41 to 50; on wood they are 15 to 30, 20 to 33, 20 to 91, 25 to 55. Light and dark squares under
   snow are 10 to 14 apart (on wood 8 to 30). The weakest is the premove of "Киберпанк" on a light square, 14: look at it at the merge with M11.
 - **The prints** (2026-12-24, `ground.ts`). The outline of a print is a circle bent by the smooth noise that also makes the waves of
-  the snow, so every square has a shape of its own, always the same one: a take-back changes nothing. Finer noise tears its
-  edge. Around it and on the bare wood lie 22 lumps of three sizes. When the piece has left, the hollow stays with **thin snow in it,
+  the snow, so every square has a shape of its own, always the same one: a take-back changes nothing. This noise comes again after
+  one and a half squares, so every square reads it turned by an angle of its own; without that, squares three apart had nearly the
+  same print. Finer noise tears its edge. Around it and on the bare wood lie 22 lumps of three sizes. When the piece has left, the hollow stays with **thin snow in it,
   and the wood only shines through**: how far the colours of such a square are from fresh snow is a quarter of what a print
-  under a piece has, before it was the same. The rule of 5 and 7 moves is as it was; during it the hollow gets shallower. For this
+  under a piece has, before it was the same. The rule of 5 and 7 moves is as it was; during it the hollow gets shallower, slowly at
+  first, so that to the eye every step takes away about as much as the one before. For this
   `snowOf` tells two things apart that were both 0 before: `trodden`, a piece stands in its print, and 0, it has just left.
   `tests/ground.test.ts` measures the drawing: edges, bare middle, torn and not round, unlike each other, lumps, calm traces.
 - **What it costs**, at the density of the S24 and with the processor slowed down six times. A board that nobody touches takes 9% of
   the main thread instead of 4%. Snow is drawn in stretches of 6 ms (`jobs.ts`), so the longest task at the start of a game is
   262 ms against 246 in summer: that is the computing of the sounds at the first touch, not the snow. The last piece has its snow
   3.1 s after the tap, 0.3 s at full speed. The uneven prints did not change that: they are drawn with 2 points to a pixel of the page
-  instead of 1.5, a print takes 16 ms instead of 6, but only the one that a piece has just made is drawn at once, and fresh snow, which is
+  instead of 1.5, a print takes 18 ms instead of 6, but only the one that a piece has just made is drawn at once, and fresh snow, which is
   smooth, is drawn with half of the points. Late in a long game a move has tasks of 50 to 80 ms, in summer up to 70: the moves of the
   game are read once more. A piece glides as smoothly as in summer. There are 38 flakes at 30 frames a second, and a timer
   asks for each frame, so a fast screen is not kept awake. Nothing moves while the board is out of sight or the page is
@@ -816,7 +818,7 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   format 9 holds for the files of format 10 from the previews of this branch too (`tests/fixtures/backup-format-10.json`).
 - **The browser tests have a season of their own** (`e2e/test.ts`): summer by default, whatever the calendar says;
   `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge.
-- **Sizes**: precache 1,103 KiB (M12: 1,084), start-up scripts 123.4 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
+- **Sizes**: precache 1,104 KiB (M12: 1,084), start-up scripts 123.3 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
 - **What the independent review changed** (2026-12-23, on `98f749b`). The snow on the pieces was drawn in one go: with a processor
   four times slower the page stood still for 1.6 s when a game began, six times slower for 2.3 to 3.4 s, and moves made pieces stop on
   their way. It had been measured at a density of 1, the phone has 3. Now it takes a third of the time, in short stretches, and gives
@@ -825,6 +827,13 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   more (`isolation` on `.board`). A window that is pulled draws its snow once it stands still, and pictures of old sizes are let go.
   Seven browser tests more: silence with all sounds off, the time of the bells, a style that comes late, snow that grows, the window. Each of
   ten faults put in on purpose is found by a test.
+- **What the review of the new prints changed** (2026-12-24, a fresh context on `695bbf8` of `m15`; eight findings, none of them serious; those
+  of the 3D board stand there). Prints three squares apart were nearly the same: hence the turn of the noise. A trace hardly
+  changed for four steps and lost half of itself in the fifth: now every step takes 10 to 30 % of what there was at first. The tests did not see
+  a trace that fades unevenly, a hard line between a print and the next square, nor a step of snow that is never drawn. Now they do:
+  `tests/ground.test.ts` compares every print with every other one, also by the way from one to the other, and the browser test
+  compares the picture that the moves have made with one that is drawn at once. Sixteen of seventeen faults put in on purpose are found; the one
+  that is not draws a step of the snow as the step before it.
 
 ## Known open points
 
