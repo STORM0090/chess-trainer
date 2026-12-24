@@ -97,6 +97,9 @@ describe('the journal', () => {
       spoils: [0, 0],
     });
     expect(() => entryOf(record, newDuel(20), 1)).toThrow();
+    // After an order of Black the position is already in the next round; the journal has the one of the end.
+    const mate = { ...newDuel(20), end: { kind: 'mate', winner: 1, round: 7 } as const };
+    expect(entryOf(record, mate, 1)).toMatchObject({ end: 'mate', winner: 1, round: 7 });
   });
 
   it('writes a line with everything that was asked for, the own spoils first', () => {
