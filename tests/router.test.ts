@@ -15,6 +15,8 @@ describe('parseRoute', () => {
   it('maps fixed screens, with or without a trailing slash', () => {
     expect(parseRoute('#/diag')).toEqual({ name: 'diag' });
     expect(parseRoute('#/diag/')).toEqual({ name: 'diag' });
+    expect(parseRoute('#/chess2')).toEqual({ name: 'chess2' });
+    expect(routeHref({ name: 'chess2' })).toBe('#/chess2');
     expect(parseRoute('#/board')).toEqual({ name: 'board' });
     expect(parseRoute('#/pieces')).toEqual({ name: 'pieces' });
     expect(routeHref({ name: 'pieces' })).toBe('#/pieces');

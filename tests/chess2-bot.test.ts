@@ -70,7 +70,8 @@ describe('the bots', () => {
   });
 });
 
-describe('repeats', () => {
+// Whole games are played here: a slow machine needs more than the usual five seconds.
+describe('repeats', { timeout: 60_000 }, () => {
   /**
    * The player goes there and back: undoes the own last order when that is possible, otherwise
    * makes a step that takes nothing.

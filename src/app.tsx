@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from './i18n';
+import { TRIAL } from './build-info';
 import { applyUpdate, dismissPwaNotice, getPwaState, subscribePwa } from './pwa';
 import { parseRoute, routeHref, type Route } from './router';
 import { useStore } from './storage/store';
@@ -29,6 +30,8 @@ const DataScreen = lazyScreen(() => import('./ui/screens/DataScreen').then((file
 const DiagScreen = lazyScreen(() => import('./ui/screens/DiagScreen').then((file) => file.DiagScreen));
 const LicensesScreen = lazyScreen(() => import('./ui/screens/LicensesScreen').then((file) => file.LicensesScreen));
 const SettingsScreen = lazyScreen(() => import('./ui/screens/SettingsScreen').then((file) => file.SettingsScreen));
+/** The hidden mode, a prototype: nothing leads to it, and only previews and test builds have it. */
+const Chess2Screen = lazyScreen(() => import('./chess2/ui/Chess2Screen').then((file) => file.Chess2Screen));
 const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
@@ -77,6 +80,17 @@ function StorageNotice() {
           {t.storage.saveFile}
         </a>
       )}
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <div class="screen">
+      <h1 class="screen-title">{t.notFound.title}</h1>
+      <a class="button button-primary" href={routeHref({ name: 'today' })}>
+        {t.notFound.back}
+      </a>
     </div>
   );
 }
@@ -131,15 +145,10 @@ function Screen({ route }: { route: Route }) {
       return <DataScreen />;
     case 'diag':
       return <DiagScreen />;
+    case 'chess2':
+      return TRIAL ? <Chess2Screen /> : <NotFound />;
     case 'notFound':
-      return (
-        <div class="screen">
-          <h1 class="screen-title">{t.notFound.title}</h1>
-          <a class="button button-primary" href={routeHref({ name: 'today' })}>
-            {t.notFound.back}
-          </a>
-        </div>
-      );
+      return <NotFound />;
   }
 }
 

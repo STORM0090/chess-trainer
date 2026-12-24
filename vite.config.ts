@@ -30,8 +30,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,txt}'],
-        // The engine (1.9 MB) is cached on first use instead of on install.
-        globIgnores: ['engine/**'],
+        // The engine (1.9 MB) and the hidden mode are cached on first use instead of on install.
+        globIgnores: ['engine/**', 'assets/[Cc]hess2*'],
         // The root app's scope also covers /preview/<branch>/. Without this, the first visit
         // to a preview would be answered with the root app's cached index.html.
         navigateFallbackDenylist: [/\/preview\//],
@@ -41,6 +41,12 @@ export default defineConfig({
             urlPattern: /\/engine\/[^/]+\.(?:js|wasm)$/,
             handler: 'CacheFirst',
             options: { cacheName: 'engine-stockfish-19.0.1' },
+          },
+          {
+            urlPattern: /\/assets\/[Cc]hess2[^/]*\.(?:js|css)$/,
+            handler: 'CacheFirst',
+            // The names change with every version: the files of the last few are kept.
+            options: { cacheName: 'chess2', expiration: { maxEntries: 12 } },
           },
         ],
       },

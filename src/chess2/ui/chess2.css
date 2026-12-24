@@ -1,0 +1,292 @@
+/* The prototype of the duel. Everything here has names of its own: the boards of the trainer stay as they are. */
+
+.duel-screen {
+  --board-max: min(100vw, 100dvh - var(--header-height) - 15rem, 40rem);
+  --board-size: var(--board-max);
+  gap: 0.375rem;
+}
+
+@supports (width: round(down, 100px, 8px)) {
+  .duel-screen {
+    --board-size: round(down, var(--board-max), 8px);
+  }
+}
+
+.duel-board {
+  --drag-size: 1.8;
+  --drag-lift: 0.75;
+  isolation: isolate;
+  width: var(--board-size);
+  height: var(--board-size);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.duel-board cg-board {
+  background: repeating-conic-gradient(#c49a6c 0 25%, #f0dfc0 0 50%) 0 0 / 25% 25%;
+}
+
+.duel-board piece {
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.duel-board square.last-move {
+  background-color: rgb(255 214 0 / 0.42);
+}
+
+.duel-board square.selected {
+  background-color: rgb(24 78 168 / 0.45);
+}
+
+/* A bush is seen around the piece that stands in it; the corners show the square and its marks. */
+.duel-board square.bush {
+  background-image:
+    radial-gradient(circle at 27% 30%, #79b356 0 20%, transparent 21%),
+    radial-gradient(circle at 72% 27%, #6aa64a 0 19%, transparent 20%),
+    radial-gradient(circle at 50% 52%, #83bd5e 0 21%, transparent 22%),
+    radial-gradient(circle at 25% 74%, #64a044 0 20%, transparent 21%),
+    radial-gradient(circle at 75% 73%, #74ae52 0 21%, transparent 22%),
+    radial-gradient(circle at 50% 50%, #3f7a2c 0 63%, transparent 64%);
+}
+
+.duel-board square.check {
+  background: radial-gradient(#ff1a1a, #e00000 30%, rgb(190 0 0 / 0) 88%);
+}
+
+/* A banner: a frame in the colour of its owner, a flag and how long it has been held. */
+.duel-board square.banner {
+  outline: 3px solid var(--banner);
+  outline-offset: -3px;
+}
+
+.duel-board square.banner::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.05rem;
+  padding: 0 0.15rem;
+  background: var(--banner);
+  color: #fff;
+  font: 700 0.75rem/1.1rem system-ui, sans-serif;
+  text-align: center;
+  content: '⚑';
+}
+
+.duel-board square.banner-own {
+  --banner: #1d4ed8;
+}
+
+.duel-board square.banner-bot {
+  --banner: #b91c1c;
+}
+
+/* Announced, not raised yet. */
+.duel-board square.banner-coming {
+  outline-style: dashed;
+}
+
+.duel-board square.held-1::after {
+  content: '1';
+}
+.duel-board square.held-2::after {
+  content: '2';
+}
+.duel-board square.held-3::after {
+  content: '3';
+}
+.duel-board square.held-4::after {
+  content: '4';
+}
+.duel-board square.held-5::after {
+  content: '5';
+}
+
+/* Where the chosen piece can go. The dot has a light rim, so it is seen on a bush too. */
+.duel-board square.move-dest:not(.oc)::before {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #184ea8;
+}
+
+.duel-board square.move-dest.oc {
+  box-shadow: inset 0 0 0 4px #184ea8;
+  background-color: rgb(24 78 168 / 0.32);
+}
+
+/* Where a piece of the bot could go. */
+.duel-board square.reach {
+  background-color: rgb(185 28 28 / 0.4);
+  box-shadow: inset 0 0 0 2px rgb(185 28 28 / 0.75);
+}
+
+.duel-board.board-lifted square.move-dest.hover {
+  box-shadow: inset 0 0 0 5px #fff;
+}
+
+.duel-board coords {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  opacity: 1;
+  color: #5b3d1c;
+  text-shadow: 0 0 2px #f0dfc0, 0 0 2px #f0dfc0;
+}
+
+.duel-board coords.ranks {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding-left: 0.125rem;
+}
+
+.duel-board coords.ranks coord {
+  transform: none;
+}
+
+.duel-board coords.files {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  text-align: right;
+  text-transform: lowercase;
+}
+
+.duel-board coords.files coord {
+  padding: 0 0.125rem 0 0;
+}
+
+/* The lines around the board: their height stays when the words change. */
+
+.duel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: var(--board-size);
+  min-width: min(100%, 20rem);
+  padding: 0 0.75rem;
+}
+
+.duel-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.duel-round {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.duel-turn {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.duel-words {
+  width: var(--board-size);
+  min-width: min(100%, 20rem);
+  margin: 0;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.duel-banners {
+  min-height: 2.8em;
+}
+
+.duel-banners.duel-now {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.duel-info {
+  min-height: 4.2em;
+}
+
+.duel-info strong {
+  color: var(--text);
+}
+
+.duel-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(100%, 40rem);
+  padding: 0 0.75rem;
+}
+
+.duel-panels h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.duel-panels details.panel {
+  display: block;
+  padding-block: 0.25rem;
+}
+
+.duel-panels summary {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.duel-panels ul,
+.duel-panels ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.duel-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.duel-choice .button {
+  flex: 1;
+}
+
+.duel-pieces {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.duel-pieces p {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.duel-icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.375rem;
+  background: #f0dfc0 center / cover;
+}
+
+.duel-promotion {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.duel-result {
+  border-color: var(--accent);
+}
+
+.duel-journal li {
+  padding: 0.25rem 0;
+}

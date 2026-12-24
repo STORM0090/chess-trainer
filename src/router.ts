@@ -26,6 +26,7 @@ export type Route =
   | { name: 'style' }
   | { name: 'data' }
   | { name: 'diag' }
+  | { name: 'chess2' }
   | { name: 'notFound'; path: string };
 
 const TRAP = /^trap\/([a-z0-9-]+)$/;
@@ -58,6 +59,7 @@ export function parseRoute(hash: string): Route {
   if (path === 'style') return { name: 'style' };
   if (path === 'data') return { name: 'data' };
   if (path === 'diag') return { name: 'diag' };
+  if (path === 'chess2') return { name: 'chess2' };
   const trap = TRAP.exec(path)?.[1];
   if (trap) return { name: 'trap', id: trap };
   const mode = MODE.exec(path);
@@ -99,6 +101,7 @@ export function routeHref(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'style':
     case 'data':
     case 'diag':
+    case 'chess2':
       return `#/${route.name}`;
   }
 }

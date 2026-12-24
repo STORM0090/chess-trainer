@@ -31,6 +31,7 @@
     "build:knight": "node scripts/build-knight.ts",
     "build:pieces": "node scripts/build-pieces.ts",
     "bot:calibrate": "node scripts/bot-calibrate.ts",
+    "chess2:selfplay": "node scripts/chess2-selfplay.ts",
     "count:traps": "node scripts/count-traps.ts"
   },
   "dependencies": {
