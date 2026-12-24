@@ -1,0 +1,169 @@
+// What is said about the battle: the news of a turn, the card of a piece, the lines of the journal.
+
+import { fmt, plural } from '../../../i18n';
+import { sea } from '../../../i18n/chess2-sea.ru';
+import { CASTLE, UNKNOWN, nameOf } from '../map';
+import { JOKER, kindOf, priceOf } from '../kinds';
+import { isCalm, jokerModels } from '../moves';
+import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
+import type { SeaEntry } from '../record';
+
+const news = sea.news;
+export const pieceName = (kind: number): string => sea.pieces[kind] ?? '';
+const small = (kind: number): string => pieceName(kind).toLowerCase();
+export const coinsText = (n: number): string => fmt(plural(n, sea.coins as [string, string, string]), { n });
+
+/** The news of one order, for the eyes of the player. `view` is what is seen after it. */
+export function newsOf(happened: readonly Happening[], view: State): string[] {
+  const words: string[] = [];
+  const add = (template: string, values: Record<string, string | number> = {}) => words.push(fmt(template, values));
+  const go = happened.find(({ what }) => what === 'go');
+  for (const { what, at, kind = 0, owner, n = 0, id } of happened) {
+    const name = small(kind);
+    const cell = nameOf(at);
+    switch (what) {
+      case 'hit':
+      case 'sink': {
+        if (owner !== 0) add(what === 'hit' ? news.taken : news.sunk, { name, n: priceOf(kind) });
+        else if (what === 'sink') add(news.sunkOwn, { name });
+        else {
+          const taker = go?.owner !== 0 && go?.id !== undefined && go.id !== id ? view.pieces[go.id] : undefined;
+          if (taker) add(news.lostTo, { name, by: small(taker.kind), cell: nameOf(taker.at) });
+          else add(news.lost, { name });
+        }
+        break;
+      }
+      case 'block':
+        add(news.blocked);
+        break;
+      case 'refused': {
+        const foe = view.open[0].map((one) => view.pieces[one]).find(Boolean);
+        if (foe) add(news.refused, { name: small(foe.kind), cell: nameOf(foe.at) });
+        else add(news.refusedPlain);
+        break;
+      }
+      case 'boom':
+        add(news.boom, { cell });
+        break;
+      case 'fall':
+        add(news.fall, { cell });
+        break;
+      case 'shoot':
+        if (owner === 1) add(news.shoot, { cell });
+        break;
+      case 'freeze':
+        if (id !== undefined && view.pieces[id]?.owner === 0) add(news.frozen, { name });
+        break;
+      case 'pull':
+        if (owner === 0 && view.pieces[id ?? 0]?.held) add(news.pulled, { name });
+        break;
+      case 'mill':
+        add(news.mill[owner === 0 ? 0 : 1] as string, { cell });
+        break;
+      case 'coins':
+        add(owner === 0 ? news.chest : news.chestFoe, { n, cell });
+        break;
+      case 'dawn':
+        add(sea.dawn);
+        break;
+      default:
+    }
+  }
+  return words;
+}
+
+/** Enemies who came into sight between two views. */
+export function sightedText(before: State, after: State): string | undefined {
+  const names = after.pieces.flatMap((piece) =>
+    piece && piece.owner !== 0 && !before.pieces[piece.id] ? [`${small(piece.kind)}${sea.owners[piece.owner]} ${nameOf(piece.at)}`] : [],
+  );
+  return names.length > 0 ? fmt(news.seen, { names: names.slice(0, 3).join(', ') }) : undefined;
+}
+
+export interface Card {
+  title: string;
+  words: string;
+}
+
+/** What is known about a piece the player has touched. */
+export function cardOf(view: State, piece: Piece): Card {
+  const { kind, owner, shield, frozen, rest, done } = piece;
+  const price = priceOf(kind);
+  const words = [sea.help[kind] ?? ''];
+  if (owner === 0 && done && view.side === 0) words.push(sea.acted);
+  if (frozen > 0) words.push(fmt(sea.iced, { n: frozen }));
+  if (rest > 0 && owner !== 2) words.push(fmt(sea.resting, { n: rest }));
+  if (kindOf(kind).shield > 0) words.push(fmt(sea.shieldLeft, { n: shield }));
+  const load = passengersOf(view, piece);
+  if (load.length > 0) words.push(fmt(sea.onBoard, { names: load.map((one) => small(one.kind)).join(', ') }));
+  if (kind === JOKER) {
+    const models = jokerModels(view, piece).map((model) => `${small(model.kind)} ${nameOf(model.at)}`);
+    words.push(models.length > 0 ? fmt(sea.copies, { names: models.join(', ') }) : sea.copiesNobody);
+  }
+  if (owner === 0 && kindOf(kind).marches && frozen === 0 && !done && isCalm(view, piece)) words.push(sea.marches);
+  return { title: `${pieceName(kind)}${sea.owners[owner]}${price > 0 ? `, ${fmt(sea.price, { n: price })}` : ''}.`, words: words.join(' ') };
+}
+
+/** What is known about a cell where nobody stands. */
+export function groundText(view: State, cell: number): string {
+  const ground = view.terrain[cell] as number;
+  if (ground === UNKNOWN) return sea.fog;
+  const mill = view.mills.find(({ at }) => at === cell);
+  if (mill) return fmt(sea.mill, { n: mill.left });
+  for (const side of [0, 1] as const) if (view.map.docks[side].includes(cell)) return sea.dock[side] as string;
+  if (ground === CASTLE || pieceAt(view, cell)) return '';
+  return sea.grounds[ground] ?? '';
+}
+
+// --- The journal ----------------------------------------------------------------------------------
+
+const journal = sea.journal;
+
+const dateText = (at: number) =>
+  new Date(at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+
+/** "солдат 6, ладья, орёл 2" */
+export function armyText(army: readonly number[]): string {
+  return [...new Set(army)]
+    .sort((a, b) => a - b)
+    .map((kind) => {
+      const count = army.filter((other) => other === kind).length;
+      return count > 1 ? `${small(kind)} ${count}` : small(kind);
+    })
+    .join(', ');
+}
+
+export function lineText(entry: SeaEntry, n: number): string {
+  return fmt(journal.line, {
+    n,
+    date: dateText(entry.at),
+    bot: sea.setup.skills[entry.skill],
+    beast: entry.beast ? journal.beast : '',
+    result: entry.won ? journal.won : journal.lost,
+    end: journal.ends[entry.end],
+    round: entry.round,
+    own: entry.spoils[0],
+    theirs: entry.spoils[1],
+    minutes: Math.max(1, Math.round(entry.spent / 60_000)),
+    army: armyText(entry.army),
+    foe: armyText(entry.foe),
+  });
+}
+
+export function totalText(entries: readonly SeaEntry[]): string {
+  const ends = (Object.keys(journal.ends) as SeaEntry['end'][])
+    .map((end) => [journal.ends[end], entries.filter((entry) => entry.end === end).length] as const)
+    .filter(([, count]) => count > 0)
+    .map(([name, count]) => `${name} ${count}`)
+    .join(', ');
+  return fmt(journal.total, {
+    won: entries.filter(({ won }) => won).length,
+    n: entries.length,
+    ends,
+    round: Math.round(entries.reduce((sum, { round }) => sum + round, 0) / Math.max(1, entries.length)),
+  });
+}
+
+/** The whole journal, the oldest battle first. */
+export const journalText = (entries: readonly SeaEntry[], build: string): string =>
+  [fmt(journal.head, { build, n: entries.length }), ...entries.map((entry, index) => lineText(entry, index + 1)), totalText(entries)].join('\n');

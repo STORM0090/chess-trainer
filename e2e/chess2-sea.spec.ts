@@ -1,0 +1,176 @@
+import type { Page } from '@playwright/test';
+import { HEIGHT, cellNamed, xOf, yOf } from '../src/chess2/sea/map.ts';
+import type { SeaRecord } from '../src/chess2/sea/record.ts';
+import { expect, test } from './test.ts';
+import { databaseName, expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
+
+// The big sea map of the hidden mode. Only previews and test builds have it.
+
+const ADDRESS = './#/chess2/sea';
+const DATABASE = `${databaseName}#chess2-sea`;
+
+test.beforeEach(({}, info) => {
+  test.skip(!testClock && !info.title.includes('site root'), 'the prototype is not in this build (build with VITE_TEST_CLOCK=1)');
+});
+
+/** The lot of every new battle is the same: an even number, so the map is not turned over. */
+const sameLot = (page: Page) => page.addInitScript(() => (Math.random = () => 0.5));
+
+const status = (page: Page) => page.locator('.sea-turn');
+const words = (page: Page) => page.locator('.sea-words');
+const journal = (page: Page) => page.locator('.duel-journal li');
+
+async function camera(page: Page): Promise<{ x: number; y: number; size: number }> {
+  const [x, y, size] = ((await page.locator('.sea-board').getAttribute('data-camera')) ?? '').split(' ').map(Number) as [number, number, number];
+  return { x, y, size };
+}
+
+/** Taps a cell of the map; it must be on the screen. */
+async function tap(page: Page, name: string): Promise<void> {
+  const { x, y, size } = await camera(page);
+  const box = await page.locator('.sea-canvas').boundingBox();
+  if (!box) throw new Error('The map is not on the page');
+  const cell = cellNamed(name);
+  const [left, top] = [(xOf(cell) + 0.5 - x) * size, (yOf(cell) + 0.5 - y) * size];
+  if (left < 0 || top < 0 || left > box.width || top > box.height) throw new Error(`${name} is not on the screen`);
+  await page.touchscreen.tap(box.x + left, box.y + top);
+}
+
+/** Puts a saved battle where the app looks for it. The page must have been opened before. */
+async function saveBattle(page: Page, record: SeaRecord): Promise<void> {
+  await page.evaluate(
+    ([name, value]) =>
+      new Promise<void>((done, fail) => {
+        const opening = indexedDB.open(name as string);
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const tx = db.transaction('game', 'readwrite');
+          tx.objectStore('game').put(value, 'current');
+          tx.oncomplete = () => {
+            db.close();
+            done();
+          };
+        };
+      }),
+    [DATABASE, record] as const,
+  );
+}
+
+test('a battle on the sea map is played by touch, survives a reload, is given up, and its line can be copied', async ({ page, context }) => {
+  const problems = watchForErrors(page);
+  await sameLot(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // The way there leads through the duel.
+  await page.goto('./#/chess2');
+  await page.getByRole('link', { name: 'Большая морская карта' }).tap();
+  await expect(page.getByRole('heading', { level: 1, name: 'Большая морская карта' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Юнга' }).tap();
+  await page.getByRole('button', { name: 'В бой' }).tap();
+
+  await expect(status(page)).toHaveText('Ваш ход');
+  await expect(page.getByText('Круг 1 из 60')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expect(page.locator('.sea-canvas')).toBeVisible();
+
+  // The first look is at the own shore.
+  const king = (await camera(page)).y + (await page.locator('.sea-canvas').boundingBox())!.height / (await camera(page)).size / 2;
+  expect(king).toBeGreaterThan(HEIGHT / 2);
+
+  // A soldier marches three cells while nobody is near.
+  await tap(page, 'j8');
+  await expect(words(page)).toContainText('Солдат, цена 1.');
+  await tap(page, 'j11');
+  await expect(page.getByRole('img', { name: 'Осталось приказов: 2' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Закончить ход' }).tap();
+  await expect(page.getByText('Круг 2 из 60')).toBeVisible({ timeout: 20_000 });
+  await expect(status(page)).toHaveText(/Ваш ход|Шах!/);
+
+  await page.reload();
+  await expect(page.getByText('Круг 2 из 60')).toBeVisible();
+  await tap(page, 'j11');
+  await expect(words(page)).toContainText('Солдат, цена 1.');
+
+  await page.getByRole('button', { name: 'Сдаться' }).tap();
+  await page.getByRole('button', { name: 'Играть дальше' }).tap();
+  await page.getByRole('button', { name: 'Сдаться' }).tap();
+  await page.getByRole('button', { name: 'Да, сдаюсь' }).tap();
+  await expect(status(page)).toHaveText('Победил бот');
+  await expect(page.getByText('Вы сдались на 2 круге.')).toBeVisible();
+  await expect(journal(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Копировать' }).tap();
+  await expect(page.getByText('Скопировано. Вставьте в чат.')).toBeVisible();
+  const copied = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n');
+  expect(copied).toMatch(/^Морская карта Chess 2, сборка \S+, битв: 1\n1\. \d\d\.\d\d \d\d:\d\d, бот Юнга: поражение, сдача, круг 2, добыча \d+:\d+/);
+
+  await page.reload();
+  await expect(status(page)).toHaveText('Победил бот');
+  await expect(journal(page)).toHaveCount(1);
+
+  // The databases of the trainer and of the duel are as they were.
+  const databases = await page.evaluate(async () => (await indexedDB.databases()).map(({ name, version }) => `${name} ${version}`));
+  expect(databases.sort()).toEqual([`${databaseName} 4`, `${databaseName}#chess2 1`, `${DATABASE} 1`]);
+  expect(problems, 'errors in the browser console').toEqual([]);
+});
+
+test('the map is moved with one finger, brought closer with two, and found again', async ({ page }) => {
+  const problems = watchForErrors(page);
+  await page.goto(ADDRESS);
+  await page.getByRole('button', { name: 'В бой' }).tap();
+  const box = await page.locator('.sea-canvas').boundingBox();
+  if (!box) throw new Error('The map is not on the page');
+  const start = await camera(page);
+  const fingers = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+    fingers.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x: box.x + x, y: box.y + y, id })) });
+
+  await touch('touchStart', [150, 150]);
+  for (let step = 1; step <= 10; step++) await touch('touchMove', [150, 150 + step * 20]);
+  await touch('touchEnd');
+  const moved = await camera(page);
+  expect(start.y - moved.y).toBeGreaterThan(3);
+  expect(moved.size).toBe(start.size);
+  // Pushing the map chooses nothing and gives no order.
+  await expect(words(page)).toContainText('Коснитесь фигуры');
+
+  await touch('touchStart', [120, 250], [220, 250]);
+  for (let step = 1; step <= 10; step++) await touch('touchMove', [120 - step * 5, 250], [220 + step * 5, 250]);
+  await touch('touchEnd');
+  expect((await camera(page)).size).toBeGreaterThan(moved.size * 1.4);
+
+  // The whole map, then back to the king.
+  for (let n = 0; n < 6; n++) await page.getByRole('button', { name: 'Дальше' }).tap();
+  const far = await camera(page);
+  expect(box.height / far.size).toBeGreaterThanOrEqual(HEIGHT - 0.01);
+  for (let n = 0; n < 3; n++) await page.getByRole('button', { name: 'Ближе' }).tap();
+  const small = await page.locator('.sea-small').boundingBox();
+  if (!small) throw new Error('The small map is not on the page');
+  await page.touchscreen.tap(small.x + small.width / 2, small.y + 12);
+  const above = await camera(page);
+  expect(above.y).toBeLessThan(1);
+  await tapGround(page);
+  await expect(words(page)).toContainText('Туман. Здесь вы ещё не были.');
+  await page.getByRole('button', { name: 'К королю' }).tap();
+  expect((await camera(page)).y).toBeGreaterThan(5);
+  expect(problems, 'errors in the browser console').toEqual([]);
+
+  async function tapGround(on: Page): Promise<void> {
+    await on.touchscreen.tap(box!.x + 100, box!.y + 200);
+  }
+});
+
+test('a battle that cannot be read is given up without an error', async ({ page }) => {
+  await page.goto(ADDRESS);
+  await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
+  await saveBattle(page, { version: 1, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
+  await page.reload();
+  await expect(page.getByText('Прошлую битву прочитать не удалось, начните новую.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
+});
+
+test('the site root knows nothing of the sea map', async ({ page }) => {
+  test.skip(testClock, 'this build is a preview or a test build');
+  await page.goto(ADDRESS);
+  await expect(page.getByRole('button', { name: 'В бой' })).toHaveCount(0);
+});

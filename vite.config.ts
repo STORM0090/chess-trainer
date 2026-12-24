@@ -46,12 +46,24 @@ export default defineConfig({
             urlPattern: /\/assets\/[Cc]hess2[^/]*\.(?:js|css)$/,
             handler: 'CacheFirst',
             // The names change with every version: the files of the last few are kept.
-            options: { cacheName: 'chess2', expiration: { maxEntries: 12 } },
+            options: { cacheName: 'chess2', expiration: { maxEntries: 30 } },
           },
         ],
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Whatever the parts of the hidden mode share gets a name of theirs too, so it stays out of the
+        // files that are installed for offline use.
+        chunkFileNames: ({ name, moduleIds }) =>
+          moduleIds.some((id) => /\/src\/(chess2|i18n\/chess2)/.test(id.replaceAll('\\', '/'))) && !/^chess2/i.test(name)
+            ? 'assets/chess2-[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
+  },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',

@@ -16,7 +16,7 @@ export const ROLES: Record<number, string> = {
   [HEDGEHOG]: 'hedgehog',
 };
 
-interface Colors {
+export interface Colors {
   fill: string;
   line: string;
   /** Bells, a beak, a snout: only the new pieces have it, so they are told apart at once. */
@@ -30,7 +30,8 @@ const COLORS: readonly [Colors, Colors] = [
 
 const base = '<path d="M14 50h36v7H14z"/>';
 
-const SHAPES: Record<number, (colors: Colors) => string> = {
+/** The big map draws the same signs, so a piece known from the duel is known there. */
+export const SHAPES: Record<number, (colors: Colors) => string> = {
   [PAWN]: () => `<path d="M23 50c1-9 3-14 5-18h8c2 4 4 9 5 18z"/><circle cx="32" cy="23" r="9"/><path d="M18 50h28v7H18z"/>`,
   [KNIGHT]: () => `<path d="M20 50c0-14 8-16 8-22l-10 6-4-7 14-15 4-5 3 6c10 4 14 18 11 37z"/>${base}`,
   [BISHOP]: () => `<path d="M24 50c-8-14-1-24 8-33 9 9 16 19 8 33z"/><circle cx="32" cy="12" r="4"/><path d="M32 26v12M26 32h12"/>${base}`,

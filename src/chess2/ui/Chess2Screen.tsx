@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fmt, plural } from '../../i18n';
 import { c2 } from '../../i18n/chess2.ru';
+import { routeHref } from '../../router';
 import { Choice } from '../../ui/Choice';
 import { endFeedback, moveFeedback } from '../../ui/feedback';
 import { Bot } from '../ask-bot';
@@ -507,6 +508,9 @@ export function Chess2Screen() {
           <h1 class="screen-title">{c2.title}</h1>
           <p class="hint-text">{unreadable ? c2.lostRecord : c2.intro}</p>
           <Setup first={choices.current} start={start} />
+          <a class="button" href={routeHref({ name: 'chess2Sea' })}>
+            {c2.toSea}
+          </a>
         </div>
       )}
       {loaded && (
