@@ -106,6 +106,7 @@ test('a duel is played, survives a reload, is given up, and its line can be copi
   await tap(page, 'g4', 0);
   await expect(page.getByText('Круг 2 из 60')).toBeVisible();
   await expect(status(page)).toHaveText(/Ваш ход|Шах!/);
+  await expect(page.locator('.duel-board cg-board piece.fading')).toHaveCount(0);
   const pieces = await page.locator('.duel-board cg-board piece').count();
 
   await page.reload();
@@ -189,6 +190,7 @@ test('a pawn on the last rank asks what it becomes, and the choice can be called
   await saveGame(page, { ...record, orders: found.duel.orders.map(orderText).join(' ') });
   await page.reload();
   const [from, to] = [nameOf(orderFrom(found.order)), nameOf(orderTo(found.order))];
+  await expect(status(page)).toHaveText(/Ваш ход|Шах!/);
   const eagles = await page.locator('.duel-board cg-board piece.eagle.white').count();
   await tap(page, from, 0);
   await tap(page, to, 0);
@@ -201,6 +203,19 @@ test('a pawn on the last rank asks what it becomes, and the choice can be called
   await tap(page, to, 0);
   await dialog.getByRole('button', { name: 'Орёл' }).tap();
   await expect(page.locator('.duel-board cg-board piece.eagle.white')).toHaveCount(eagles + 1);
+});
+
+test('on a phone held sideways the board is still big enough for a finger', async ({ page }) => {
+  await page.setViewportSize({ width: 824, height: 384 });
+  await page.goto(ADDRESS);
+  await page.getByRole('radio', { name: 'Белые' }).tap();
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  const board = page.locator('.duel-board cg-board');
+  await board.scrollIntoViewIfNeeded();
+  const box = await board.boundingBox();
+  expect(box?.width).toBeGreaterThan(8 * 36);
+  expect(box?.height).toBeLessThan(384 - 50);
+  await expectNoSidewaysScroll(page);
 });
 
 test('a record that cannot be read does not stop the screen', async ({ page }) => {

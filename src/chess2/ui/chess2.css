@@ -1,7 +1,11 @@
 /* The prototype of the duel. Everything here has names of its own: the boards of the trainer stay as they are. */
 
 .duel-screen {
-  --board-max: min(100vw, 100dvh - var(--header-height) - 15rem, 40rem);
+  /* On a phone held sideways the lines around the board do not fit: the board stays playable, the page scrolls. */
+  --board-max: max(
+    min(100vw, 100dvh - var(--header-height) - 15rem, 40rem),
+    min(100vw, 100dvh - var(--header-height) - 1rem, 20rem)
+  );
   --board-size: var(--board-max);
   gap: 0.375rem;
 }
