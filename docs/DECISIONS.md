@@ -31,6 +31,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
 | Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
+| Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -797,6 +798,72 @@ Built in a parallel chat, before M11, on the owner's word. The plan and the mock
   longer waits for the pieces of its style. Black pieces have their light edge in the promotion dialog too. The brass
   rings of the counter had small holes. With less motion the arrow keys turn a piece by steps, and a held key has a top
   speed. A window that goes to a denser screen gets a finer picture (`watch-size.ts`). Two tests proved less than they said.
+
+## Winter mode (M14, branch `m14` from `m12`, 2026-12-23)
+
+The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open:
+
+- **The season goes by the date of the device** (`src/core/winter.ts`), 1 December to 15 January, both included. What is
+  stored is the winter that was switched off (the year in which it began), so the next one is on again by itself.
+  Out of season the panel "Зимний режим" is not shown.
+- **Snow comes back in five steps, one with every half-move** (`src/core/snow.ts`): a fifth of it exactly 5 moves after a square was
+  left, all of it after 7; the same for a piece from 8 to 10. On the ground the trace gets weaker with every step.
+- **The edges of a square are always white**, also when pieces went over it many times. A piece that never moved stands
+  with its foot in the snow.
+- **Practice of a trap against the bot has the full rules too**: it is a game against the bot. The walk through a finished game
+  is a review and has only falling snow.
+- **The crunch** is heard when the square that a piece steps on had any snow in its middle, so also when it takes
+  a piece that never moved. In castling either of the two is enough.
+- **How it is drawn** (`src/ui/winter/`). chessground owns the elements of the board, so the winter only adds to them: a canvas
+  under the squares' marks for the ground, a background on every piece for its snow, a canvas over everything for the flakes.
+  The snow of a piece is made on the device from the picture of the chosen set (whatever is nearly level in the
+  outline carries snow), so a new set needs no new files. It has a thin dark line, without which it would melt into a white piece.
+- **The marks were measured on snow** as on wood (CIEDE2000, all boards, light and dark squares): last move 18 to 30, chosen
+  square 20 to 33, targets 23 to 73, check 41 to 50; on wood they are 15 to 30, 20 to 33, 20 to 91, 25 to 55. Light and dark squares under
+  snow are 10 to 14 apart (on wood 8 to 30). The weakest is the premove of "Киберпанк" on a light square, 14. Looked at
+  with M11 taken in (2026-12-24): the two squares are plain to see in all five styles.
+- **The prints** (2026-12-24, `ground.ts`). The outline of a print is a circle bent by the smooth noise that also makes the waves of
+  the snow, so every square has a shape of its own, always the same one: a take-back changes nothing. This noise comes again after
+  one and a half squares, so every square reads it turned by an angle of its own; without that, squares three apart had nearly the
+  same print. Finer noise tears its edge. Around it and on the bare wood lie 22 lumps of three sizes. When the piece has left, the hollow stays with **thin snow in it,
+  and the wood only shines through**: how far the colours of such a square are from fresh snow is a quarter of what a print
+  under a piece has, before it was the same. The rule of 5 and 7 moves is as it was; during it the hollow gets shallower, slowly at
+  first, so that to the eye every step takes away about as much as the one before. For this
+  `snowOf` tells two things apart that were both 0 before: `trodden`, a piece stands in its print, and 0, it has just left.
+  `tests/ground.test.ts` measures the drawing: edges, bare middle, torn and not round, unlike each other, lumps, calm traces.
+- **What it costs**, at the density of the S24 and with the processor slowed down six times. A board that nobody touches takes 9% of
+  the main thread instead of 4%. Snow is drawn in stretches of 6 ms (`jobs.ts`), so the longest task at the start of a game is
+  262 ms against 246 in summer: that is the computing of the sounds at the first touch, not the snow. The last piece has its snow
+  3.1 s after the tap, 0.3 s at full speed. The uneven prints did not change that: they are drawn with 2 points to a pixel of the page
+  instead of 1.5, a print takes 18 ms instead of 6, but only the one that a piece has just made is drawn at once, and fresh snow, which is
+  smooth, is drawn with half of the points. Late in a long game a move has tasks of 50 to 80 ms, in summer up to 70: the moves of the
+  game are read once more. A piece glides as smoothly as in summer. There are 38 flakes at 30 frames a second, and a timer
+  asks for each frame, so a fast screen is not kept awake. Nothing moves while the board is out of sight or the page is
+  hidden; with "less motion" nothing falls and the lying snow stays.
+- **Bells**: 1 to 3 minutes, by chance, of time with a board in sight. The rest of the time goes along from one board to
+  the next, so changing screens neither starts it again nor saves anybody from the bells. They are 14 dB below the knock of a move, the
+  crunch 4 dB.
+- **Format 10** of the progress file; M13, which had 10 in the plan, gets 12. What is written above about `timeControl` and files of
+  format 9 holds for the files of format 10 from the previews of this branch too (`tests/fixtures/backup-format-10.json`).
+- **The browser tests have a season of their own** (`e2e/test.ts`): summer by default, whatever the calendar says;
+  `E2E_SEASON=winter npm run test:e2e` plays all of them in the snow. Run both before a merge. A test that lets the time jump with
+  `page.clock` has `season: 'none'` and starts its clock at `dayOf()`: with a season the timers jump and the date does not.
+- **Sizes**: precache 1,104 KiB (M12: 1,084), start-up scripts 123.3 of 130 kB (M12: 122.1). The winter itself is loaded only when it snows.
+- **What the independent review changed** (2026-12-23, on `98f749b`). The snow on the pieces was drawn in one go: with a processor
+  four times slower the page stood still for 1.6 s when a game began, six times slower for 2.3 to 3.4 s, and moves made pieces stop on
+  their way. It had been measured at a density of 1, the phone has 3. Now it takes a third of the time, in short stretches, and gives
+  the same picture to the last bit. A piece keeps the snow it has until the next picture is ready (it blinked). Snow and flakes come back
+  after the graphics chip lost its memory, as Android does to apps that were put aside. No flake falls over the choice of a promotion any
+  more (`isolation` on `.board`). A window that is pulled draws its snow once it stands still, and pictures of old sizes are let go.
+  Seven browser tests more: silence with all sounds off, the time of the bells, a style that comes late, snow that grows, the window. Each of
+  ten faults put in on purpose is found by a test.
+- **What the review of the new prints changed** (2026-12-24, a fresh context on `695bbf8` of `m15`; eight findings, none of them serious; those
+  of the 3D board stand there). Prints three squares apart were nearly the same: hence the turn of the noise. A trace hardly
+  changed for four steps and lost half of itself in the fifth: now every step takes 10 to 30 % of what there was at first. The tests did not see
+  a trace that fades unevenly, a hard line between a print and the next square, nor a step of snow that is never drawn. Now they do:
+  `tests/ground.test.ts` compares every print with every other one, also by the way from one to the other, and the browser test
+  compares the picture that the moves have made with one that is drawn at once. Sixteen of seventeen faults put in on purpose are found; the one
+  that is not draws a step of the snow as the step before it.
 
 ## Known open points
 

@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from './test.ts';
+import { dayOf, expect, test, type Page } from './test.ts';
 import { databaseName, expectNoSidewaysScroll, playMove, tapSquare, watchForErrors } from './helpers.ts';
+
+// These tests let the time jump.
+test.use({ season: 'none' });
 
 declare global {
   interface Window {
@@ -18,7 +21,7 @@ const clock = (page: Page, who: 'Бот' | 'Вы') => page.locator('.clock-row',
 
 async function start(page: Page, control: string, side = 'Белые'): Promise<void> {
   // Makes the app's time jump on demand; otherwise it runs as usual.
-  await page.clock.install();
+  await page.clock.install({ time: dayOf() });
   await page.addInitScript(() => {
     // The bot takes its time (1.6 s for a first move in bullet), so a move ahead fits in.
     Math.random = () => 0.999;
@@ -233,6 +236,6 @@ test('the time control is kept and goes into the progress file', async ({ page }
     format: number;
     data: { settings: { timeControl: string } };
   };
-  expect(file.format).toBe(9);
+  expect(file.format).toBe(10);
   expect(file.data.settings.timeControl).toBe('ten');
 });

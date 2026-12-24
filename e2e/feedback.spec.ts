@@ -70,7 +70,7 @@ test('moves are heard and felt, and both switches work and are kept', async ({ p
     await expect.poll(() => heard(page)).toEqual([LENGTH.move]);
   }
   expect(await page.evaluate(() => window.gains)).toEqual([0.45, 1, 2.7]);
-  await page.getByText('Звуки ходов').tap();
+  await page.getByText('Звуки ходов', { exact: true }).tap();
   await expect(page.getByRole('radio', { name: 'Громко' })).toBeDisabled();
   await page.getByText('Вибрация на своих ходах').tap();
   // Written to the database before the page goes away.
@@ -88,7 +88,7 @@ test('moves are heard and felt, and both switches work and are kept', async ({ p
 
   // The first sound after switching on is not lost while the speaker wakes up.
   await page.goto('./#/settings');
-  await page.getByText('Звуки ходов').tap();
+  await page.getByText('Звуки ходов', { exact: true }).tap();
   await expect.poll(() => heard(page)).toEqual([LENGTH.move]);
   expect(problems, 'errors in the browser console').toEqual([]);
 });

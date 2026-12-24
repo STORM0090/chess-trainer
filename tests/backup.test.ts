@@ -302,6 +302,25 @@ describe('progress file', () => {
     }
   });
 
+  it('reads a file that knows no winter (format 9): snow and bells are switched on', () => {
+    const text = fileWith((file) => {
+      file.format = 9;
+      delete file.data.settings.winterOff;
+      delete file.data.settings.bellsOn;
+    });
+    const parsed = parseBackup(text);
+    expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, winterOff: null, bellsOn: true });
+  });
+
+  it('keeps the winter that was switched off, and takes nothing else for one', () => {
+    const settings = (change: object) => parseBackup(fileWith((file) => Object.assign(file.data.settings, change)));
+    const off = settings({ winterOff: 2026, bellsOn: false });
+    expect(off.ok && off.data.settings).toMatchObject({ winterOff: 2026, bellsOn: false });
+    for (const wrong of [{ winterOff: true }, { winterOff: -1 }, { winterOff: 20260.5 }, { winterOff: '2026' }, { bellsOn: null }]) {
+      expect(settings(wrong), JSON.stringify(wrong)).toEqual({ ok: false, problem: 'damaged' });
+    }
+  });
+
   it('gives the classic look to whoever saved the realistic one, which is gone', () => {
     for (const change of [{ pieces: 'realistic' }, { board: 'realistic' }, { pieces: 'realistic', board: 'realistic' }]) {
       const parsed = parseBackup(fileWith((file) => Object.assign(file.data.settings, change)));
@@ -318,10 +337,11 @@ describe('progress file', () => {
           delete file.data.settings.timeControl;
         }),
       );
-    const [seven, eight, nine] = [7, 8, 9].map(without);
-    expect(seven?.ok && seven.data.settings.timeControl).toBe('none');
-    expect(eight).toEqual({ ok: false, problem: 'damaged' });
-    expect(nine?.ok && nine.data.settings).toEqual({ ...sample().settings, timeControl: 'none' });
+    expect(without(8)).toEqual({ ok: false, problem: 'damaged' });
+    for (const format of [7, 9, 10]) {
+      const parsed = without(format);
+      expect(parsed.ok && parsed.data.settings.timeControl).toBe('none');
+    }
   });
 
   it('writes a file that an import brings back unchanged after an older file was read', () => {
@@ -540,6 +560,19 @@ describe('a file written by the real build of M12', () => {
       soundVolume: 'loud',
       vibrationOn: false,
     });
+    expect(Object.keys(parsed.data.own)).toHaveLength(1);
+  });
+});
+
+// Exported by the M14 build on 2026-12-23: the file of M12 imported, then the snow and the bells
+// switched off for the winter that began in 2026.
+describe('a file written by the real build of M14', () => {
+  it('opens with its winter switched off and everything older', () => {
+    const text = fixture('backup-format-10.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 10, appVersion: '0.11.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.settings).toMatchObject({ winterOff: 2026, bellsOn: false, pieces: 'retro', board: 'tournament' });
     expect(Object.keys(parsed.data.own)).toHaveLength(1);
   });
 });

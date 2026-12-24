@@ -19,6 +19,7 @@ import { endFeedback } from '../feedback';
 import { ClockFace } from '../play/ClockFace';
 import { useHint } from '../play/useHint';
 import { openReview } from '../report/review-state';
+import { useSnow } from '../winter/useSnow';
 import { MissingTrap } from './TrapScreen';
 
 type Side = 'white' | 'black';
@@ -395,6 +396,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
   };
 
   const dests = useMemo(() => (canMove ? legalDests(chess) : NO_DESTS), [ply, canMove]);
+  const snow = useSnow(chess);
   const status = end
     ? endText(end, side)
     : thinking
@@ -434,6 +436,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
         onMove={handleMove}
         premove={premove}
         hint={end ? undefined : hint.shape}
+        snow={snow}
       />
       {clocks && <ClockFace clocks={clocks} side={side} name={t.play.you} onZero={() => loseOnTime(Date.now())} />}
       <GameMoves history={history} />

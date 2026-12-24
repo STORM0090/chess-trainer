@@ -10,8 +10,10 @@ import './boards.css';
 import './sets/classic.css';
 import type { Color, Dests } from '../../core/chess-helpers';
 import { moveEffect } from '../../core/move-sound';
+import type { Snow } from '../../core/snow';
 import { moveFeedback, pickFeedback } from '../feedback';
 import { improveDrag } from './drag';
+import { useCover } from './winter';
 
 export interface BoardProps {
   fen: string;
@@ -38,6 +40,8 @@ export interface BoardProps {
   silent?: boolean;
   /** A hint drawn over the board: `piece` circles one square, `move` draws an arrow. */
   hint?: BoardHint;
+  /** Snow on squares and pieces, in winter; without it snow only falls. */
+  snow?: Snow | undefined;
 }
 
 export type BoardHint =
@@ -137,13 +141,18 @@ export function Board(props: BoardProps) {
     // dests, lastMove and inCheck are all derived from the position, so `fen` covers them.
   }, [props.fen, props.orientation, props.turnColor, props.movableColor, props.syncKey, props.premove]);
 
+  const cover = useCover(element, props.snow);
   // Every move that appears on a board is heard, whoever made it.
   useEffect(() => {
     const effect = moveEffect(heardFen.current, props.fen, props.lastMove);
     heardFen.current = props.fen;
     if (effect && !props.silent) moveFeedback(effect, props.lastMove?.join('') === ownMove.current);
     ownMove.current = '';
+    cover.current?.show(props.snow, effect !== undefined && !props.silent);
   }, [props.fen]);
+
+  // A piece that went back, or the board turned round: chessground has drawn its pieces again.
+  useEffect(() => cover.current?.show(props.snow, false), [props.orientation, props.syncKey]);
 
   // After the sound of the move that was waited for.
   useEffect(() => {

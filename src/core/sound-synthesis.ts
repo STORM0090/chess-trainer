@@ -21,10 +21,10 @@ export type SoundName = MoveSound | 'wrong' | 'end' | BadgeSound;
 export const SOUND_NAMES: readonly Exclude<SoundName, BadgeSound>[] = ['move', 'capture', 'check', 'castle', 'promotion', 'mate', 'wrong', 'end'];
 
 /** One strike: adds itself to the samples. */
-type Strike = (out: Float32Array, rate: number) => void;
+export type Strike = (out: Float32Array, rate: number) => void;
 
 /** Repeatable noise, so a sound is the same on every start (mulberry32). */
-function noise(seed: number): () => number {
+export function noise(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -46,7 +46,7 @@ const WOOD_RISE = 0.005;
 const BAR_RISE = 0.01;
 
 /** From 0 to 1 without a corner, so nothing clicks. */
-const swell = (time: number, rise: number): number => (time >= rise ? 1 : 0.5 - 0.5 * Math.cos((Math.PI * time) / rise));
+export const swell = (time: number, rise: number): number => (time >= rise ? 1 : 0.5 - 0.5 * Math.cos((Math.PI * time) / rise));
 
 function wood(at: number, pitch: number, level: number, touch = 0.3): Strike {
   return (out, rate) => {
@@ -81,7 +81,7 @@ function bar(at: number, pitch: number, level: number, decay: number): Strike {
   };
 }
 
-interface Recipe {
+export interface Recipe {
   seconds: number;
   /** The loudest sample at the volume "обычно". Moves stay a little below the rest. */
   peak: number;
@@ -137,8 +137,10 @@ const ROOM = [
 const FADE_SECONDS = 0.02;
 
 /** The samples of a sound, between -1 and 1. */
-export function synthesise(name: SoundName, rate: number): Float32Array<ArrayBuffer> {
-  const { seconds, peak, strikes } = RECIPES[name];
+export const synthesise = (name: SoundName, rate: number) => cook(RECIPES[name], rate);
+
+/** The samples of a sound by its recipe. */
+export function cook({ seconds, peak, strikes }: Recipe, rate: number): Float32Array<ArrayBuffer> {
   const dry = new Float32Array(Math.ceil(seconds * rate));
   for (const strike of strikes) strike(dry, rate);
   const out = Float32Array.from(dry);

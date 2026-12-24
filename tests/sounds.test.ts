@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Square } from 'chess.js';
 import { moveEffect } from '../src/core/move-sound';
 import { BADGE_SOUND_NAMES, SOUND_NAMES, synthesise, type SoundName } from '../src/core/sound-synthesis';
+import { synthesiseWinter, WINTER_SOUND_NAMES } from '../src/core/winter-sounds';
 import { GAIN } from '../src/platform/sound';
 
 const START = new Chess().fen();
@@ -115,6 +116,37 @@ describe('the synthesised sounds', () => {
       Math.max(...Array.from(samples.subarray(Math.round(from * RATE), Math.round(to * RATE)), Math.abs));
     expect(loud(0, 0.012)).toBeGreaterThan(0.12);
     expect(loud(0.15, 0.2)).toBeLessThan(0.01);
+  });
+
+  /** The loudest sample, and how much of the sound is high: the difference of neighbours. */
+  const measure = (samples: Float32Array) => {
+    let [peak, steps, all] = [0, 0, 0];
+    samples.forEach((sample, i) => {
+      peak = Math.max(peak, Math.abs(sample));
+      steps += (sample - (samples[i - 1] ?? 0)) ** 2;
+      all += sample ** 2;
+    });
+    return { peak, high: Math.sqrt(steps / all) };
+  };
+
+  it.each(WINTER_SOUND_NAMES)('the winter: %s is clean, quieter than a move, and has a length of its own', (name) => {
+    const samples = synthesiseWinter(name, RATE);
+    expect(samples.every(Number.isFinite)).toBe(true);
+    const { peak } = measure(samples);
+    expect(peak).toBeLessThan(measure(synthesise('move', RATE)).peak * 0.7);
+    expect(Math.abs(samples[0] ?? 1), 'no click at the start').toBeLessThan(0.001);
+    expect(Math.abs(samples.at(-1) ?? 1), 'no click at the end').toBeLessThan(0.001);
+    expect(samples).toEqual(synthesiseWinter(name, RATE));
+    const length = (samples.length / RATE).toFixed(2);
+    expect(ALL.map((other) => (synthesise(other, RATE).length / RATE).toFixed(2))).not.toContain(length);
+  });
+
+  it('the winter: the crunch is as dull as the other sounds, the bells are far away', () => {
+    expect(measure(synthesiseWinter('crunch', RATE)).high).toBeLessThan(0.15);
+    // A fifth of the knock of a move, and still there with the volume "тихо".
+    const bells = measure(synthesiseWinter('bells', RATE)).peak;
+    expect(bells).toBeLessThanOrEqual(0.16 / 5 + 0.001);
+    expect(bells * GAIN.quiet).toBeGreaterThan(0.01);
   });
 
   it('is the same every time and on every sample rate of about the same length', () => {

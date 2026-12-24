@@ -6,6 +6,7 @@ const PIECES = ['w', 'b'].flatMap((side) => ['P', 'N', 'B', 'R', 'Q', 'K'].map((
 const drawings = import.meta.glob<string>('../content/styles/*/*.svg', { eager: true, query: '?raw', import: 'default' });
 const sets = import.meta.glob<string>('../src/ui/board/sets/*.css', { eager: true, query: '?raw', import: 'default' });
 const boards = import.meta.glob<string>('../src/ui/board/boards.css', { eager: true, query: '?raw', import: 'default' });
+const winter = import.meta.glob<string>('../src/ui/winter/winter.css', { eager: true, query: '?raw', import: 'default' });
 
 /** The variables of the rule that starts with `selector`. */
 function variables(css: string, selector: string): Map<string, string> {
@@ -13,6 +14,16 @@ function variables(css: string, selector: string): Map<string, string> {
   if (start < 0) throw new Error(`No rule for ${selector}`);
   const rule = css.slice(css.indexOf('{', start) + 1, css.indexOf('\n}', start));
   return new Map([...rule.matchAll(/^\s*(--[\w-]+):\s*([\s\S]*?);$/gm)].map((match) => [match[1] ?? '', match[2] ?? '']));
+}
+
+/** How light a colour like "#c6d2e0" is, from 0 to 100 (CIE L*). */
+function lightness(hex: string): number {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+    const part = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return part > 0.04045 ? ((part + 0.055) / 1.055) ** 2.4 : part / 12.92;
+  });
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return light > 0.008856 ? 116 * Math.cbrt(light) - 16 : 903.3 * light;
 }
 
 describe('styles of the pieces and of the board', () => {
@@ -37,8 +48,15 @@ describe('styles of the pieces and of the board', () => {
     });
   }
 
+  it.each(STYLES)('%s: light and dark squares differ under the snow, and the coordinates can be read on both', (style) => {
+    const snow = variables(winter['../src/ui/winter/winter.css'] ?? '', `[data-board='${style}']`);
+    const [light = 0, dark = 0, label = 0] = ['light', 'dark', 'label'].map((name) => lightness(snow.get(`--snow-${name}`) ?? ''));
+    expect(light - dark).toBeGreaterThan(13);
+    for (const square of [light, dark]) expect(Math.abs(label - square)).toBeGreaterThan(38);
+  });
+
   it('the look before a choice has no weight, so the order of the files does not matter', () => {
-    for (const css of [...Object.values(sets), ...Object.values(boards)]) expect(css).not.toMatch(/^:root/m);
+    for (const css of [...Object.values(sets), ...Object.values(boards), ...Object.values(winter)]) expect(css).not.toMatch(/^:root/m);
   });
 
   it('the drawings hold nothing but shapes', () => {
