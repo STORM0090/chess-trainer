@@ -29,6 +29,7 @@
     "build:puzzles": "node scripts/build-puzzles.ts",
     "build:openings": "node scripts/build-openings.ts",
     "build:knight": "node scripts/build-knight.ts",
+    "build:props": "node scripts/build-props.ts",
     "build:pieces": "node scripts/build-pieces.ts",
     "bot:calibrate": "node scripts/bot-calibrate.ts",
     "chess2:selfplay": "node scripts/chess2-selfplay.ts",
