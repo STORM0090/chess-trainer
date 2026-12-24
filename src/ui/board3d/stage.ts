@@ -49,7 +49,8 @@ export interface StageEvents {
 export interface Fall {
   /** As heights, row after row. */
   heightsOf(column: number, row: number, ground: Ground, points: number): Float32Array;
-  lumpsOf(column: number, row: number, ground: Ground): Lump[];
+  /** Around a piece whose foot is so wide. */
+  lumpsOf(column: number, row: number, ground: Ground, foot: number): Lump[];
 }
 
 export interface Stage {
@@ -103,6 +104,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   const outlines = new Map<Figure['shape'], Outline>();
   /** How a piece is drawn: the one of StormTrack without its counter until that is made. */
   const shapeFor = ({ storm, kind }: Man): Figure['shape'] => (storm && scene?.has('storm') ? 'storm' : kind);
+  /** How wide the foot of a piece is, in squares. */
+  const footOf = (man: Man): number => (FEET[man.kind] + (shapeFor(man) === 'storm' ? 0.055 : 0)) * SCALE;
   let ready = false;
 
   let position: Position | undefined;
@@ -118,8 +121,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   let camera = kept(first);
   let fall: Fall | undefined;
   let coming: Promise<Fall | undefined> | undefined;
-  /** The snow that lies on every square now, by its place on the screen. */
-  let fallen: (Ground | undefined)[] = [];
+  /** The snow that lies on every square now, and the foot around which it lies, by the place on the screen. */
+  let fallen: string[] = [];
   let frame = 0;
   let stale = true;
 
@@ -136,10 +139,13 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     if (!ground || !fall || !scene || !position) return;
     for (const [square, own] of Object.entries(ground) as [Square, Ground][]) {
       const index = indexOf(square, position.black);
-      if (fallen[index] === own) continue;
-      fallen[index] = own;
+      const man = men.find((one) => one.square === square && !one.taken);
+      const foot = man ? footOf(man) : 0;
+      // A piece that takes another one in its print has a foot of its own.
+      if (fallen[index] === `${own} ${foot}`) continue;
+      fallen[index] = `${own} ${foot}`;
       const [column, row] = [index % 8, Math.floor(index / 8)];
-      scene.fall(column, row, fall.heightsOf(column, row, own, HEIGHTS), fall.lumpsOf(column, row, own));
+      scene.fall(column, row, fall.heightsOf(column, row, own, HEIGHTS), fall.lumpsOf(column, row, own, foot));
     }
   };
 
@@ -151,7 +157,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     };
     let walking = 0;
     for (const { man, x, z } of feet) {
-      const wide = (FEET[man.kind] + (shapeFor(man) === 'storm' ? 0.055 : 0)) * SCALE;
+      const wide = footOf(man);
       if (man.from === man.square && !man.taken) marks.squares[indexOf(man.square, black) * 2 + 1] = wide;
       else if (!man.taken && walking < 2) marks.walking.set([x, z, wide], 3 * walking++);
     }

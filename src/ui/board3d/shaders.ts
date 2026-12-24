@@ -9,6 +9,8 @@ export const MARK = { last: 1, chosen: 2, target: 4, prize: 8, check: 16, hint: 
 /** How high fresh snow lies, in squares, and how far its thin edge sinks into the board. */
 export const DEEP = 0.105;
 export const SINK = 0.014;
+/** So near to the rim of the board the snow begins to run out. */
+export const RIM = 0.14;
 
 /** Every piece is there once; where it stands, and whose it is, comes with each copy. */
 export const MEN_POINTS = `${HEAD}
@@ -219,11 +221,11 @@ void main() {
   colour = vec4(shine(s, n, v, frame ? 1. : beside(p), seen), 1);
 }`;
 
-/** The heights of winter/ground.ts: 0 is bare wood, 1 fresh snow. At the rim of the board it runs out. */
+/** The heights of winter/ground.ts: 0 is bare wood, 1 fresh snow. At the rim of the board it gets thin. */
 const SNOW = `
 uniform sampler2D heights;
 float snowAt(vec2 p) {
-  vec2 rim = smoothstep(vec2(4.), vec2(3.86), abs(p));
+  vec2 rim = smoothstep(vec2(4.), vec2(4. - ${RIM}), abs(p));
   return texture(heights, p / 8. + .5).r * sqrt(rim.x * rim.y);
 }`;
 
@@ -261,8 +263,8 @@ ${WHITE}
 void main() {
   vec2 p = place.xz;
   float high = snowAt(p);
-  // The wood is seen through thin snow, as on the usual board.
-  float cover = smoothstep(.06, .42, high);
+  // The wood is seen through thin snow, as on the usual board; but not at the rim, where all of it is white.
+  float cover = smoothstep(.06, .42, texture(heights, p / 8. + .5).r);
   // What stands higher on the way to the light throws a shadow, on the snow and on the wood.
   float shade = 0.;
   for (int i = 1; i < 5; i++) {
@@ -275,7 +277,8 @@ void main() {
   vec3 n = normalize(vec3(snowAt(p - e) - snowAt(p + e), 2. * e.x / ${DEEP}, snowAt(p - e.yx) - snowAt(p + e.yx)));
   Surface s = Surface(snowOn(p), vec3(0), n, .0, .5, 0.);
   float seen = dot(n, KEY) > 0. ? lit(place + vec3(0, .02, 0), .0045) * (1. - .8 * shade) : 0.;
-  colour = vec4(shine(s, n, normalize(eye - place), beside(p), seen) * cover, cover + onWood);
+  // On the wood it is as warm as the shadows of the pieces: black would turn the light wood into olive.
+  colour = vec4(shine(s, n, normalize(eye - place), beside(p), seen) * cover + vec3(.33, .17, .06) * onWood, cover + onWood);
 }`;
 
 /** A lump of snow is drawn like a piece, see `MEN_POINTS`. */

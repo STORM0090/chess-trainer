@@ -14,6 +14,7 @@ import {
   LUMP_COLOURS,
   menColours,
   MEN_POINTS,
+  RIM,
   SINK,
   SNOW_COLOURS,
   SNOW_POINTS,
@@ -112,6 +113,12 @@ function lump(): Shape {
   const ends: Vec[] = [[1.15, 0, 0.1], [0.1, 0.95, 0], [-0.1, 0, 0.85], [-0.9, 0.1, 0], [0, 0, -1.1], [0, -0.7, 0]];
   const vertices = ends.map((at) => ({ at, up: at.map((value) => value / Math.hypot(...at)) as Vec, light: 1 }));
   return rounded(rounded({ vertices, triangles: [0, 1, 2, 2, 1, 3, 3, 1, 4, 4, 1, 0, 2, 5, 0, 3, 5, 2, 4, 5, 3, 0, 5, 4] }));
+}
+
+/** How much of the snow lies so far from the middle of the board, as `snowAt` in shaders.ts has it. */
+function runsOut(far: number): number {
+  const share = Math.min(1, Math.max(0, (4 - Math.abs(far)) / RIM));
+  return share * share * (3 - 2 * share);
 }
 
 /** a to h, then 1 to 8, side by side. */
@@ -342,8 +349,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
 
     fall(column, row, heights, own) {
       lumps[row * 8 + column] = own.map(({ x, y, wide, on }) => {
-        const high = Math.max(0, on * DEEP - SINK) + 0.2 * wide;
-        return [column - 3.5 + x, high, row - 3.5 + y, wide, 99 * x, 1, 0, 0];
+        const [right, down] = [column - 3.5 + x, row - 3.5 + y];
+        const snow = on * Math.sqrt(runsOut(right) * runsOut(down));
+        return [right, Math.max(0, snow * DEEP - SINK) + 0.2 * wide, down, wide, 99 * x, 1, 0, 0];
       });
       gl.activeTexture(gl.TEXTURE2);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);

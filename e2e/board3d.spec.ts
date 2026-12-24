@@ -519,8 +519,8 @@ test.describe('winter on the 3D board', () => {
 
     await move3D(page, 'd7d5', 'black');
     await expect(page.locator('.movelist-item')).toHaveCount(3);
-    // The queen covers the near half of the square.
-    await expectSeen(page, 'd7', 'black', 'snow', { near: -0.2 }, false);
+    // The queen covers the near half of the square; beside her crown the wood shines through what is left.
+    await expectSeen(page, 'd7', 'black', 'snow', { right: 0.13, near: -0.05 }, false);
     await expectSeen(page, 'd5', 'black', 'black piece', { height: 0.62 });
     await expectSeen(page, 'd5', 'black', 'snow', { right: 0.46, height: 0.05 });
 
@@ -541,8 +541,8 @@ test.describe('winter on the 3D board', () => {
     await open3D(page);
     await move3D(page, 'c2c4', 'white');
     await expect(page.locator('.movelist-item')).toHaveCount(2);
-    // To the left of the pawn the wood is bare; before it lies one of the largest lumps on such wood.
-    const [bare, lump] = [{ right: -0.33, near: 0.15 }, { right: 0.044, near: 0.387, height: 0.04 }];
+    // To the left of the pawn the wood is bare; to the right of it lies the largest lump, on such wood too.
+    const [bare, lump] = [{ right: -0.28, near: 0.23 }, { right: 0.348, near: 0.193, height: 0.05 }];
     await expectSeen(page, 'c4', 'white', 'wood', bare);
     await expectSeen(page, 'c4', 'white', 'snow', lump);
     await expectSeen(page, 'c2', 'white', 'wood', {}, false);
@@ -551,6 +551,35 @@ test.describe('winter on the 3D board', () => {
     await move3D(page, 'c4c5', 'white');
     await expect(page.locator('.movelist-item')).toHaveCount(4);
     await expectSeen(page, 'c4', 'white', 'wood', bare, false);
+  });
+
+  test('after some moves the snow is the same as on a 3D board that is opened anew', async ({ page }) => {
+    await calm(page);
+    await scriptedBot(page, ['g8f6', 'b8c6', 'd7d5', 'd5c4', 'a7a6', 'h7h6']);
+    await page.goto('./#/play');
+    await page.getByRole('button', { name: 'Начать партию' }).tap();
+    const moves = page.locator('.movelist-item');
+    for (const [i, move] of ['g1f3', 'c2c4', 'a2a3', 'h2h3'].entries()) {
+      await playMove(page, move, 'white');
+      await expect(moves).toHaveCount(2 * i + 2);
+    }
+    await open3D(page);
+    // The queen leaves a4 with its lumps, and takes the pawn on c4; it begins to snow on g1 and g8.
+    for (const [i, move] of ['d1a4', 'a4c4'].entries()) {
+      await move3D(page, move, 'white');
+      await expect(moves).toHaveCount(2 * i + 10);
+    }
+    // Her foot is wider than that of the pawn: its largest lump would come out of it here.
+    await expectSeen(page, 'c4', 'white', 'wood', { right: 0.35, near: 0.18, height: 0.02 });
+    const picture = async () => {
+      await rest(page);
+      return (await canvasOf(page).screenshot({ style: '.snow-air, .board3d button { visibility: hidden }' })).toString('base64');
+    };
+    const byMoves = await picture();
+    await button(page).tap();
+    await expect(canvasOf(page)).toHaveCount(0);
+    await open3D(page);
+    expect((await picture()) === byMoves, 'the picture is the same').toBe(true);
   });
 
   test('without motion the snow lies, and nothing falls', async ({ page }) => {
@@ -568,5 +597,7 @@ test.describe('winter on the 3D board', () => {
       expect((await light(1)) - (await light(8)), `White is lighter than Black on file ${square}`).toBeGreaterThan(200);
     }
     await expectSeen(page, 'd7', 'black', 'snow', { right: 0.24, height: 0.05 });
+    // It reaches the frame: no wood is seen between them.
+    await expectSeen(page, 'd8', 'black', 'wood', { right: 0.58, near: 0.455 }, false);
   });
 });

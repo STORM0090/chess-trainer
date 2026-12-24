@@ -122,11 +122,21 @@ export function heightsOf(column: number, row: number, ground: Ground, points: n
   return heights;
 }
 
-/** The lumps of one square of the 3D board, each with the height of the snow on which it lies. */
-export function lumpsOf(column: number, row: number, ground: Ground): (Lump & { on: number })[] {
+/** Around the middle of a lump: the 3D board draws the snow under it coarser than from point to point. */
+const UNDER = [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]] as const;
+
+/**
+ * The lumps of one square of the 3D board, each with the height of the snow on which it lies. The
+ * piece that stands there has a foot so wide: a lump in its place would come out of the wood.
+ */
+export function lumpsOf(column: number, row: number, ground: Ground, foot: number): (Lump & { on: number })[] {
   if (ground !== 'trodden') return [];
   const heightOf = snowOn(column, row, ground, []);
-  return lumpsOn(column, row).map((lump) => ({ ...lump, on: heightOf(lump.x, lump.y) }));
+  return lumpsOn(column, row).flatMap((lump) => {
+    if (Math.hypot(lump.x, lump.y) < foot + 0.25 * lump.wide) return [];
+    const on = UNDER.reduce((sum, [right, down]) => sum + heightOf(lump.x + right, lump.y + down), 0) / UNDER.length;
+    return [{ ...lump, on }];
+  });
 }
 
 /** Draws the snow of one square. `size` is the side of a square in pixels of the canvas. */

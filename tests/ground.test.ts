@@ -174,7 +174,7 @@ describe('the snow of the 3D board', () => {
   });
 
   it('has the lumps as things of their own: on the square of a piece, inside of its edges, unlike each other', () => {
-    const all = SQUARES.map(([column, row]) => lumpsOf(column, row, 'trodden'));
+    const all = SQUARES.map(([column, row]) => lumpsOf(column, row, 'trodden', 0));
     for (const lumps of all) {
       expect(lumps.length).toBeGreaterThan(10);
       for (const { x, y, wide, on } of lumps) {
@@ -185,6 +185,31 @@ describe('the snow of the 3D board', () => {
     expect(new Set(all.map((lumps) => JSON.stringify(lumps))).size).toBe(64);
     expect(all.flat().some(({ on }) => on === 0), 'some lie on the wood').toBe(true);
     expect(all.flat().some(({ on }) => on > 0.8), 'and some on the snow').toBe(true);
-    for (const ground of [0, 0.4, 1]) expect(lumpsOf(3, 4, ground)).toEqual([]);
+    for (const ground of [0, 0.4, 1]) expect(lumpsOf(3, 4, ground, 0)).toEqual([]);
+  });
+
+  it('has no lump that would come out of the foot of the piece', () => {
+    for (const [column, row] of SQUARES) {
+      const all = lumpsOf(column, row, 'trodden', 0);
+      for (const foot of [0.3, 0.4]) {
+        const left = lumpsOf(column, row, 'trodden', foot);
+        for (const { x, y } of left) expect(Math.hypot(x, y)).toBeGreaterThan(foot);
+        // The others stay where they are.
+        expect(all.filter((lump) => left.some(({ x, y }) => x === lump.x && y === lump.y))).toEqual(left);
+        expect(all.length - left.length).toBeLessThanOrEqual(all.filter(({ x, y, wide }) => Math.hypot(x, y) < foot + wide / 2).length);
+      }
+    }
+  });
+
+  it('runs on without a step from a print to the next square', () => {
+    for (const [column, row] of SQUARES) {
+      const fresh = heightsOf(column, row, 1, SIZE);
+      for (const ground of ['trodden', 0] as const) {
+        heightsOf(column, row, ground, SIZE).forEach((height, i) => {
+          const [x, y] = POINTS[i] ?? [0, 0];
+          if (Math.max(Math.abs(x), Math.abs(y)) > 0.49) expect(Math.abs(height - (fresh[i] ?? 0))).toBeLessThan(0.1);
+        });
+      }
+    }
   });
 });
