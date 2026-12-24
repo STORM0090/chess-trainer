@@ -1001,6 +1001,15 @@ to it. The rules are in section 11 of `docs/CHESS2.md` (Russian), what follows i
 - **The fog is one function**, `viewFor`. The screen, the bot and the kraken get its result and nothing else; what is hidden is
   not in it. The test changes everything hidden (pieces, kinds, land, coins, mines, who is on board, the kraken) and asks for the
   same view and the same order. The bot takes unknown land to be like its own shore: both halves are alike, the player knows it.
+- **Short sight** (the owner's correction, 2026-12-24): two cells, a soldier one, scout, frigate and lamp three. Before that a side saw
+  83 % of the enemy in round 4. The owner proposed four for the scout and left the numbers open, with the goal of a third at most in
+  round 6: with four it was 46 %, with three it is 23 %, and 31 % when everything seen during the turn is counted.
+- **A scout is seen by those it watches**, wherever it stands, as long as it watches somebody (`isWatching`). The bot pays for it:
+  150 hundredths of a point more for a scout, and something for a place from where a scout can be struck next. It rarely gets a
+  scout at once, as a scout sees who could strike it.
+- **What the short sight brought along:** the own docks see one cell around them, or a ship would be hired blindly on top of somebody
+  hidden; a miner sees strange mines two cells away instead of three, as far as he sees at all. The kraken keeps its sight of four.
+  The version of a saved battle is 5, a battle of the first preview is given up with a notice.
 - **An order that opens the king to a hidden piece** is not carried out and costs nothing, the piece is shown. Otherwise the fog
   would decide battles by orders nobody could know to be wrong.
 - **Left out of this stage:** ★ upgrades, camps and barracks, soldiers that become something else, taking back an order.
@@ -1012,7 +1021,8 @@ to it. The rules are in section 11 of `docs/CHESS2.md` (Russian), what follows i
   end of the bot's next turn, so the player has a whole turn after the card. The setup has "Без козыря" and "Кракен" instead of a
   level number, so the two can be compared. The other six trumps are only described (section 11.9).
 - **The weaker bots** give orders without a look at the answer: the boatswain every second one, the ship's boy four of five. The
-  first numbers (12 % and 30 %) made no difference, the captain won 53 % against the boatswain; now 81 %. Blurring the weighing
+  first numbers (12 % and 30 %) made no difference, the captain won 53 % against the boatswain; then 81 %, and 69 % since the sight
+  is short. Blurring the weighing
   instead was tried and dropped: such bots do not finish, 38 to 42 % of their battles went to the count.
 - **The bot goes away from under a shell.** Before that the mortar decided battles; found by comparing the armies of winners and
   losers.

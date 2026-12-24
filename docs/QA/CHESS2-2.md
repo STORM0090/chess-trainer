@@ -26,7 +26,7 @@ If the page says "Страница не найдена", an older preview is sti
 | --- | --- | --- |
 | A1 | Open the address, "Боцман", "Без козыря", the army "Ровная", "В бой". | The map from below, your castle in a blue dashed frame, fog above. |
 | A2 | "Как играть" below the map, read it once. | The rules are clear from it. **What was not clear?** |
-| A3 | Two battles without a trump, two with "Кракен". | Every battle ends with a winner, in about 30 to 40 rounds, never later than round 60. The bot answers in about a second. |
+| A3 | Two battles without a trump, two with "Кракен". | Every battle ends with a winner, in about 40 rounds, never later than round 60. The bot answers in about a second. |
 | A4 | Under the journal: "Копировать", paste it into the chat. | One line for each battle: the end, the round, the spoils, both armies. |
 | A5 | Answer in your own words. | **Is it fun? Too long? Which piece is the best, which one is useless? Is it clear where to go in the fog?** |
 
@@ -36,8 +36,10 @@ If the page says "Страница не найдена", an older preview is sti
 | --- | --- | --- |
 | B1 | One finger across the map; two fingers apart and together. | The map moves and comes closer, the page stays where it is. |
 | B2 | Tap the small map; tap the button with the king. | The view jumps there; back to your king. |
-| B3 | Tap the scout, then a far cell. | Three cells at most, and a wide piece of the map opens. The land stays on the map when he leaves, the enemies do not. |
-| B4 | Tap a rook in front of the fog. | Dashed circles are moves into the fog. If somebody is there, the rook stops and strikes. |
+| B3 | Tap the scout, then a far cell. | Three cells at most, and three cells around him open. The land stays on the map when he leaves, the enemies do not. |
+| B3a | Go with the scout until he sees a piece of the bot, tap him again. | "Видит врага, поэтому враг сейчас видит его." Leave him there: the bot strikes him, or comes closer to do it. |
+| B3b | Rounds 4 to 10. | Most of the bot's army is hidden, you know only those near your pieces. **Enough fog now, or too much?** |
+| B4 | Tap a rook in front of the fog, then a soldier. | Dashed circles are moves into the fog. Soldiers do not go where nobody has been yet. If somebody is there, the rook stops and strikes. |
 | B5 | Turn the phone on its side. | The words and buttons stand to the right of the map. |
 | B6 | Leave the phone with the map open for five minutes. | It stays cool; the sea stops after 45 seconds. **Does it get warm in a battle?** |
 
