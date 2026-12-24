@@ -43,6 +43,7 @@ function sample(): AppData {
       soundOn: false,
       soundVolume: 'loud',
       vibrationOn: false,
+      timeControl: 'bullet',
       pieces: 'retro',
       board: 'tournament',
     },
@@ -292,7 +293,12 @@ describe('progress file', () => {
         delete file.data.settings.board;
       });
       const parsed = parseBackup(text);
-      expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, pieces: 'classic', board: 'classic' });
+      expect(parsed.ok && parsed.data.settings).toEqual({
+        ...sample().settings,
+        timeControl: format === 7 ? 'none' : 'bullet',
+        pieces: 'classic',
+        board: 'classic',
+      });
     }
   });
 
@@ -302,6 +308,20 @@ describe('progress file', () => {
       const classic = Object.fromEntries(Object.keys(change).map((name) => [name, 'classic']));
       expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, ...classic });
     }
+  });
+
+  it('reads a file without a time control: no clock in format 7 and in those of previews without M11, damaged in 8', () => {
+    const without = (format: number) =>
+      parseBackup(
+        fileWith((file) => {
+          file.format = format;
+          delete file.data.settings.timeControl;
+        }),
+      );
+    const [seven, eight, nine] = [7, 8, 9].map(without);
+    expect(seven?.ok && seven.data.settings.timeControl).toBe('none');
+    expect(eight).toEqual({ ok: false, problem: 'damaged' });
+    expect(nine?.ok && nine.data.settings).toEqual({ ...sample().settings, timeControl: 'none' });
   });
 
   it('writes a file that an import brings back unchanged after an older file was read', () => {
@@ -341,6 +361,7 @@ describe('progress file', () => {
       (file) => (file.data.settings.soundVolume = 'deafening'),
       (file) => (file.data.settings.pieces = 'plastic'),
       (file) => delete file.data.settings.board,
+      (file) => (file.data.settings.timeControl = 'blitz'),
       (file) => (file.data.traps['fools-mate'].chainDepth = -1),
       (file) => (file.data.traps['fools-mate'].chainDepth = '2'),
       (file) => (file.data.traps['fools-mate'].id = 'legal-mate'),
@@ -492,15 +513,33 @@ describe('a file written by the real build of M10', () => {
   });
 });
 
+// Exported by the M11 build on 2026-12-23: the file of M10 imported, then "10 минут" chosen.
+describe('a file written by the real build of M11', () => {
+  it('opens with its time control and everything older', () => {
+    const text = fixture('backup-format-8.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 8, appVersion: '0.11.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.settings).toMatchObject({ timeControl: 'ten', soundVolume: 'loud', vibrationOn: false });
+    expect(Object.keys(parsed.data.own)).toHaveLength(1);
+  });
+});
+
 // Exported by the M12 build on 2026-12-23: the file of M10 imported, then the pieces of "Ретро"
-// and the board of "Турнирный" chosen. Format 8 belongs to M11, which gets a fixture of its own.
+// and the board of "Турнирный" chosen. The build did not have the clocks of M11 yet.
 describe('a file written by the real build of M12', () => {
   it('opens with its styles and everything older', () => {
     const text = fixture('backup-format-9.json');
     expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 9, appVersion: '0.11.0' });
     const parsed = parseBackup(text);
     if (!parsed.ok) throw new Error('not read');
-    expect(parsed.data.settings).toMatchObject({ pieces: 'retro', board: 'tournament', soundVolume: 'loud', vibrationOn: false });
+    expect(parsed.data.settings).toMatchObject({
+      pieces: 'retro',
+      board: 'tournament',
+      timeControl: 'none',
+      soundVolume: 'loud',
+      vibrationOn: false,
+    });
     expect(Object.keys(parsed.data.own)).toHaveLength(1);
   });
 });

@@ -1,7 +1,8 @@
 // A game against the bot: the opening book of a trap, and how a game ends. Pure functions.
 
 import { Chess } from 'chess.js';
-import type { CompiledTrap } from './trap-model';
+import { learnQueue } from './learn';
+import type { CompiledTrap, Step } from './trap-model';
 
 /**
  * The bot's next moves from the lines of a trap, when the game so far is the start of one or
@@ -27,9 +28,31 @@ export function insideTrapLines(trap: CompiledTrap, history: string[]): boolean 
   );
 }
 
+/**
+ * The player's move from the lines of a trap in which the player plays well, the main line first.
+ * Undefined when the game has left them: the engine has to answer then.
+ */
+export function trapMove(trap: CompiledTrap, history: string[]): Step | undefined {
+  for (const { line } of learnQueue(trap)) {
+    const next = line.steps[history.length];
+    if (next?.mover === trap.side && history.every((san, index) => line.steps[index]?.san === san)) return next;
+  }
+  return undefined;
+}
+
+/**
+ * How many moves (of either side) a take-back removes: the player's last one and the bot's answer.
+ * 0 when it is not the player's turn, or the player has not moved yet.
+ */
+export function takeBackPlies(ply: number, player: 'white' | 'black'): 0 | 2 {
+  const first = player === 'white' ? 0 : 1;
+  return ply % 2 === first && ply - 2 >= first ? 2 : 0;
+}
+
 export type GameEnd =
   | { kind: 'mate'; winner: 'white' | 'black' }
-  | { kind: 'draw'; reason: 'stalemate' | 'repetition' | 'material' | 'fifty' }
+  | { kind: 'draw'; reason: 'stalemate' | 'repetition' | 'material' | 'fifty' | 'time' }
+  | { kind: 'time'; winner: 'white' | 'black' }
   | { kind: 'resign'; winner: 'white' | 'black' };
 
 export function gameEnd(chess: Chess): GameEnd | undefined {
