@@ -11,6 +11,8 @@ export interface Camera {
 export interface Room {
   width: number;
   height: number;
+  /** Pixels along the right edge that lie under the small map and the buttons. */
+  covered: number;
 }
 
 const LARGEST = 84;
@@ -20,32 +22,47 @@ export const FIRST_SIZE = 44;
 /** The whole map fits, and nothing smaller than that is of any use. */
 export const smallest = ({ width, height }: Room): number => Math.min(width / WIDTH, height / HEIGHT);
 
-/** Keeps the map on the screen; along a side where all of it fits it stands in the middle. */
-export function hold(camera: Camera, room: Room): Camera {
-  const size = Math.min(LARGEST, Math.max(smallest(room), camera.size));
-  const place = (at: number, cells: number, pixels: number) => {
-    const seen = pixels / size;
-    return seen >= cells ? (cells - seen) / 2 : Math.min(cells - seen, Math.max(0, at));
-  };
-  return { size, x: place(camera.x, WIDTH, room.width), y: place(camera.y, HEIGHT, room.height) };
+const held = (size: number, room: Room): number => Math.min(LARGEST, Math.max(smallest(room), size));
+
+/** Where the map ends at the edge of the screen; along a side where all of it fits it stands in the middle. */
+function ends(cells: number, pixels: number, size: number): [first: number, last: number] {
+  const spare = cells - pixels / size;
+  return spare > 0 ? [0, spare] : [spare / 2, spare / 2];
 }
 
-/** Another size, with the same spot of the map under the same point of the screen. */
+/**
+ * Keeps the map on the screen. To the right the camera may go `past` the edge of the map, by so many pixels, but never farther
+ * than it takes to bring the last column out from under the small map and the buttons.
+ */
+export function hold(camera: Camera, room: Room, past = Infinity): Camera {
+  const size = held(camera.size, room);
+  const [left, right] = ends(WIDTH, room.width, size);
+  const [top, bottom] = ends(HEIGHT, room.height, size);
+  const farthest = Math.max(right, Math.min(right + past / size, WIDTH - (room.width - room.covered) / size));
+  return { size, x: Math.min(farthest, Math.max(left, camera.x)), y: Math.min(bottom, Math.max(top, camera.y)) };
+}
+
+/**
+ * Another size, with the same spot of the map under the same point of the screen. A map pushed past its edge stays there, but
+ * going away from it ends with the whole map on the screen.
+ */
 export function zoom(camera: Camera, room: Room, times: number, x: number, y: number): Camera {
-  const size = Math.min(LARGEST, Math.max(smallest(room), camera.size * times));
-  return hold({ size, x: camera.x + x / camera.size - x / size, y: camera.y + y / camera.size - y / size }, room);
+  const size = held(camera.size * times, room);
+  const past = Math.max(0, camera.x - ends(WIDTH, room.width, camera.size)[1]) * camera.size;
+  const hidden = Math.max(0, WIDTH * size - room.width);
+  return hold(
+    { size, x: camera.x + x / camera.size - x / size, y: camera.y + y / camera.size - y / size },
+    room,
+    size > camera.size ? past : Math.min(past, hidden),
+  );
 }
 
-/** Looks at a cell. */
-export const centred = (camera: Camera, room: Room, cell: number): Camera =>
-  hold(
-    {
-      size: camera.size,
-      x: (cell % WIDTH) + 0.5 - room.width / camera.size / 2,
-      y: Math.floor(cell / WIDTH) + 0.5 - room.height / camera.size / 2,
-    },
-    room,
-  );
+/** Looks at a cell, past the edge of the map only if the small map or the buttons would hide it. */
+export function centred({ size }: Camera, room: Room, cell: number): Camera {
+  const column = cell % WIDTH;
+  const camera = hold({ size, x: column + 0.5 - room.width / size / 2, y: Math.floor(cell / WIDTH) + 0.5 - room.height / size / 2 }, room, 0);
+  return { ...camera, x: Math.max(camera.x, column + 1 - (room.width - room.covered) / camera.size) };
+}
 
 /** The cell under a point of the screen, -1 beside the map. */
 export function cellUnder({ x, y, size }: Camera, left: number, top: number): number {

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { HEIGHT, cellNamed, nameOf, xOf, yOf } from '../src/chess2/sea/map.ts';
+import { CELLS, HEIGHT, cellNamed, kingCell, nameOf, xOf, yOf } from '../src/chess2/sea/map.ts';
 import { READY } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
@@ -201,6 +201,89 @@ test('the map is moved with one finger, brought closer with two, and found again
 
   async function tapGround(on: Page): Promise<void> {
     await on.touchscreen.tap(box!.x + 100, box!.y + 200);
+  }
+});
+
+/** How many times "Дальше" is touched: the usual size, one step farther, the whole map. */
+for (const steps of [0, 1, 4]) {
+  test(`every cell can be pressed on a phone, ${steps} steps farther than usual: the map goes out from under the buttons`, async ({ page }) => {
+    // The sea stands still: without a graphics card its waves take most of the time.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await sameLot(page);
+    expect(page.viewportSize()).toEqual({ width: 384, height: 824 });
+    await page.goto(ADDRESS);
+    await page.getByRole('button', { name: 'В бой' }).tap();
+    for (let n = 0; n < steps; n++) await page.getByRole('button', { name: 'Дальше' }).tap();
+    const box = await page.locator('.sea-canvas').boundingBox();
+    if (!box) throw new Error('The map is not on the page');
+    const fingers = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+      fingers.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x: box.x + x, y: box.y + y, id })) });
+
+    /** Pushes the map with one finger, which starts on the map and not on a button; tells whether the map moved. */
+    const push = async (right: number, down: number): Promise<boolean> => {
+      const before = await camera(page);
+      const [x, y] = [right < 0 ? 270 : 20, down < 0 ? box.height - 30 : 60];
+      await touch('touchStart', [x, y]);
+      // The first step only tells a push from a touch.
+      await touch('touchMove', [x + Math.sign(right) * 12, y + Math.sign(down) * 12]);
+      await touch('touchMove', [x + right, y + down]);
+      await touch('touchEnd');
+      const after = await camera(page);
+      return after.x !== before.x || after.y !== before.y;
+    };
+    /** Notes the cells that answer to a finger now, in the middle and near every corner. */
+    const found = new Set<number>();
+    const cells = Array.from({ length: CELLS }, (_, cell) => ({ cell, column: xOf(cell), row: yOf(cell) }));
+    const note = async () => {
+      const free = await page.evaluate(
+        ({ x, y, size, cells, left, top }) => {
+          const isMap = (column: number, row: number) =>
+            document.elementFromPoint(left + (column - x) * size, top + (row - y) * size)?.classList.contains('sea-canvas');
+          return cells
+            .filter(({ column, row }) => isMap(column + 0.5, row + 0.5) && [0.1, 0.9].every((dx) => [0.1, 0.9].every((dy) => isMap(column + dx, row + dy))))
+            .map(({ cell }) => cell);
+        },
+        { ...(await camera(page)), cells, left: box.x, top: box.y },
+      );
+      for (const cell of free) found.add(cell);
+    };
+
+    // From the upper left corner over the whole map, there and back like a ploughman.
+    while (await push(300, 0));
+    while (await push(0, 400));
+    let right = -240;
+    do {
+      await note();
+      while (await push(right, 0)) await note();
+      right = -right;
+    } while (await push(0, -400));
+    expect(cells.filter(({ cell }) => !found.has(cell)).map(({ cell }) => nameOf(cell))).toEqual([]);
+
+    // Going away from the edge ends with the whole map on the screen.
+    while (await push(-240, 0));
+    for (let n = 0; n < 4; n++) await page.getByRole('button', { name: 'Дальше' }).tap();
+    expect((await camera(page)).x).toBeCloseTo(0, 2);
+  });
+}
+
+test('a touch on the edge of the small map shows cells that can be pressed there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await sameLot(page);
+  await page.goto(ADDRESS);
+  await page.getByRole('button', { name: 'В бой' }).tap();
+  const small = await page.locator('.sea-small').boundingBox();
+  if (!small) throw new Error('The small map is not on the page');
+  const { map } = startOf(newRecord({ skill: 2, beast: false, army: [...READY.even] }, 0, () => 0.5));
+  for (const [name, down] of [['t25', 4], ['t1', small.height - 4]] as const) {
+    await page.getByRole('button', { name: 'К королю' }).tap();
+    await tap(page, nameOf(kingCell(map, 0)));
+    await expect(words(page)).toContainText('Король');
+    await page.touchscreen.tap(small.x + small.width - 4, small.y + down);
+    const there = await camera(page);
+    await tap(page, name);
+    await expect(words(page)).toContainText('Туман. Здесь вы ещё не были.');
+    expect(await camera(page)).toEqual(there);
   }
 });
 

@@ -45,7 +45,7 @@ export const TEAM: Record<Owner, string> = { 0: '#2f6fe0', 1: '#d0402c', 2: '#4a
 
 export class Stage {
   camera: Camera = { x: 0, y: 0, size: 44 };
-  room: Room = { width: 1, height: 1 };
+  room: Room = { width: 1, height: 1, covered: 0 };
   private readonly pen: CanvasRenderingContext2D;
   private readonly ground = new Ground();
   private shoal: HTMLCanvasElement | undefined;

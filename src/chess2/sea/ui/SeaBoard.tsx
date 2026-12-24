@@ -9,6 +9,8 @@ import { Stage, drawSmallMap, type Marked } from './scene';
 
 /** A finger that has moved farther than this pushes the map and touches nothing. */
 const SLIP = 9;
+/** Pixels between the last column and the small map, when the map was pushed as far as it goes. */
+const GAP = 4;
 
 export interface SeaBoardProps {
   /** The battle as the player sees it. */
@@ -33,6 +35,7 @@ export function SeaBoard({ view, marks, happened, attention, onTap, children }: 
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage>(undefined);
   const latest = useRef({ view, onTap });
   latest.current = { view, onTap };
@@ -50,9 +53,10 @@ export function SeaBoard({ view, marks, happened, attention, onTap, children }: 
     const { signal } = stop;
     let first = true;
     const fit = () => {
-      const { width, height } = area.getBoundingClientRect();
+      const { width, height, right } = area.getBoundingClientRect();
       if (width === 0 || height === 0) return;
-      shown.resize({ width, height }, window.devicePixelRatio);
+      const over = [small.current, controls.current].map((one) => (one ? right - one.getBoundingClientRect().left + GAP : 0));
+      shown.resize({ width, height, covered: Math.max(...over) }, window.devicePixelRatio);
       const home = kingCell(latest.current.view.map, 0);
       shown.look(first ? centred({ x: 0, y: 0, size: FIRST_SIZE }, shown.room, home) : hold(shown.camera, shown.room));
       first = false;
@@ -175,7 +179,7 @@ export function SeaBoard({ view, marks, happened, attention, onTap, children }: 
         }}
       />
       {children}
-      <div class="sea-controls">
+      <div class="sea-controls" ref={controls}>
         <button type="button" class="sea-round" aria-label={sea.controls.closer} onClick={() => closer(1.35)}>
           +
         </button>
