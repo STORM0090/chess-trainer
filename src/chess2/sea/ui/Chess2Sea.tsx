@@ -466,6 +466,9 @@ export function Chess2Sea() {
               {sea.setup.start}
             </button>
           </div>
+          <a class="button" href={routeHref({ name: 'chess2World' })}>
+            {sea.toWorld}
+          </a>
           <a class="button" href={routeHref({ name: 'chess2' })}>
             {sea.toDuel}
           </a>

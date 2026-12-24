@@ -28,6 +28,7 @@ export type Route =
   | { name: 'diag' }
   | { name: 'chess2' }
   | { name: 'chess2Sea' }
+  | { name: 'chess2World' }
   | { name: 'notFound'; path: string };
 
 const TRAP = /^trap\/([a-z0-9-]+)$/;
@@ -62,6 +63,7 @@ export function parseRoute(hash: string): Route {
   if (path === 'diag') return { name: 'diag' };
   if (path === 'chess2') return { name: 'chess2' };
   if (path === 'chess2/sea') return { name: 'chess2Sea' };
+  if (path === 'chess2/3d') return { name: 'chess2World' };
   const trap = TRAP.exec(path)?.[1];
   if (trap) return { name: 'trap', id: trap };
   const mode = MODE.exec(path);
@@ -87,6 +89,8 @@ export function routeHref(route: Exclude<Route, { name: 'notFound' }>): string {
       return '#/report/moves';
     case 'chess2Sea':
       return '#/chess2/sea';
+    case 'chess2World':
+      return '#/chess2/3d';
     case 'playTrap':
       return `#/play/trap/${route.id}`;
     case 'puzzleTheme':

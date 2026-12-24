@@ -33,6 +33,7 @@ const SettingsScreen = lazyScreen(() => import('./ui/screens/SettingsScreen').th
 /** The hidden mode, a prototype: nothing leads to it, and only previews and test builds have it. */
 const Chess2Screen = lazyScreen(() => import('./chess2/ui/Chess2Screen').then((file) => file.Chess2Screen));
 const Chess2Sea = lazyScreen(() => import('./chess2/sea/ui/Chess2Sea').then((file) => file.Chess2Sea));
+const Chess2World = lazyScreen(() => import('./chess2/world/WorldScreen').then((file) => file.WorldScreen));
 const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
@@ -150,6 +151,8 @@ function Screen({ route }: { route: Route }) {
       return TRIAL ? <Chess2Screen /> : <NotFound />;
     case 'chess2Sea':
       return TRIAL ? <Chess2Sea /> : <NotFound />;
+    case 'chess2World':
+      return TRIAL ? <Chess2World /> : <NotFound />;
     case 'notFound':
       return <NotFound />;
   }

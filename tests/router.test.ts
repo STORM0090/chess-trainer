@@ -19,6 +19,8 @@ describe('parseRoute', () => {
     expect(routeHref({ name: 'chess2' })).toBe('#/chess2');
     expect(parseRoute('#/chess2/sea')).toEqual({ name: 'chess2Sea' });
     expect(routeHref({ name: 'chess2Sea' })).toBe('#/chess2/sea');
+    expect(parseRoute('#/chess2/3d')).toEqual({ name: 'chess2World' });
+    expect(routeHref({ name: 'chess2World' })).toBe('#/chess2/3d');
     expect(parseRoute('#/board')).toEqual({ name: 'board' });
     expect(parseRoute('#/pieces')).toEqual({ name: 'pieces' });
     expect(routeHref({ name: 'pieces' })).toBe('#/pieces');
