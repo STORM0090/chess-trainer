@@ -109,17 +109,21 @@ describe('the snow on the squares', () => {
       expect(Math.sqrt(mean(far.map((one) => (one - middle) ** 2))) / middle, 'not round').toBeGreaterThan(0.1);
       expect(mean(far.map((one, i) => Math.abs(one - (far[(i + 1) % far.length] ?? 0)))) / middle, 'torn').toBeGreaterThan(0.05);
     }
-    /** The part of the bare wood that two prints do not share. */
     const bare = prints.map(({ solid }) => new Set(solid.flatMap((part, i) => (isBare(part) ? [i] : []))));
-    const unlike = bare.flatMap((one, i) =>
-      bare.slice(0, i).map((other) => {
+    /** The part of the bare wood that two prints do not share, by how far their squares are from each other. */
+    const unlike = new Map<string, number[]>();
+    bare.forEach((one, i) => {
+      bare.slice(0, i).forEach((other, j) => {
         let both = 0;
         for (const point of one) if (other.has(point)) both++;
-        return 1 - both / (one.size + other.size - both);
-      }),
-    );
-    expect(Math.min(...unlike)).toBeGreaterThan(0.12);
-    expect(mean(unlike)).toBeGreaterThan(0.35);
+        const [right, down] = [0, 1].map((k) => (SQUARES[i]?.[k] ?? 0) - (SQUARES[j]?.[k] ?? 0));
+        const list = unlike.get(`${right} ${down}`) ?? [];
+        unlike.set(`${right} ${down}`, [...list, 1 - both / (one.size + other.size - both)]);
+      });
+    });
+    expect(Math.min(...[...unlike.values()].flat())).toBeGreaterThan(0.2);
+    // The noise repeats: at no distance may the shapes come again.
+    for (const [apart, list] of unlike) if (list.length > 7) expect(mean(list), `squares ${apart} apart`).toBeGreaterThan(0.32);
   });
 
   it('lumps of snow lie on the wood that it has cleared', () => {
@@ -135,10 +139,22 @@ describe('the snow on the squares', () => {
     expect(Math.min(...seenIn(traces)), 'but it is seen').toBeGreaterThan(4);
   });
 
-  it('it fades with every step until the square is white', () => {
-    const steps = [0, 0.2, 0.4, 0.6, 0.8].map((ground) => seenIn(SQUARES.map((square) => draw(square, ground))));
+  it('it fades with every step alike until the square is white', () => {
+    const steps = [0, 0.2, 0.4, 0.6, 0.8, 1].map((ground) => seenIn(SQUARES.map((square) => draw(square, ground))));
     steps.slice(1).forEach((step, i) => {
       step.forEach((one, square) => expect(one).toBeLessThan(steps[i]?.[square] ?? 0));
+      const lost = (mean(steps[i] ?? []) - mean(step)) / mean(steps[0] ?? []);
+      expect(lost, `step ${i + 1}`).toBeGreaterThan(0.1);
+      expect(lost, `step ${i + 1}`).toBeLessThan(0.3);
+    });
+  });
+
+  it('no line is seen between a print and the next square', () => {
+    const border = POINTS.flatMap(([x, y], i) => (Math.max(Math.abs(x), Math.abs(y)) > 0.49 ? [i] : []));
+    [...prints, ...traces].forEach(({ colours }, i) => {
+      const white = whites[i % 64]?.colours ?? [];
+      const apart = border.flatMap((point) => [0, 1, 2].map((k) => Math.abs((colours[3 * point + k] ?? 0) - (white[3 * point + k] ?? 0))));
+      expect(Math.max(...apart)).toBeLessThan(30);
     });
   });
 

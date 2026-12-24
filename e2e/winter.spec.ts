@@ -213,12 +213,16 @@ test('snow comes back to a square and a piece without a blink, also when the gra
   const look = async () => Promise.all(['e2', 'a1', 'd5', 'c4'].map((square) => groundAt(page, square, 'white')));
   const before = [SNOW.white, SNOW.trace, SNOW.white, SNOW.trodden];
   await expect.poll(look).toEqual(before);
+  const picture = () => page.locator('.snow-ground').evaluate((node) => (node as HTMLCanvasElement).toDataURL());
+  let byMoves = '';
+  await expect.poll(async () => byMoves === (byMoves = await picture()), 'the last square is drawn').toBe(true);
   await page.locator('.snow-ground').evaluate((node) => {
     const canvas = node as HTMLCanvasElement;
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     canvas.dispatchEvent(new Event('contextrestored'));
   });
   await expect.poll(look).toEqual(before);
+  await expect.poll(async () => (await picture()) === byMoves, 'drawn at once it is the picture that the moves have made').toBe(true);
 });
 
 test('no flake falls over the choice of a promotion', async ({ page }) => {
