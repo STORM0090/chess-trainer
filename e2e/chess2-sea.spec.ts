@@ -16,6 +16,9 @@ import { databaseName, expectNoSidewaysScroll, testClock, watchForErrors } from 
 const ADDRESS = './#/chess2/sea';
 const DATABASE = `${databaseName}#chess2-sea`;
 
+// The map is drawn without a graphics card here, which is slow on a busy machine.
+test.describe.configure({ timeout: 60_000 });
+
 test.beforeEach(({}, info) => {
   test.skip(!testClock && !info.title.includes('site root'), 'the prototype is not in this build (build with VITE_TEST_CLOCK=1)');
 });
@@ -305,6 +308,31 @@ test('a battle that cannot be read is given up without an error', async ({ page 
   await page.reload();
   await expect(page.getByText('Прошлую битву прочитать не удалось, начните новую.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
+});
+
+test.describe('without a network', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('the sea map is not downloaded in advance, and works offline once it was opened', async ({ page, context }) => {
+    const asked: string[] = [];
+    context.on('request', (request) => asked.push(request.url()));
+    await page.goto('./');
+    await expect(page.getByText('Приложение готово к работе без интернета.')).toBeVisible({ timeout: 30_000 });
+    expect(asked.filter((url) => /chess2/i.test(url.split('/assets/')[1] ?? ''))).toEqual([]);
+
+    // The service worker looks after the page from the second visit on, and keeps what it then sees.
+    await page.reload();
+    await page.goto(ADDRESS);
+    await page.getByRole('button', { name: 'В бой' }).tap();
+    await page.getByRole('button', { name: 'Закончить ход' }).tap();
+    await expect(page.getByText('Круг 2 из 60')).toBeVisible({ timeout: 15_000 });
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByText('Круг 2 из 60')).toBeVisible();
+    await page.getByRole('button', { name: 'Закончить ход' }).tap();
+    await expect(page.getByText('Круг 3 из 60')).toBeVisible({ timeout: 15_000 });
+  });
 });
 
 test('the site root knows nothing of the sea map', async ({ page }) => {
