@@ -35,6 +35,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | The 3D board (M15) | Where it is, what a tap means, the camera, how it is drawn, what it costs, format 11, the merge with M11 |
 | Chess 2, the prototype of the duel (stage 1) | Where the code is, how it stays apart from the trainer, what the document left open, what the measurements say |
 | Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
+| Chess 2, the showcase in 3D | Where the models come from, how the picture is made, what was decided without the owner |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1036,6 +1037,29 @@ to it. The rules are in section 11 of `docs/CHESS2.md` (Russian), what follows i
 - **The screen** draws nine pictures a second while nothing moves and stops when it is out of sight, after 45 seconds without a
   touch, and with reduced motion. Whether the phone stays cool is for the owner to say.
 - **The sounds** are computed like all the others; the tune of the pirates was made here, nothing is taken from anywhere.
+
+## Chess 2, the showcase in 3D
+
+2026-12-25, branch `chess2`, on the owner's word: a piece of the sea map, 8×8, in 3D, with three looks to choose from. The whole
+map stays flat until the owner has chosen. What it shows is in `docs/CHESS2.md`, section 12.
+
+- **No library.** The renderer is our own WebGL 2 code (`src/chess2/world/`), on top of the parts of the trainer's 3D board:
+  programs, shadows, the wood of the pieces, the camera, the shapes of the pieces.
+- **The models come from the authors' own pages on OpenGameArt.** kenney.nl refuses automated downloads, and that was not worked
+  around; the newer pirate pack of Quaternius lies on a Google Drive that was over its quota. So: Pirate Kit 2.1 by Kenney,
+  Ultimate Nature Pack (June 2019) by Quaternius, both CC0. `npm run build:props` checks the SHA-256 of both archives.
+- **Colours of the sources become materials.** Every point of a model carries the number of its stuff (wood, cloth, stone, leaf),
+  the shader paints it. That is why two packs look like one set, why three looks need no second set of models, and why no
+  pictures are loaded. A model with other colours needs a rule in `stuffOf` in `scripts/build-props.ts`.
+- **The water draws its own bed.** The map of heights is a picture for the shader; the water computes depth, refraction, foam and
+  light on the bed in one pass, with nothing see-through behind it. Cheaper on a phone than a second picture of the scene.
+- **Fog as clouds.** Every hidden cell is a box in which the shader takes nine steps through a small cube of noise. Its edge stays
+  inside the hidden cells, so a visible cell is never covered. Pieces in the fog are not drawn at all.
+- **The models are a file of their own** (107.6 kB gzipped): together with the code they were over the budget of 130 kB for one
+  script, and the budget was not raised.
+- **Moves by touch are chess moves on this land** (nobody but ships goes to sea, mountains stop everybody but the knight). It is a
+  toy to look at the animations, not the rules of part 2. Kings can be taken.
+- **Reserved words of the shader language** stopped the first picture twice (`long`, `cast`); `tests/chess2-world.test.ts` looks for them.
 
 ## Known open points
 
