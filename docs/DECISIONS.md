@@ -854,6 +854,11 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   `winter/ground.ts`, on a piece everything that looks up is white. From straight above nothing else would be seen of it, and White would look
   like Black: so above the foot the snow goes as the camera comes over the board (between 60 and 75 degrees; the first view has 52).
   Flakes, bells and crunch are the same code as on the usual board.
+- **The uneven prints of 2026-12-24** come from the same heights, now 64 to a square instead of 48, on a cloth of 30 cells to a square
+  instead of 18. The wood shines through thin snow, and a bank of snow throws a small shadow. **The lumps are things of their own**, small balls
+  that are not quite round: they lie on the wood and on the snow and throw shadows like the pieces. As bumps of the cloth
+  they looked like crumpled paper, however fine it was. A picture takes the graphics chip as long as before (GTX 1660, density 2.5: 2.0 ms
+  against 1.9), and the board opens as fast in winter.
 - **When it does not work** the usual board stays or comes back, with a message: no WebGL 2, a file that does not come, a shader that is refused,
   a graphics chip that lost everything and does not come back within 2.5 s (in the background nobody waits). The game goes on.
   The board waits no longer than 3 s for the counter of StormTrack and the snow; they may come later. Safari does not ask again for a file that
@@ -893,8 +898,8 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   counter itself missed; the flakes did not follow a window of another size; a next game that opens slowly now says so. One stays as it is: the
   number on the counter cannot be read in the first view on a phone, a digit is a millimetre there; two fingers bring it nearer.
   Twelve faults that the reviewer put in on purpose had gone unnoticed. Now each of thirty-four, those twelve among them, is found by a test.
-- **Sizes**: precache 1,139 KiB (M14: 1,103), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
-  board is a file of 31 kB (13 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
+- **Sizes**: precache 1,141 KiB (M14: 1,104), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
+  board is a file of 32 kB (13 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
 
 ## Known open points
 
