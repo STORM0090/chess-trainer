@@ -28,7 +28,7 @@ export function improveDrag(wrap: HTMLElement, board: Api): () => void {
     if (moved >= board.state.draggable.distance) wrap.classList.add(LIFTED);
     // chessground lights the first square with this key, but squares it no longer shows keep
     // their old key in the page and could be found first.
-    for (const square of wrap.querySelectorAll<BoardNode>('square.move-dest')) {
+    for (const square of wrap.querySelectorAll<BoardNode>('square.move-dest, square.premove-dest')) {
       if (square.style.display === 'none') delete square.dataset['key'];
       else square.dataset['key'] = square.cgKey;
     }

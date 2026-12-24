@@ -24,7 +24,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | Start of the engine: causes, second start | `m9a` | passed on the S24, merged into `main` after `m9`, `v0.11.0` (2026-12-23); iPad not checked |
 | Two faults found by the tests after the merge: buttons that jumped when the engine got ready; a report that stayed "8 из 9" | `m9b` | fixed and tested, merged into `main` on the owner's word, `v0.11.0` (2026-12-23) |
 | Traps T1: eight new traps, new lines of Scholar's Mate | `traps-1` | read and passed on the S24, merged into `main` (2026-12-23) **without a release: the APK comes with M11** (owner); iPad not checked |
-| M11 clocks, take-back, hints, premove | `m11` | in work since 2026-12-23, from `main` with T1 |
+| M11 clocks, take-back, hints, premove | `m11` | passed on the S24, merged into `main` (2026-12-24) **without a release** (owner); iPad not checked |
 | M12 styles, M13 StormTrack: the visual part | `m12` | **made in a parallel chat, in a worktree of its own (2026-12-23); not to be done here** |
 | Traps T2 | none | plan approved; after the owner has read T1. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
@@ -51,7 +51,10 @@ run. Both were fixed on `m9b` and are in `main`. The tag `v0.11.0` follows a gre
 0.11.0 over 0.10.0; then T1, then M11** (the owner's order of 2026-12-23; `docs/PLAN.md`, "Stages after the first release"). The time of a review on the S24 (step A4 of `docs/QA/M9.md`) was not
 reported; if it is ever over 30 s for 40 moves: 100,000 nodes, `REVIEW_NODES` in `src/core/review.ts`.
 
-Step 8, T1, is in `main` (2026-12-23), no tag: the traps go into the APK together with M11. Step 9: M11 on `m11`.
+Step 8, T1, is in `main` (2026-12-23), no tag: the traps go into the APK together with M11. Step 9: M11 passed on the S24 and
+is in `main` (2026-12-24). 386 unit tests, 40 browser tests; start-up scripts 120.8 of 130 kB, precache
+952 of 1200 KiB. Step 10, the owner's order of 2026-12-24: `m12`, `m14` and
+`m15` into `main`, one after the other, each with `main` taken in and green checks. Then the owner checks, then the release.
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
@@ -83,6 +86,8 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 - 2026-12-23: APK 0.10.0 installed over 0.9.0, progress, sounds and vibration fine. M9 built on `m9`.
   Start of the engine protected on `m9a`. Both passed on the S24; `m9`, then `m9a` merged into `main`; the tests found two faults, fixed on
   `m9b` and merged; `v0.11.0`. The owner gave the visual part of M12 and M13 to a parallel chat.
+
+- 2026-12-23: texts of T1 read, passed on the S24; `traps-1` merged into `main` without a release. M11 built on `m11`.
 
 ## Working notes
 

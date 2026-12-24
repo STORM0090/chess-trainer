@@ -27,8 +27,13 @@ export interface BoardProps {
    * for example after a cancelled promotion, when the pawn already sits on the last rank.
    */
   syncKey: number;
-  /** Called after the user moved a piece by tapping two squares or by dragging. */
-  onMove: (from: Square, to: Square) => void;
+  /** Called after the user moved a piece by tapping two squares or by dragging, or a premove was played. */
+  onMove: (from: Square, to: Square, premove: boolean) => void;
+  /**
+   * The user may make one move ahead while the other side is to move. It is played as soon as
+   * the board shows a position with the user to move, or dropped when it is not legal there.
+   */
+  premove?: boolean;
   /** The change to this position makes no sound: a jump, not a move. */
   silent?: boolean;
   /** A hint drawn over the board: `piece` circles one square, `move` draws an arrow. */
@@ -60,6 +65,7 @@ function positionConfig(props: BoardProps): Config {
       dests: props.dests as BoardDests,
       showDests: true,
     },
+    premovable: { enabled: props.premove === true },
   };
 }
 
@@ -87,7 +93,6 @@ export function Board(props: BoardProps) {
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true, showGhost: true },
       selectable: { enabled: true },
-      premovable: { enabled: false },
       // The user cannot draw; the app draws hints.
       drawable: { enabled: false, visible: true, autoShapes: hintShapes(props.hint) },
       events: {},
@@ -95,9 +100,9 @@ export function Board(props: BoardProps) {
     board.set({
       movable: {
         events: {
-          after: (from: Key, to: Key) => {
+          after: (from: Key, to: Key, { premove }) => {
             ownMove.current = from + to;
-            onMove.current(from as Square, to as Square);
+            onMove.current(from as Square, to as Square, premove);
           },
         },
       },
@@ -130,7 +135,7 @@ export function Board(props: BoardProps) {
   useEffect(() => {
     api.current?.set(positionConfig(props));
     // dests, lastMove and inCheck are all derived from the position, so `fen` covers them.
-  }, [props.fen, props.orientation, props.turnColor, props.movableColor, props.syncKey]);
+  }, [props.fen, props.orientation, props.turnColor, props.movableColor, props.syncKey, props.premove]);
 
   // Every move that appears on a board is heard, whoever made it.
   useEffect(() => {
@@ -139,6 +144,13 @@ export function Board(props: BoardProps) {
     if (effect && !props.silent) moveFeedback(effect, props.lastMove?.join('') === ownMove.current);
     ownMove.current = '';
   }, [props.fen]);
+
+  // After the sound of the move that was waited for.
+  useEffect(() => {
+    if (props.premove === undefined) return;
+    if (!props.premove) api.current?.cancelPremove();
+    else if (props.movableColor === props.turnColor) api.current?.playPremove();
+  }, [props.fen, props.turnColor, props.movableColor, props.syncKey, props.premove]);
 
   const hintKey = props.hint ? JSON.stringify(props.hint) : '';
   useEffect(() => {
