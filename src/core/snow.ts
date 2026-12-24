@@ -26,9 +26,12 @@ function back(plies: number, { begins, full }: typeof GROUND): number {
 /** From 0, no snow, to 1, all of it. */
 type Amount = number;
 
+/** How much snow lies there, or `trodden`: a piece came there and stands in the place that it has cleared. */
+export type Ground = Amount | 'trodden';
+
 export interface Snow {
   /** On the middle of every square. Its edges are always white. */
-  ground: Record<Square, Amount>;
+  ground: Record<Square, Ground>;
   /** On the piece that stands on the square; means nothing for an empty one. */
   pieces: Record<Square, Amount>;
   /** The last move put a piece into snow: that can be heard. */
@@ -75,7 +78,12 @@ export function snowOf(moves: readonly Move[]): Snow {
     }
   });
 
-  const all = (amountAt: typeof groundAt) =>
-    Object.fromEntries(SQUARES.map((square) => [square, amountAt(square, moves.length)])) as Record<Square, Amount>;
-  return { ground: all(groundAt), pieces: all(pieceAt), crunch, shaken };
+  const all = <Value>(valueOf: (square: Square) => Value) =>
+    Object.fromEntries(SQUARES.map((square) => [square, valueOf(square)])) as Record<Square, Value>;
+  return {
+    ground: all((square) => (touched.get(square)?.stands ? 'trodden' : groundAt(square, moves.length))),
+    pieces: all((square) => pieceAt(square, moves.length)),
+    crunch,
+    shaken,
+  };
 }

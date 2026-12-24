@@ -1,5 +1,7 @@
 // The snow on the squares. A square is drawn when its snow changes and then left alone.
 
+import type { Ground } from '../../core/snow';
+import { noise } from '../../core/sound-synthesis';
 import { heightAt, smooth } from './field';
 import { later } from './jobs';
 
@@ -13,42 +15,92 @@ export interface Tints {
   shade: Rgb;
 }
 
-/** Radius of the place that a piece clears, in squares: its foot fits in, and the edges stay white. */
-const PRINT = 0.405;
-
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** A lump of snow: where it lies, from the middle of the square, how wide and how high it is. */
+interface Lump {
+  x: number;
+  y: number;
+  wide: number;
+  high: number;
+}
+
 /**
- * The height of the snow at a place of a square, from 0 to about 1.1. `x` and `y` are measured from
- * the middle of the square, `amount` is how much snow lies there; around it all of it stays.
+ * How far inside of the print of a piece a place is; outside of it that is less than 0. `x` and `y`
+ * are measured from the middle of the square. The noise gives every square an outline of its own; its
+ * scale and its place were chosen so that the prints differ in shape rather than in size.
  */
-function snowHeight(column: number, row: number, x: number, y: number, amount: number): number {
-  const [fieldX, fieldY] = [(column + x) * 64, (row + y) * 64];
-  const wave = heightAt(fieldX * 0.8, fieldY * 0.8);
-  let height = 1;
-  if (amount < 1) {
-    // Between a circle and a square, and the edge wanders: trodden, not cut out.
-    const round = Math.pow(Math.abs(x) ** 2.5 + Math.abs(y) ** 2.5, 0.4);
-    const reach = round + 0.11 * heightAt(fieldX * 0.9 + 90, fieldY * 0.9 + 30) + 0.05 * heightAt(fieldX * 3.1, fieldY * 3.1);
-    height = smooth(PRINT - 0.09, PRINT + 0.07, reach);
-    if (amount > 0) {
-      // Snow comes back in patches that grow together.
-      const patch = 0.5 + 0.75 * heightAt(fieldX * 2.3 + 40, fieldY * 2.3 + 170);
-      const fresh = (0.4 + 0.58 * amount) * smooth(1.02 - amount, 1.3 - amount, patch);
-      height = 1 - (1 - height) * (1 - fresh);
-    }
+function insideOf(column: number, row: number, x: number, y: number): number {
+  const bend = heightAt((column + x) * 166 + 96, (row + y) * 166 + 160) - heightAt(column * 166 + 96, row * 166 + 160);
+  return 0.33 + 0.34 * bend - Math.sqrt(x * x + y * y);
+}
+
+const allLumps = new Map<number, readonly Lump[]>();
+
+/** What a piece has thrown out of its print: most of it lies around the hole, some in it. */
+function lumpsOn(column: number, row: number): readonly Lump[] {
+  const square = row * 8 + column;
+  const known = allLumps.get(square);
+  if (known) return known;
+  const random = noise(1000 + square * 7);
+  /** Evenly between the two. */
+  const pick = (low: number, high: number) => mix(low, high, (random() + 1) / 2);
+  const found: Lump[] = [];
+  while (found.length < 22) {
+    const wide = found.length < 4 ? pick(0.05, 0.085) : found.length < 11 ? pick(0.028, 0.045) : pick(0.011, 0.02);
+    const room = 0.47 - wide;
+    const [x, y] = [pick(-room, room), pick(-room, room)];
+    const inside = insideOf(column, row, x, y);
+    if (inside > -0.13 && inside < 0.06) found.push({ x, y, wide, high: wide * pick(9, 12) });
   }
-  return height * (1 + 0.16 * wave);
+  allLumps.set(square, found);
+  return found;
+}
+
+/** The height of the snow at a place of a square, from 0 to about 2 on a lump; along the edges all of it stays. */
+function snowHeight(column: number, row: number, x: number, y: number, ground: Ground, lumps: readonly Lump[]): number {
+  const fieldX = (column + x) * 64;
+  const fieldY = (row + y) * 64;
+  const wave = 1 + 0.16 * heightAt(fieldX * 0.8, fieldY * 0.8);
+  if (ground === 1) return wave;
+  const fine = heightAt(fieldX * 6.3, fieldY * 6.3);
+  const torn = heightAt(fieldX * 11 + 21, fieldY * 11);
+  const inside = insideOf(column, row, x, y) + 0.09 * fine;
+  const edge = Math.max(Math.abs(x), Math.abs(y));
+  /** Along the edges of the square the snow stays, wherever the outline goes. */
+  const rim = smooth(0.405, 0.475, edge + 0.1 * fine + 0.06 * torn);
+  if (ground === 'trodden') {
+    // In some places a bank, in others the snow runs out thinly.
+    const soft = 0.025 + 0.13 * smooth(0, 0.3, heightAt(fieldX * 1.7 + 11, fieldY * 1.7 + 77));
+    let height = mix(smooth(0.025, -soft, inside + 0.15 * torn), 1, rim) * wave;
+    // What was pushed aside lies around it, here more and there less.
+    const pushed = Math.max(0, 0.4 + 1.6 * heightAt(fieldX * 2.1 + 90, fieldY * 2.1 + 30));
+    height += 0.34 * smooth(0, -0.045, inside) * smooth(-0.17, -0.05, inside) * pushed;
+    const rough = 0.7 * fine + 0.5 * torn;
+    for (const lump of lumps) {
+      const right = (x - lump.x) / lump.wide;
+      const down = (y - lump.y) / lump.wide;
+      const far = right * right + down * down;
+      if (far > 3) continue;
+      const out = Math.max(0, Math.sqrt(far) + rough);
+      if (out < 1) height = Math.max(height, 0.75 * height + lump.high * Math.sqrt(1 - out * out));
+    }
+    return mix(wave, height, smooth(0.5, 0.455, edge));
+  }
+  // Nobody stands there any more: a hollow with thin snow in it, through which the wood is seen.
+  const thin = 0.25 + 0.3 * heightAt(fieldX * 3.7 + 40, fieldY * 3.7 + 170);
+  return mix(wave, mix(thin, 0.42 + 0.35 * ground, ground), smooth(-0.05, 0.22, inside) * (1 - rim));
 }
 
 /** Draws the snow of one square. `size` is the side of a square in pixels of the canvas. */
-export function drawSnow(context: CanvasRenderingContext2D, size: number, column: number, row: number, amount: number, tints: Tints): void {
+export function drawSnow(context: CanvasRenderingContext2D, size: number, column: number, row: number, ground: Ground, tints: Tints): void {
   // One pixel more on every side: the light needs the slope there too.
   const wide = size + 2;
+  const lumps = lumpsOn(column, row);
   const heights = new Float32Array(wide * wide);
   for (let y = 0; y < wide; y++) {
     for (let x = 0; x < wide; x++) {
-      heights[y * wide + x] = snowHeight(column, row, (x - 0.5) / size - 0.5, (y - 0.5) / size - 0.5, amount);
+      heights[y * wide + x] = snowHeight(column, row, (x - 0.5) / size - 0.5, (y - 0.5) / size - 0.5, ground, lumps);
     }
   }
   const picture = context.createImageData(size, size);
@@ -70,8 +122,8 @@ export function drawSnow(context: CanvasRenderingContext2D, size: number, column
       if (alpha <= 0) continue;
       const near = Math.min(x + 0.5, y + 0.5, size - x - 0.5, size - y - 0.5) / size;
       const blend = 0.5 * (1 - smooth(0, 0.035, near));
-      const dim = Math.min(1, Math.max(0, -slope * 0.8) + 0.2 * (1 - smooth(0.4, 1, height)));
-      const lit = Math.min(1, Math.max(0, slope * 0.6));
+      const dim = Math.min(1, 0.7 * (1 - Math.exp(-1.1 * Math.max(0, -slope))) + 0.2 * (1 - smooth(0.4, 1, height)));
+      const lit = 0.75 * (1 - Math.exp(-0.7 * Math.max(0, slope)));
       const pixel = (y * size + x) * 4;
       for (let k = 0; k < 3; k++) {
         const tint = mix(own[k] ?? 0, other[k] ?? 0, blend);
@@ -91,8 +143,8 @@ const WHITES_KEPT = 2;
 export const whiteReady = new Set<() => void>();
 
 /**
- * A board on which all the snow lies: every game begins with it, and squares come back to it. When
- * there is none yet, it is drawn, and `whiteReady` tells.
+ * A board on which all the snow lies: every game begins with it, and squares come back to it. `size`
+ * is the side of its squares. When there is none yet, it is drawn, and `whiteReady` tells.
  */
 export function whiteBoard(size: number, tints: Tints): HTMLCanvasElement | undefined {
   const key = [size, tints.light, tints.dark, tints.shade].join('|');
