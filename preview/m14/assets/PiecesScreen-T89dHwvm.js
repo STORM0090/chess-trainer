@@ -1,5 +1,5 @@
 const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/drums-Cd71gCnx.js","assets/spin-C9TDbwRl.js","assets/preload-helper-oIrPJpp8.js"])))=>i.map(i=>d[i]);
-import{i as e,o as t,r as n,t as r}from"./hooks-CDo_0mB8.js";import{r as i}from"./build-info-DFrTVtMb.js";import{i as a,n as o,t as s}from"./jsxRuntime-DCGj-lDh.js";import{t as c}from"./Choice-mkOqNy-7.js";import{a as l,c as u,i as d,l as f,n as p,o as m,r as h,s as g,t as _}from"./spin-C9TDbwRl.js";import{t as v}from"./watch-size-Cf-09l7e.js";import{t as y}from"./preload-helper-oIrPJpp8.js";var b=`#version 300 es
+import{i as e,o as t,r as n,t as r}from"./hooks-CDo_0mB8.js";import{r as i}from"./build-info-DFrTVtMb.js";import{i as a,n as o,t as s}from"./jsxRuntime-D3MbF3YD.js";import{t as c}from"./Choice-88-hsBsf.js";import{a as l,c as u,i as d,l as f,n as p,o as m,r as h,s as g,t as _}from"./spin-C9TDbwRl.js";import{t as v}from"./watch-size-Cf-09l7e.js";import{t as y}from"./preload-helper-oIrPJpp8.js";var b=`#version 300 es
 precision highp float;
 precision highp sampler2D;
 precision highp sampler2DShadow;
