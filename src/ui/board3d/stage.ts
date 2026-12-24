@@ -3,7 +3,7 @@
 
 import type { Square } from 'chess.js';
 import type { Dests } from '../../core/chess-helpers';
-import type { Snow } from '../../core/snow';
+import type { Ground, Snow } from '../../core/snow';
 import type { BoardHint } from '../board/Board';
 import { PIECES, shapeOf, type Piece } from '../piece3d/pieces.ts';
 import type { Look } from '../piece3d/renderer.ts';
@@ -46,7 +46,7 @@ export interface StageEvents {
 }
 
 /** The snow of one square as heights, row after row; loaded in winter only. */
-export type Fall = (column: number, row: number, amount: number, points: number) => Float32Array;
+export type Fall = (column: number, row: number, ground: Ground, points: number) => Float32Array;
 
 export interface Stage {
   /** Shows the position. What is new in it goes to its place. */
@@ -115,7 +115,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   let fall: Fall | undefined;
   let coming: Promise<Fall | undefined> | undefined;
   /** The snow that lies on every square now, by its place on the screen. */
-  let fallen: (number | undefined)[] = [];
+  let fallen: (Ground | undefined)[] = [];
   let frame = 0;
   let stale = true;
 
@@ -130,11 +130,11 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     const ground = position?.snow?.ground;
     scene?.snowy(ground !== undefined && fall !== undefined);
     if (!ground || !fall || !scene || !position) return;
-    for (const [square, amount] of Object.entries(ground) as [Square, number][]) {
+    for (const [square, own] of Object.entries(ground) as [Square, Ground][]) {
       const index = indexOf(square, position.black);
-      if (fallen[index] === amount) continue;
-      fallen[index] = amount;
-      scene.fall(index % 8, Math.floor(index / 8), fall(index % 8, Math.floor(index / 8), amount, HEIGHTS));
+      if (fallen[index] === own) continue;
+      fallen[index] = own;
+      scene.fall(index % 8, Math.floor(index / 8), fall(index % 8, Math.floor(index / 8), own, HEIGHTS));
     }
   };
 

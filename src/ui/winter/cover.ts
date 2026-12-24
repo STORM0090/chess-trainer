@@ -5,7 +5,7 @@
 // piece is a background of its element, the air is a canvas above them.
 
 import { SQUARES, type Square } from 'chess.js';
-import type { Snow } from '../../core/snow';
+import type { Ground, Snow } from '../../core/snow';
 import { watchSize } from '../watch-size';
 import { capNow, capReady, type CapTints } from './caps';
 import { drawSnow, whiteBoard, whiteReady, type Rgb, type Tints } from './ground';
@@ -29,8 +29,9 @@ export interface Cover {
 
 /** The snow is drawn anew when the size of the board has been the same for so long: a window is pulled slowly. */
 const STEADY_MS = 150;
-/** More points than this on a piece cost more than anybody sees. */
+/** More points than this on a piece cost more than anybody sees; the torn edges of a print in the snow need fewer. */
 const DENSEST = 3;
+const DENSEST_GROUND = 2;
 
 /** Column and row of a square as the board is turned now. */
 function placeOf(square: Square, black: boolean): [number, number] {
@@ -54,7 +55,7 @@ export function coverBoard(wrap: HTMLElement): Cover {
   let snow: Snow | undefined;
   /** Pixels of the canvas for one square, and the snow that is drawn on each; nothing until all of it was drawn. */
   let size = 0;
-  let drawn: Record<Square, number> | undefined;
+  let drawn: Record<Square, Ground> | undefined;
   let turned = false;
   let tints: (Tints & CapTints) | undefined;
   /** The pictures of the pieces by kind, as the chosen set draws them. */
@@ -91,7 +92,7 @@ export function coverBoard(wrap: HTMLElement): Cover {
     }
     if (ground.parentNode !== container) container.prepend(ground);
     const black = wrap.classList.contains('orientation-black');
-    const wanted = Math.round((width / 8) * Math.min(window.devicePixelRatio, 1.5));
+    const wanted = Math.round((width / 8) * Math.min(window.devicePixelRatio, DENSEST_GROUND));
     if (wanted !== size || black !== turned) drawn = undefined;
     turned = black;
     if (wanted !== size) {
@@ -104,22 +105,24 @@ export function coverBoard(wrap: HTMLElement): Cover {
   const drawGround = () => {
     if (!snow || !paper || !tints || size === 0) return;
     const colours = tints;
-    const white = whiteBoard(size, colours);
+    // Fresh snow is smooth: it needs half of the points, and a game begins sooner.
+    const half = Math.ceil(size / 2);
+    const white = whiteBoard(half, colours);
     if (!white) return;
     const first = !drawn;
-    if (first) paper.drawImage(white, 0, 0);
-    const now = (drawn ??= Object.fromEntries(SQUARES.map((square) => [square, 1])) as Record<Square, number>);
+    if (first) paper.drawImage(white, 0, 0, 8 * size, 8 * size);
+    const now = (drawn ??= Object.fromEntries(SQUARES.map((square) => [square, 1])) as Record<Square, Ground>);
     for (const square of SQUARES) {
-      const amount = snow.ground[square];
-      if (now[square] === amount) continue;
-      now[square] = amount;
+      const own = snow.ground[square];
+      if (now[square] === own) continue;
+      now[square] = own;
       const [column, row] = placeOf(square, turned);
       const drawSquare = () => {
-        if (drawn === now && now[square] === amount) drawSnow(paper, size, column, row, amount, colours);
+        if (drawn === now && now[square] === own) drawSnow(paper, size, column, row, own, colours);
       };
-      if (amount === 1) paper.drawImage(white, column * size, row * size, size, size, column * size, row * size, size, size);
-      // Where a piece has just trodden is seen at once; snow that comes back may take a moment.
-      else if (amount === 0 && !first) drawSquare();
+      if (own === 1) paper.drawImage(white, column * half, row * half, half, half, column * size, row * size, size, size);
+      // Where a piece has just trodden is seen at once; the square that it left may take a moment.
+      else if (own === 'trodden' && !first) drawSquare();
       else later(drawSquare);
     }
   };

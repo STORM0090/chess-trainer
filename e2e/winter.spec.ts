@@ -76,10 +76,33 @@ const snowAt = (page: Page, square: string, side: Side, x: number, y: number) =>
     cornerOf(square, side).map((corner, i) => corner + (i === 0 ? x : y) / 8) as [number, number],
   );
 
-/** How solid the snow on the ground is in the middle and in the corner of a square: 0 is bare wood, 255 is snow. */
-async function groundAt(page: Page, square: string, side: Side = 'black') {
-  return { middle: (await snowAt(page, square, side, 0.5, 0.5))[3], corner: (await snowAt(page, square, side, 0.06, 0.06))[3] };
-}
+/**
+ * What lies on a square. `trodden`: a piece has cleared the middle, bare wood is there. `trace`: the
+ * wood only shines through thin snow. `white`: all of the snow. The edges are white in any case.
+ */
+const groundAt = (page: Page, square: string, side: Side = 'black') =>
+  page.locator('.snow-ground').evaluate((node, [left, top]) => {
+    const canvas = node as HTMLCanvasElement;
+    const size = canvas.width / 8;
+    const data = canvas.getContext('2d')?.getImageData(left * canvas.width, top * canvas.width, size, size).data ?? [];
+    const edges: number[] = [];
+    const middle: number[] = [];
+    for (let i = 0; i < size * size; i++) {
+      const [x, y] = [i % size, Math.floor(i / size)].map((at) => Math.abs((at + 0.5) / size - 0.5)) as [number, number];
+      if (Math.max(x, y) > 0.47) edges.push(data[4 * i + 3] ?? 0);
+      if (Math.max(x, y) < 0.25) middle.push(data[4 * i + 3] ?? 0);
+    }
+    const bare = middle.filter((solid) => solid < 128).length / middle.length;
+    return {
+      middle: bare > 0.5 ? 'trodden' : Math.min(...middle) < 230 ? 'trace' : 'white',
+      edges: Math.min(...edges) === 255 ? 'white' : 'bare',
+    };
+  }, cornerOf(square, side));
+const SNOW = {
+  trodden: { middle: 'trodden', edges: 'white' },
+  trace: { middle: 'trace', edges: 'white' },
+  white: { middle: 'white', edges: 'white' },
+};
 
 /** Watches the air over a square from now on: `window.air` is the most snow that was seen there. */
 const watchAir = (page: Page, square: string, side: Side) =>
@@ -135,9 +158,9 @@ test('a game against the bot begins under snow; a piece shakes it off and treads
   await startGame(page);
   // White has played f3. Everything else is covered.
   await expect.poll(() => snowyPieces(page)).toEqual(RANKS('1278').filter((square) => square !== 'f2').sort());
-  expect(await groundAt(page, 'f3')).toEqual({ middle: 0, corner: 255 });
-  expect(await groundAt(page, 'f2')).toEqual({ middle: 0, corner: 255 });
-  expect(await groundAt(page, 'e5')).toEqual({ middle: 255, corner: 255 });
+  await expect.poll(() => groundAt(page, 'f3')).toEqual(SNOW.trodden);
+  await expect.poll(() => groundAt(page, 'f2')).toEqual(SNOW.trace);
+  expect(await groundAt(page, 'e5')).toEqual(SNOW.white);
   await sounds(page);
 
   // The flakes of this test are all in one corner: what is over e7 fell off the pawn.
@@ -150,7 +173,8 @@ test('a game against the bot begins under snow; a piece shakes it off and treads
   // e5, and g4 as the bot's answer: each with a knock and a crunch.
   await expect.poll(async () => (await snowyPieces(page)).length).toBe(29);
   expect(await snowyPieces(page)).not.toContain('e5');
-  for (const square of ['e7', 'e5', 'g2', 'g4']) expect(await groundAt(page, square), square).toEqual({ middle: 0, corner: 255 });
+  for (const square of ['e5', 'g4']) expect(await groundAt(page, square), square).toEqual(SNOW.trodden);
+  for (const square of ['e7', 'g2']) await expect.poll(() => groundAt(page, square), square).toEqual(SNOW.trace);
   expect(await sounds(page)).toEqual([LENGTH.move, LENGTH.crunch, LENGTH.move, LENGTH.crunch]);
   await expectNoSidewaysScroll(page);
   expect(problems, 'errors in the browser console').toEqual([]);
@@ -173,9 +197,9 @@ test('snow comes back to a square and a piece without a blink, also when the gra
     }).observe(board, { subtree: true, attributeFilter: ['style'] });
   });
   await playWhite(page, ['g1f3', 'b1c3', 'f1c4', 'd2d3']);
-  expect(await groundAt(page, 'e2', 'white'), 'five moves after the pawn left').toEqual({ middle: 0, corner: 255 });
+  expect(await groundAt(page, 'e2', 'white'), 'five moves after the pawn left').toEqual(SNOW.trace);
   await playWhite(page, ['c1e3', 'd1d2', 'e1g1']);
-  expect(await groundAt(page, 'e2', 'white'), 'eight moves after it').toEqual({ middle: 255, corner: 255 });
+  expect(await groundAt(page, 'e2', 'white'), 'eight moves after it').toEqual(SNOW.white);
   expect(await snowyPieces(page)).not.toContain('e4');
   await playWhite(page, ['h2h3', 'a2a3', 'a1b1']);
   await expect.poll(() => snowyPieces(page)).toEqual(expect.arrayContaining(['e4', 'e5']));
@@ -187,7 +211,8 @@ test('snow comes back to a square and a piece without a blink, also when the gra
 
   // What a graphics chip does that lost its memory: the picture is empty, then this event comes.
   const look = async () => Promise.all(['e2', 'a1', 'd5', 'c4'].map((square) => groundAt(page, square, 'white')));
-  const before = await look();
+  const before = [SNOW.white, SNOW.trace, SNOW.white, SNOW.trodden];
+  await expect.poll(look).toEqual(before);
   await page.locator('.snow-ground').evaluate((node) => {
     const canvas = node as HTMLCanvasElement;
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
@@ -279,7 +304,7 @@ test('a window that gets another size keeps its snow and lets the old pictures g
   for (const width of [376, 352, 336, 320]) {
     await page.setViewportSize({ width, height: 824 });
     await expect.poll(() => drawnFor((width / 8) * 3)).toBe(31);
-    expect(await groundAt(page, 'e5')).toEqual({ middle: 255, corner: 255 });
+    expect(await groundAt(page, 'e5')).toEqual(SNOW.white);
   }
   expect(await page.evaluate(() => window.pictures), 'pictures of two sizes at most').toBeLessThanOrEqual(2 * first);
 });
@@ -308,7 +333,7 @@ test('nothing moves for whoever asked the device for less motion, and the snow s
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startGame(page);
   await expect.poll(async () => (await snowyPieces(page)).length).toBe(31);
-  expect(await groundAt(page, 'e5')).toEqual({ middle: 255, corner: 255 });
+  expect(await groundAt(page, 'e5')).toEqual(SNOW.white);
   await expect(page.locator('.snow-air')).toHaveCount(0);
 });
 

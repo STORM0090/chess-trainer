@@ -16,7 +16,7 @@ const after = (moves: string): Snow => snowIn(game(moves));
 /** Moves of the two king's knights that only let time pass; Black begins. */
 const wait = (plies: number) => Array.from({ length: plies }, (_, i) => ['Nf6', 'Nf3', 'Ng8', 'Ng1'][i % 4]).join(' ');
 
-const notFull = (amounts: Snow['ground']) => SQUARES.filter((square) => amounts[square] < 1).sort();
+const notFull = (amounts: Snow['ground']) => SQUARES.filter((square) => amounts[square] !== 1).sort();
 
 // A move is a pair of plies: 5 moves are 10 plies.
 const GROUND_AFTER = [...Array<number>(10).fill(0), 0.2, 0.4, 0.6, 0.8, 1, 1, 1];
@@ -31,10 +31,10 @@ describe('the rules of the snow', () => {
     expect(snow.shaken).toEqual([]);
   });
 
-  it('a piece shakes its snow off, clears its new square and leaves the old one bare', () => {
+  it('a piece shakes its snow off, treads its new square and leaves a trace on the old one', () => {
     const snow = after('e4');
     expect(notFull(snow.ground)).toEqual(['e2', 'e4']);
-    expect([snow.ground.e2, snow.ground.e4, snow.pieces.e4]).toEqual([0, 0, 0]);
+    expect([snow.ground.e2, snow.ground.e4, snow.pieces.e4]).toEqual([0, 'trodden', 0]);
     expect(snow.pieces.d2, 'its neighbour still has all of its snow').toBe(1);
     expect(snow.shaken).toEqual([{ square: 'e2', amount: 1 }]);
   });
@@ -46,7 +46,7 @@ describe('the rules of the snow', () => {
   it.each(PIECE_AFTER.map((amount, plies) => [plies, amount]))('a piece %i plies after it moved: %f', (plies, amount) => {
     const snow = after(`e4 ${wait(plies)}`);
     expect(snow.pieces.e4).toBe(amount);
-    expect(snow.ground.e4, 'no snow falls under a piece').toBe(0);
+    expect(snow.ground.e4, 'no snow falls under a piece').toBe('trodden');
   });
 
   it('the next move of a piece shakes off what has fallen since, and its time starts again', () => {
@@ -54,11 +54,11 @@ describe('the rules of the snow', () => {
     const snow = after(`e4 ${wait(17)} e5`);
     expect(snow.shaken).toEqual([{ square: 'e4', amount: 0.4 }]);
     expect(snow.pieces.e5).toBe(0);
-    expect(snow.ground.e4, 'bare again: the pawn has just left').toBe(0);
+    expect(snow.ground.e4, 'the pawn has just left').toBe(0);
     expect(after(`e4 ${wait(15)} e5`).shaken, 'there was nothing to shake off yet').toEqual([]);
   });
 
-  it('taking in passing leaves the square of the taken pawn bare', () => {
+  it('taking in passing leaves a trace on the square of the taken pawn', () => {
     const snow = after('e4 a6 e5 d5 exd6');
     expect(notFull(snow.ground)).toEqual(['a6', 'a7', 'd5', 'd6', 'd7', 'e2', 'e4', 'e5']);
     expect(snow.ground.d5).toBe(0);
@@ -70,8 +70,8 @@ describe('the rules of the snow', () => {
   ] as const)('castling %s: king and rook both shake their snow off', (_name, moves, left, reached) => {
     const snow = after(moves);
     expect(snow.shaken.map(({ square }) => square).sort()).toEqual(left);
-    for (const square of [...left, ...reached]) expect(snow.ground[square], square).toBe(0);
-    for (const square of reached) expect(snow.pieces[square], square).toBe(0);
+    for (const square of left) expect(snow.ground[square], square).toBe(0);
+    for (const square of reached) expect([snow.ground[square], snow.pieces[square]], square).toEqual(['trodden', 0]);
   });
 
   it('a new queen has no snow, and gets it as if it had moved', () => {
@@ -147,7 +147,7 @@ describe('the snow follows from the moves and nothing else', () => {
         const at = touched.get(square);
         const plies = at === undefined ? undefined : index + 1 - at;
         const occupied = chess.get(square) !== undefined;
-        const ground = plies === undefined ? 1 : occupied ? 0 : (GROUND_AFTER[plies] ?? 1);
+        const ground = plies === undefined ? 1 : occupied ? 'trodden' : (GROUND_AFTER[plies] ?? 1);
         if (snow.ground[square] !== ground) wrong.push(`${square} after ${index + 1} plies: ${snow.ground[square]}, not ${ground}`);
         const piece = plies === undefined ? 1 : (PIECE_AFTER[plies] ?? 1);
         if (occupied && snow.pieces[square] !== piece) wrong.push(`the piece on ${square} after ${index + 1} plies: ${snow.pieces[square]}, not ${piece}`);
