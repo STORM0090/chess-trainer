@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { watchSize } from '../../../ui/watch-size';
@@ -18,6 +19,8 @@ export interface SeaBoardProps {
   /** Look at this cell, if it is not on the screen. Another `n` asks once more. */
   attention: { cell: number; n: number } | undefined;
   onTap: (cell: number) => void;
+  /** What lies over the corner of the map. */
+  children?: ComponentChildren;
 }
 
 interface Finger {
@@ -26,7 +29,7 @@ interface Finger {
 }
 
 /** The map: one finger moves it, two bring it closer, a touch chooses. */
-export function SeaBoard({ view, marks, happened, attention, onTap }: SeaBoardProps) {
+export function SeaBoard({ view, marks, happened, attention, onTap, children }: SeaBoardProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
@@ -171,6 +174,7 @@ export function SeaBoard({ view, marks, happened, attention, onTap }: SeaBoardPr
           if (column >= 0 && row >= 0 && column < WIDTH && row < HEIGHT) lookAt(row * WIDTH + column);
         }}
       />
+      {children}
       <div class="sea-controls">
         <button type="button" class="sea-round" aria-label={sea.controls.closer} onClick={() => closer(1.35)}>
           +

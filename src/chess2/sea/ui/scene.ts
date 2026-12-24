@@ -2,7 +2,8 @@
 // frame when something has changed; the water alone moves slowly, and only while somebody looks.
 
 import { CELLS, HEIGHT, UNKNOWN, WIDTH, xOf, yOf } from '../map';
-import { KING, KRAKEN, SHIELD, kindOf } from '../kinds';
+import { KING, KRAKEN, PIRATE_SHIP, SHIELD, kindOf } from '../kinds';
+import { RAID_NEWS } from '../pirates';
 import { DAWN, isWater, passengersOf, type Happening, type Owner, type State } from '../state';
 import type { Camera, Room } from './camera';
 import { Ground, shoalPicture } from './ground';
@@ -294,6 +295,7 @@ export class Stage {
     pen.scale(size, size);
     this.drawMarks(scene, false);
     this.dangers(view, drift);
+    this.raid(view, drift);
     this.fly(time);
     pen.restore();
   }
@@ -539,6 +541,20 @@ export class Stage {
       pen.stroke();
       badge(pen, x, y, `${left}`, TEAM[owner]);
     }
+  }
+
+  /** Where the pirates will come from, and in how many rounds. */
+  private raid({ raid, round }: State, drift: number): void {
+    if (!raid || raid.out || round < raid.round - RAID_NEWS) return;
+    const { pen } = this;
+    const [x, y] = [xOf(raid.at), yOf(raid.at)];
+    pen.fillStyle = `rgb(122 20 32 / ${0.45 + 0.2 * Math.sin(drift * 4)})`;
+    pen.beginPath();
+    pen.arc(x + 0.5, y + 0.5, 0.62, 0, 7);
+    pen.fill();
+    const picture = signPicture(PIRATE_SHIP, 2, () => this.ask());
+    if (picture) pen.drawImage(picture, x + 0.1, y + 0.08, 0.8, 0.8);
+    badge(pen, x + 0.5, y + 1.05, `${raid.round - round + 1}`, '#7a1420');
   }
 
   private fly(time: number): void {

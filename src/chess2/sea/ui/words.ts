@@ -2,19 +2,22 @@
 
 import { fmt, plural } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
-import { CASTLE, UNKNOWN, nameOf } from '../map';
-import { JOKER, kindOf, priceOf } from '../kinds';
+import { CASTLE, UNKNOWN, nameOf, xOf } from '../map';
+import { JOKER, KRAKEN, kindOf, priceOf } from '../kinds';
 import { isCalm, jokerModels } from '../moves';
+import { RAID_NEWS } from '../pirates';
 import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
 import type { SeaEntry } from '../record';
 
 const news = sea.news;
 export const pieceName = (kind: number): string => sea.pieces[kind] ?? '';
 const small = (kind: number): string => pieceName(kind).toLowerCase();
+/** Whose it is, when the name alone does not say it. */
+const ofWhom = ({ kind, owner }: Piece): string => (owner === 1 && kind !== KRAKEN ? sea.ofBot : '');
 export const coinsText = (n: number): string => fmt(plural(n, sea.coins as [string, string, string]), { n });
 
 /** The news of one order, for the eyes of the player. `view` is what is seen after it. */
-export function newsOf(happened: readonly Happening[], view: State): string[] {
+export function newsOf(happened: readonly Happening[], view: State, own: boolean): string[] {
   const words: string[] = [];
   const add = (template: string, values: Record<string, string | number> = {}) => words.push(fmt(template, values));
   const go = happened.find(({ what }) => what === 'go');
@@ -63,6 +66,19 @@ export function newsOf(happened: readonly Happening[], view: State): string[] {
       case 'coins':
         add(owner === 0 ? news.chest : news.chestFoe, { n, cell });
         break;
+      case 'raid':
+        add(news.raid, { cell });
+        break;
+      case 'land':
+        if (owner === 2) add(news.ashore, { cell });
+        break;
+      case 'paid':
+        add((n === 1 ? news.set : news.paid)[owner === 0 ? 0 : 1] as string);
+        break;
+      case 'hire':
+        // One that was not ordered: the free ship.
+        if (owner === 0 && !own) add(news.ship, { cell });
+        break;
       case 'dawn':
         add(sea.dawn);
         break;
@@ -75,9 +91,17 @@ export function newsOf(happened: readonly Happening[], view: State): string[] {
 /** Enemies who came into sight between two views. */
 export function sightedText(before: State, after: State): string | undefined {
   const names = after.pieces.flatMap((piece) =>
-    piece && piece.owner !== 0 && !before.pieces[piece.id] ? [`${small(piece.kind)}${sea.owners[piece.owner]} ${nameOf(piece.at)}`] : [],
+    piece && piece.owner !== 0 && !before.pieces[piece.id] ? [`${small(piece.kind)}${ofWhom(piece)} ${nameOf(piece.at)}`] : [],
   );
   return names.length > 0 ? fmt(news.seen, { names: names.slice(0, 3).join(', ') }) : undefined;
+}
+
+/** Where the pirates are, as long as it matters. */
+export function raidText({ raid, round }: State): string | undefined {
+  if (!raid || (!raid.out && round < raid.round - RAID_NEWS)) return undefined;
+  const who = sea.raid.who[raid.target] as string;
+  if (raid.out) return fmt(sea.raid.out, { who });
+  return fmt(sea.raid.soon, { who, n: raid.round, side: xOf(raid.at) === 0 ? sea.raid.west : sea.raid.east });
 }
 
 export interface Card {
@@ -101,7 +125,7 @@ export function cardOf(view: State, piece: Piece): Card {
     words.push(models.length > 0 ? fmt(sea.copies, { names: models.join(', ') }) : sea.copiesNobody);
   }
   if (owner === 0 && kindOf(kind).marches && frozen === 0 && !done && isCalm(view, piece)) words.push(sea.marches);
-  return { title: `${pieceName(kind)}${sea.owners[owner]}${price > 0 ? `, ${fmt(sea.price, { n: price })}` : ''}.`, words: words.join(' ') };
+  return { title: `${pieceName(kind)}${ofWhom(piece)}${price > 0 ? `, ${fmt(sea.price, { n: price })}` : ''}.`, words: words.join(' ') };
 }
 
 /** What is known about a cell where nobody stands. */
