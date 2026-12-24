@@ -373,3 +373,30 @@
     animation: none;
   }
 }
+
+/* A phone held sideways: the words and buttons stand next to the map, not below the screen. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sea-playing {
+    --sea-height: calc(100dvh - var(--header-height) - 2.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15.5rem;
+    align-items: start;
+    column-gap: 0.75rem;
+  }
+
+  .sea-playing > .sea-top,
+  .sea-playing > [role='alert'],
+  .sea-playing > .duel-panels {
+    grid-column: 1 / -1;
+  }
+
+  .sea-playing > .sea-board {
+    min-height: 0;
+  }
+
+  .sea-playing > .sea-panel {
+    max-height: var(--sea-height);
+    padding-left: 0;
+    overflow-y: auto;
+  }
+}
