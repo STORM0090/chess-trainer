@@ -13,7 +13,7 @@ import { fmt, t } from '../../i18n';
 import { withScreenOn } from '../../platform/wake-lock';
 import { routeHref } from '../../router';
 import { recordBotGame, updateSettings, useStore } from '../../storage/store';
-import { Board } from '../board/Board';
+import { GameBoard, useStorm } from '../board/GameBoard';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { endFeedback } from '../feedback';
 import { ClockFace } from '../play/ClockFace';
@@ -287,6 +287,8 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
   // The bot's move.
   useEffect(() => {
     if (end || turnColor(chess) === side || botFailed) return;
+    // The board has just played a move made ahead: this position is gone, the bot thinks about the next one.
+    if (chess.history().length !== ply) return;
     let alive = true;
     setThinking(true);
     const started = Date.now();
@@ -397,6 +399,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
 
   const dests = useMemo(() => (canMove ? legalDests(chess) : NO_DESTS), [ply, canMove]);
   const snow = useSnow(chess);
+  const storm = useStorm(chess, side);
   const status = end
     ? endText(end, side)
     : thinking
@@ -424,7 +427,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
         {status}
       </p>
       {clocks && <ClockFace clocks={clocks} side={bot} name={t.play.bot} />}
-      <Board
+      <GameBoard
         fen={chess.fen()}
         orientation={side}
         turnColor={turnColor(chess)}
@@ -437,8 +440,11 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
         premove={premove}
         hint={end ? undefined : hint.shape}
         snow={snow}
-      />
-      {clocks && <ClockFace clocks={clocks} side={side} name={t.play.you} onZero={() => loseOnTime(Date.now())} />}
+        waiting={pendingPromotion}
+        storm={storm}
+      >
+        {clocks && <ClockFace clocks={clocks} side={side} name={t.play.you} onZero={() => loseOnTime(Date.now())} />}
+      </GameBoard>
       <GameMoves history={history} />
       <div class="trap-body">
         {botFailed && (

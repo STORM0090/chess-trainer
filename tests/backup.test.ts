@@ -321,6 +321,30 @@ describe('progress file', () => {
     }
   });
 
+  it('reads a file that knows no 3D board (format 10): the usual board, and the camera as at first', () => {
+    const text = fileWith((file) => {
+      file.format = 10;
+      delete file.data.settings.board3d;
+      delete file.data.settings.camera;
+    });
+    const parsed = parseBackup(text);
+    expect(parsed.ok && parsed.data.settings).toEqual({ ...sample().settings, board3d: false, camera: null });
+  });
+
+  it('keeps the 3D board and its camera, and takes nothing else for them', () => {
+    const settings = (change: object) => parseBackup(fileWith((file) => Object.assign(file.data.settings, change)));
+    const camera = { yaw: -0.5, pitch: 0.8, zoom: 1.5, x: 0, z: 1 };
+    const turned = settings({ board3d: true, camera });
+    expect(turned.ok && turned.data.settings).toMatchObject({ board3d: true, camera });
+    // Only what belongs to a camera is taken over.
+    const more = settings({ camera: { ...camera, more: 1 } });
+    expect(more.ok && more.data.settings.camera).toEqual(camera);
+    const { zoom: _, ...short } = camera;
+    for (const wrong of [{ board3d: 1 }, { board3d: null }, { camera: 0 }, { camera: [] }, { camera: short }, { camera: { ...camera, yaw: '1' } }, { camera: { ...camera, x: 1e9 } }]) {
+      expect(settings(wrong), JSON.stringify(wrong)).toEqual({ ok: false, problem: 'damaged' });
+    }
+  });
+
   it('gives the classic look to whoever saved the realistic one, which is gone', () => {
     for (const change of [{ pieces: 'realistic' }, { board: 'realistic' }, { pieces: 'realistic', board: 'realistic' }]) {
       const parsed = parseBackup(fileWith((file) => Object.assign(file.data.settings, change)));
@@ -573,6 +597,20 @@ describe('a file written by the real build of M14', () => {
     const parsed = parseBackup(text);
     if (!parsed.ok) throw new Error('not read');
     expect(parsed.data.settings).toMatchObject({ winterOff: 2026, bellsOn: false, pieces: 'retro', board: 'tournament' });
+    expect(Object.keys(parsed.data.own)).toHaveLength(1);
+  });
+});
+
+// Exported by the M15 build on 2026-12-23: the file of M14 imported, then a game on the 3D board,
+// which was turned with a finger.
+describe('a file written by the real build of M15', () => {
+  it('opens with its 3D board as it was turned, and everything older', () => {
+    const text = fixture('backup-format-11.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 11, appVersion: '0.11.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.settings).toMatchObject({ board3d: true, winterOff: 2026, bellsOn: false, pieces: 'retro' });
+    expect(parsed.data.settings.camera?.yaw).toBeCloseTo(-0.628, 3);
     expect(Object.keys(parsed.data.own)).toHaveLength(1);
   });
 });

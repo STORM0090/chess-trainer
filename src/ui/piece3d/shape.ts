@@ -61,6 +61,13 @@ export const moved = ({ vertices, triangles }: Shape, by: Vec, size = 1): Shape 
   triangles,
 });
 
+/** Turned around its axis: what looked to the right looks away from the eye after a quarter. */
+export function spun({ vertices, triangles }: Shape, angle: number): Shape {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const turn = ([x, y, z]: Vec): Vec => [c * x + s * z, y, c * z - s * x];
+  return { vertices: vertices.map((vertex) => ({ ...vertex, at: turn(vertex.at), up: turn(vertex.up) })), triangles };
+}
+
 export const madeOf = (stuff: number, { vertices, triangles }: Shape): Shape => ({
   vertices: vertices.map((vertex) => ({ ...vertex, stuff })),
   triangles,
@@ -95,9 +102,9 @@ const turnOf = (a: Flat, b: Flat): number => Math.abs(Math.atan2(a[0] * b[1] - a
 
 /**
  * Reads an outline written like the path of an SVG file (M, L, Q and C with absolute numbers)
- * and walks along it in short steps: one for every 8 degrees of a bend, one for every `stride`.
+ * and walks along it in short steps: one for every `bend` of a curve (8 degrees), one for every `stride`.
  */
-export function outline(path: string, stride: number): Bend[] {
+export function outline(path: string, stride: number, bend = 0.14): Bend[] {
   const bends: Bend[] = [];
   let last: Flat = [0, 0];
   for (const [, kind, text = ''] of path.matchAll(/([MLQC])([^MLQC]*)/g)) {
@@ -112,7 +119,7 @@ export function outline(path: string, stride: number): Bend[] {
     const ways = points.slice(1).map((point, i): Flat => [point[0] - (points[i]?.[0] ?? 0), point[1] - (points[i]?.[1] ?? 0)]);
     const turn = ways.slice(1).reduce((sum, way, i) => sum + turnOf(ways[i] as Flat, way), 0);
     const long = ways.reduce((sum, way) => sum + Math.hypot(...way), 0);
-    const steps = Math.max(1, Math.ceil(turn / 0.14), Math.ceil(long / stride));
+    const steps = Math.max(1, Math.ceil(turn / bend), Math.ceil(long / stride));
     const open = bends[bends.length - 1];
     if (open) open.after = ways[0] as Flat;
     for (let i = 1; i <= steps; i++) {
@@ -170,7 +177,7 @@ export function lathe(path: string, turns = 96, stride = 0.05, around: Flat[] = 
     const length = Math.hypot(r, y) || 1;
     return [y / length, -r / length];
   };
-  for (const { at, before, after } of outline(path, stride)) {
+  for (const { at, before, after } of outline(path, stride, 2.8 * stride)) {
     const [a, b] = [upOf(before), upOf(after)];
     const first = before[0] === 0 && before[1] === 0;
     // An edge of more than 25 degrees is sharp: the ring is there twice.
@@ -239,11 +246,12 @@ function cutOnce(shape: Shape, planes: Plane[], [deep, rim]: Flat): Shape {
   };
   for (let i = 0; i < shape.triangles.length; i += 3) {
     const ids = shape.triangles.slice(i, i + 3);
-    let inside: Corner[] = ids.map((id) => ({ ...(shape.vertices[id] as Vertex), wall: -1 }));
-    if (planes.some((plane) => inside.every(({ at }) => height(plane, at) >= 0))) {
+    // Most triangles are far from the cut.
+    if (planes.some((plane) => ids.every((id) => height(plane, (shape.vertices[id] as Vertex).at) >= 0))) {
       triangles.push(...ids);
       continue;
     }
+    let inside: Corner[] = ids.map((id) => ({ ...(shape.vertices[id] as Vertex), wall: -1 }));
     planes.forEach((plane, wall) => {
       const [front, back]: [Corner[], Corner[]] = [[], []];
       inside.forEach((corner, j) => {

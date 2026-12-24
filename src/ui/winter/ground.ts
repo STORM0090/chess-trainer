@@ -111,6 +111,34 @@ function snowOn(column: number, row: number, ground: Ground, lumps: readonly Lum
   };
 }
 
+/** The snow of one square of the 3D board: `points`² heights, row after row, without its lumps. */
+export function heightsOf(column: number, row: number, ground: Ground, points: number): Float32Array {
+  const at = (index: number): number => (index + 0.5) / points - 0.5;
+  const heightOf = snowOn(column, row, ground, []);
+  const heights = new Float32Array(points * points);
+  for (let y = 0; y < points; y++) {
+    for (let x = 0; x < points; x++) heights[y * points + x] = heightOf(at(x), at(y));
+  }
+  return heights;
+}
+
+/** Around the middle of a lump: the 3D board draws the snow under it coarser than from point to point. */
+const UNDER = [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]] as const;
+
+/**
+ * The lumps of one square of the 3D board, each with the height of the snow on which it lies. The
+ * piece that stands there has a foot so wide: a lump in its place would come out of the wood.
+ */
+export function lumpsOf(column: number, row: number, ground: Ground, foot: number): (Lump & { on: number })[] {
+  if (ground !== 'trodden') return [];
+  const heightOf = snowOn(column, row, ground, []);
+  return lumpsOn(column, row).flatMap((lump) => {
+    if (Math.hypot(lump.x, lump.y) < foot + 0.25 * lump.wide) return [];
+    const on = UNDER.reduce((sum, [right, down]) => sum + heightOf(lump.x + right, lump.y + down), 0) / UNDER.length;
+    return [{ ...lump, on }];
+  });
+}
+
 /** Draws the snow of one square. `size` is the side of a square in pixels of the canvas. */
 export function drawSnow(context: CanvasRenderingContext2D, size: number, column: number, row: number, ground: Ground, tints: Tints): void {
   // One pixel more on every side: the light needs the slope there too.

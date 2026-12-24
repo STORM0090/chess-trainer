@@ -1,6 +1,7 @@
 // What the app remembers about the player, and how one finished run changes it.
 // Pure functions over plain objects: storage and UI live elsewhere.
 
+import type { Camera } from './camera';
 import type { ChainStep } from './chain';
 import { previousInLadder, type LadderStep } from '../../shared/ladder.ts';
 import { firstCard, nextReviewDay, reviewCard, type Grade, type StoredCard } from './schedule';
@@ -110,6 +111,10 @@ export interface Settings {
   winterOff: number | null;
   /** Bells now and then while a board is on the screen in winter. */
   bellsOn: boolean;
+  /** A game against the bot is shown on the 3D board. */
+  board3d: boolean;
+  /** How the player left the 3D board; `null`: as it stands at first. */
+  camera: Camera | null;
 }
 
 export const BOT_RESULTS_KEPT = 10;
@@ -133,6 +138,8 @@ export function defaultSettings(): Settings {
     board: 'classic',
     winterOff: null,
     bellsOn: true,
+    board3d: false,
+    camera: null,
   };
 }
 

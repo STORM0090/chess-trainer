@@ -2,14 +2,15 @@
 // piece, a large soft light at the front left, a narrow one at the right and one behind.
 
 /** Both passes place the points alike: turned with the table, then seen from the camera or the light. */
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 precision highp sampler2DShadow;
 `;
 
-/** The key light: from the front left, high. */
-const KEY = 'const vec3 KEY = vec3(-.5185, .7259, .4518);';
+/** Where the key light comes from: the front left, high. */
+export const KEY = [-0.5185, 0.7259, 0.4518] as const;
+const KEY_CODE = `const vec3 KEY = vec3(${KEY.join()});`;
 
 export const PIECE_POINTS = `${HEAD}
 in vec3 at, up;
@@ -35,7 +36,7 @@ export const SHADOW_COLOURS = `${HEAD}
 void main() {}`;
 
 /** How much of the key light arrives: 16 looks into the depth picture, turned a little at every pixel. */
-const SHADOW = `
+export const SHADOW = `
 uniform sampler2DShadow depth;
 uniform mat4 lamp;
 float lit(vec3 p, float soft) {
@@ -63,18 +64,12 @@ float noise(vec3 p) {
     mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x), mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y), f.z);
 }`;
 
-/** `look` is more shader code: the function `void adorn(inout Surface s)` changes the plain piece. */
-export const pieceColours = (look = 'void adorn(inout Surface s) {}'): string => `${HEAD}
-in vec3 wood, place, facing, straight;
-in float open;
-flat in int stuff;
-uniform vec3 eye;
-uniform mat3 turn;
-/** The two colours of the wood, light and dark, and how strong its pattern is. */
-uniform vec3 early, late;
-uniform float gain;
-out vec4 colour;
-${KEY}
+/**
+ * How things look in the studio: the pattern of wood, what a surface is made of, and the light on it.
+ * For every picture that has shadows.
+ */
+export const STUDIO = `
+${KEY_CODE}
 ${SHADOW}
 ${NOISE}
 /** Turned from a plank: year rings round an axis outside the piece, fine fibres along it. 0 is light wood, 1 dark. */
@@ -103,7 +98,16 @@ struct Surface {
   /** The pattern of the wood: 0 is light, 1 is dark. */
   float grain;
 };
-${look}
+/** The plain piece: varnished wood. */
+Surface varnished(vec3 wood, vec3 early, vec3 late, float gain, vec3 up) {
+  float rough;
+  float grain = plank(wood, rough);
+  return Surface(mix(early, late, grain) * (1. - .14 * rough) * gain, vec3(0), normalize(up), 1. - .3 * rough, .1, grain);
+}
+/** Under the foot of a piece. */
+Surface felt(vec3 wood, vec3 up) {
+  return Surface(vec3(.012, .07, .035) * (.7 + .6 * noise(wood * 160.)), vec3(0), up, 0., 1., 0.);
+}
 /** A soft light: a rectangle in the direction \`to\`, seen in the mirror of the surface. */
 float panel(vec3 ray, vec3 to, vec2 size, float soft) {
   vec3 side = normalize(cross(vec3(0, 1, 0), to)), over = cross(to, side);
@@ -118,17 +122,10 @@ vec3 studio(vec3 ray, float soft, float key) {
     + vec3(2.8, 3.1, 3.5) * panel(ray, normalize(vec3(.93, .22, .22)), vec2(.1, .75), soft + .12)
     + vec3(2.6, 2.8, 3.1) * panel(ray, normalize(vec3(.35, .5, -.8)), vec2(.5, .4), soft);
 }
-void main() {
-  float rough;
-  float grain = plank(wood, rough);
-  vec3 base = mix(early, late, grain) * (1. - .14 * rough) * gain;
-  Surface s = Surface(base, vec3(0), normalize(straight), 1. - .3 * rough, .1, grain);
-  adorn(s);
-  if (wood.y < .0005) s = Surface(vec3(.012, .07, .035) * (.7 + .6 * noise(wood * 160.)), vec3(0), s.up, 0., 1., 0.);
-  vec3 n = normalize(turn * s.up), v = normalize(eye - place);
+/** The light that comes from a surface: \`n\` is its direction, \`v\` the way to the eye, \`seen\` how much of the key light reaches it. */
+vec3 shine(Surface s, vec3 n, vec3 v, float open, float seen) {
   float shade = open * open * (3. - 2. * open);
   float key = max(dot(n, KEY), 0.);
-  float seen = key > 0. ? lit(place + normalize(facing) * .012, .014) : 0.;
   vec3 diffuse = vec3(3., 2.8, 2.55) * key * seen
     + vec3(.4, .41, .45) * max(dot(n, normalize(vec3(.85, .2, .5))), 0.) * shade
     + mix(vec3(.2, .17, .15), vec3(.53, .53, .56), .5 + .5 * n.y) * shade;
@@ -141,7 +138,29 @@ void main() {
   vec3 metal = s.metal == vec3(0) ? vec3(0) : mix(s.metal, vec3(1), edge * .6) * studio(ray, s.blur, mix(.25, 1., seen)) * mix(.3, 1., shade);
   vec3 c = s.base * diffuse + clear * s.lacquer + dull * min(s.lacquer * 1.4, 1.) + metal;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
-  colour = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1);
+  return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+}`;
+
+/** `look` is more shader code: the function `void adorn(inout Surface s)` changes the plain piece. */
+export const pieceColours = (look = 'void adorn(inout Surface s) {}'): string => `${HEAD}
+in vec3 wood, place, facing, straight;
+in float open;
+flat in int stuff;
+uniform vec3 eye;
+uniform mat3 turn;
+/** The two colours of the wood, light and dark, and how strong its pattern is. */
+uniform vec3 early, late;
+uniform float gain;
+out vec4 colour;
+${STUDIO}
+${look}
+void main() {
+  Surface s = varnished(wood, early, late, gain, straight);
+  adorn(s);
+  if (wood.y < .0005) s = felt(wood, s.up);
+  vec3 n = normalize(turn * s.up);
+  float seen = dot(n, KEY) > 0. ? lit(place + normalize(facing) * .012, .014) : 0.;
+  colour = vec4(shine(s, n, normalize(eye - place), open, seen), 1);
 }`;
 
 export const TABLE_POINTS = `${HEAD}

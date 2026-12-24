@@ -1,6 +1,7 @@
 // The progress file for export and import. It is plain JSON with a format number, and every
 // field is checked on the way in: an imported file replaces what is on the device.
 
+import type { Camera } from './camera';
 import { DAILY_NORMS, type DailyNorm, type DayRecord, type SessionItem } from './daily';
 import { isDayKey, type DayKey } from './days';
 import { isReminderTime } from './ics';
@@ -41,9 +42,10 @@ export const BACKUP_APP = 'chess-trainer';
  * for notifications. Format 6 (M8) added exercises from the player's own games. Format 7
  * (M10) added the switches for sounds and vibration, and the volume of the sounds. Format 8
  * (M11) added the time control of the bot game. Format 9 (M12) added the styles of the
- * pieces and of the board. Format 10 (M14) added the switches of the winter mode.
+ * pieces and of the board. Format 10 (M14) added the switches of the winter mode. Format 11
+ * (M15) added the 3D board and how the player left it turned.
  */
-export const BACKUP_FORMAT = 10;
+export const BACKUP_FORMAT = 11;
 
 /** The first format with exercises from the player's own games. */
 const FORMAT_WITH_OWN = 6;
@@ -207,6 +209,14 @@ function readGame(value: unknown): GameEntry | undefined {
   return { id, trapId, at, outcome: outcome as GameOutcome };
 }
 
+/** Five numbers; the 3D board itself brings them into its limits. */
+function readCamera(value: unknown): Camera | undefined {
+  if (!isObject(value)) return undefined;
+  const { yaw, pitch, zoom, x, z } = value;
+  const fine = [yaw, pitch, zoom, x, z].every((part) => typeof part === 'number' && Math.abs(part) < 100);
+  return fine ? ({ yaw, pitch, zoom, x, z } as Camera) : undefined;
+}
+
 function readSettings(value: unknown, format: number): Settings | undefined {
   if (!isObject(value)) return undefined;
   const shift = value.clockShiftDays;
@@ -259,7 +269,12 @@ function readSettings(value: unknown, format: number): Settings | undefined {
   if (format < 10) return styles;
   const { winterOff, bellsOn } = value;
   if (!(winterOff === null || (isCount(winterOff) && winterOff < 10_000)) || typeof bellsOn !== 'boolean') return undefined;
-  return { ...styles, winterOff, bellsOn };
+  const winter = { ...styles, winterOff, bellsOn };
+  // Format 10 had no 3D board.
+  if (format < 11) return winter;
+  const camera = value.camera === null ? null : readCamera(value.camera);
+  if (typeof value.board3d !== 'boolean' || camera === undefined) return undefined;
+  return { ...winter, board3d: value.board3d, camera };
 }
 
 const PUZZLE_ID = /^[A-Za-z0-9]{1,12}$/;

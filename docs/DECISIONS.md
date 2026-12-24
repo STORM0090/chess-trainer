@@ -32,6 +32,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
+| The 3D board (M15) | Where it is, what a tap means, the camera, how it is drawn, what it costs, format 11, the merge with M11 |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -864,6 +865,86 @@ The owner's rules are in `docs/PLAN.md`, "M14: winter mode". What they left open
   `tests/ground.test.ts` compares every print with every other one, also by the way from one to the other, and the browser test
   compares the picture that the moves have made with one that is drawn at once. Sixteen of seventeen faults put in on purpose are found; the one
   that is not draws a step of the snow as the step before it.
+
+## The 3D board (M15, branch `m15` from `m14`, 2026-12-23)
+
+The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left open:
+
+- **Where.** Every game against the bot, free or out of a trap. The button "3D" stands in a row of its own under the board, with
+  "Вернуть вид" beside it. The choice is remembered like the camera: the next game opens as the last one was seen.
+- **Our own renderer, extended** (`src/ui/board3d/`), no library. `camera.ts`, `men.ts` and `pick.ts` are only numbers and have unit
+  tests; `scene.ts` draws; `stage.ts` brings touches, time and picture together; `Board3D.tsx` takes the same props as `Board`.
+  The pieces are those of M12 with fewer points: 204,400 triangles for all of them, and as many again for the shadows when one moves.
+- **What a tap means.** The eye sees a slanted board, and a tall piece hides the square behind it: the king hides the square straight
+  ahead of him. So the dots are seen through the pieces, and a tap within a quarter of a square from the middle of a dot is that move, whatever
+  stands before it. Only a piece that can be taken itself comes first, and no dot is seen through it. Any other tap goes on through the
+  player's own pieces to the first square with which something can be done: a tap on the king in front of a pawn that can move means the pawn.
+  It never goes on behind a piece of the other side. A tap that hits a piece with which nothing can be done keeps the choice;
+  the chosen piece itself, or an empty square, lets it go. A piece cannot be dragged: one finger turns the board.
+- **The camera** goes all the way round, from 24 degrees above the table to straight from above, and up to three times nearer. Without zoom
+  the whole board is in the picture from every side. It is stored when the finger is lifted; `null` is the first view, and then "Вернуть вид" is
+  not active.
+- **One look for all styles**: wood, as on the screen "Фигуры". The styles of M12 are flat pictures; five sets of 3D pieces would be a stage
+  of their own.
+- **StormTrack**: until M13 the king's knight of the player stands on "Механизм" with the example 147, in previews only (`TRIAL`).
+  `src/core/track.ts` follows the piece through the moves of the game, so a take-back brings it back too. M13 has to put the
+  chosen piece and its count there (`useStorm` in `GameBoard.tsx`).
+- **The winter** takes the same numbers as the usual board (`src/core/snow.ts`). On the ground lies a cloth with the heights of
+  `winter/ground.ts`, on a piece everything that looks up is white. From straight above nothing else would be seen of it, and White would look
+  like Black: so above the foot the snow goes as the camera comes over the board (between 60 and 75 degrees; the first view has 52).
+  Flakes, bells and crunch are the same code as on the usual board.
+- **The uneven prints of 2026-12-24** come from the same heights, now 64 to a square instead of 48, on a cloth of 30 cells to a square
+  instead of 18. The wood shines through thin snow, and a bank of snow throws a small shadow. **The lumps are things of their own**, small balls
+  that are not quite round: they lie on the wood and on the snow and throw shadows like the pieces. As bumps of the cloth
+  they looked like crumpled paper, however fine it was. Those that would come out of the foot of the piece are left out, so a
+  queen has fewer of them than a pawn, and a square is laid out again when a piece with another foot takes there. A picture takes the graphics chip as long as before (GTX 1660, density 2.5: 2.0 ms
+  against 1.9), and the board opens as fast in winter.
+- **When it does not work** the usual board stays or comes back, with a message: no WebGL 2, a file that does not come, a shader that is refused,
+  a graphics chip that lost everything and does not come back within 2.5 s (in the background nobody waits). The game goes on.
+  The board waits no longer than 3 s for the counter of StormTrack and the snow; they may come later. Safari does not ask again for a file that
+  failed once until the page is loaded anew, so the message says what to do then.
+- **It opens without a pause.** A graphics chip needs 0.25 to 0.45 s for each of the big shaders, and whoever asks for the result makes the page
+  stand still: 0.65 and 0.57 s even on a fast computer. Now they are made beside the page (`KHR_parallel_shader_compile`) while the usual board
+  stays on the screen; after 5 s the page asks all the same.
+- **What it costs**, with a real graphics chip (GTX 1660) and the processor slowed down six times: open after 1.7 to 2.0 s,
+  in winter after 1.8 to 2.5 s (0.7 s at full speed), the longest task 0.28 s; turning 60 frames a second; in a move the longest gap is 30 to
+  40 ms, once about 100 ms, at the first move in the snow. A picture is drawn only when something changes: a board that nobody touches takes less
+  than 1 % of the main thread, 3 to 5 % in winter, for the flakes. Density at most 2.5. **How warm a phone gets nobody has measured.**
+- **Format 11** of the progress file: `board3d` and `camera` in the settings (`tests/fixtures/backup-format-11.json`). What is written above about
+  `timeControl` and the files of formats 9 and 10 holds for format 11 too: files from the previews of this branch have no
+  `timeControl`, and a missing one must get the default.
+- **With M11** (merged on 2026-12-24) hints, a take-back and a loss on time work as on the usual board: they only change the position, the
+  legal moves and the hint. The clock of the player stands between the board and the row with "3D": it is the child of `GameBoard`.
+- **A move ahead on the 3D board** (the owner, 2026-12-24; built at the merge with M11). In the game of one minute only, like on the usual board.
+  - It is made with the same two taps, and the green dots show where the piece may go: every way that the other side could open, so
+    pieces of the player's own have green corners too (to take back there). `src/ui/board3d/ahead.ts` asks `premove()` of chessground, as the
+    usual board does: both offer the same squares.
+  - The two squares are violet, on wood and on snow (`MARK.ahead` in `shaders.ts`). The piece stays where it is, and nothing ticks.
+  - It is played as soon as the player is to move, dropped when it is not legal then, forgotten at the end of the game. A tap anywhere on the
+    board takes it back; when that tap is on a piece, the piece is chosen at once. A pawn becomes a queen without asking.
+  - It is kept by `stage.ts`, not by the game: whoever changes the board with "3D" while it waits loses it.
+- **Found by its test: after a move ahead the bot searched the same position twice**, on both boards, since M11. The board plays the move while the
+  screen still shows the position before it, so the first search began too early and its answer was thrown away; the second waited for it, at most 1.5 s of
+  the bot's time. Now the bot begins only when the screen has the position of the game.
+- **The browser tests** draw without a graphics chip: 0.17 s for a picture, 0.25 in winter, on all cores. So `e2e/board3d.spec.ts` has a
+  density of 1, a longer limit, and moves only where the way of a piece is tested. `data-rest` on the canvas says that nothing moves, and how the
+  camera stands; from that the tests work out where a square is. Do not run that file beside the others: they starve each other.
+- **What the independent review changed** (2026-12-23, on `cb650b0`; thirteen findings). The two that a player would have met: a tap on the
+  dot straight ahead of a chosen king or queen let the piece go, as their heads hide it (one step ahead worked with every fourth
+  tap, in the middle of the board with none); and in winter nobody could tell White from Black straight from above. Both rules are above. The rest: a chip
+  that was lost while the board opened counted as ready; "Вернуть вид" could leave a view from half-way in the settings, and a tap stopped it; a counter or
+  a snow that never came kept the board closed; the knight without its counter was turned wrongly and lost the counter when it was taken; a tap on the
+  counter itself missed; the flakes did not follow a window of another size; a next game that opens slowly now says so. One stays as it is: the
+  number on the counter cannot be read in the first view on a phone, a digit is a millimetre there; two fingers bring it nearer.
+  Twelve faults that the reviewer put in on purpose had gone unnoticed. Now each of thirty-four, those twelve among them, is found by a test.
+- **What the review of the new prints changed** (2026-12-24, a fresh context on `695bbf8`; eight findings, none of them serious; those of the
+  drawing itself stand under "Winter mode"). Lumps came out of the feet of queens, kings and bishops. Some floated over the snow
+  or sank in it, most of all along the frame: now they lie on the snow as the cloth has it. The shadow of a bank was black and
+  made olive spots on light wood; it has the warm tone of the other shadows. Along the frame a strip of bare wood
+  was seen, because the snow runs out there; now it gets thin there and stays white. A browser test compares the picture that some moves
+  have made with a 3D board that is opened anew: lumps that stay, a foot that is not followed, a step that is not drawn. Eleven more faults put in on purpose are all found.
+- **Sizes**: precache 1,142 KiB (M14: 1,104), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
+  board is a file of 33 kB (14 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
 
 ## Known open points
 

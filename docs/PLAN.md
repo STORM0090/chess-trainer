@@ -296,15 +296,15 @@ worked in below. Each stage still starts only after an "ok".
 | 1 | M10: sounds, vibration, drag | `m10` | Small; M9 needs the sound code for its badges |
 | 2 | M9: game review, now also for games with the bot | `m9` | Approved earlier; section "M9" |
 | 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
-| 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23 |
+| 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23; in `main` |
 | 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
-| parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January |
-| parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12 |
+| parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Passed on the S24, in `main` (2026-12-24) |
+| parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Passed on the S24, in `main` (2026-12-24) |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand |
 
 Since 2026-12-23 the visual part of M12 and M13, M14 and M15 are made in a parallel chat (branches `m12`, `m14`, `m15`,
-each from the one before). Here the order is T1, then M11. Nothing of the three goes into `main` before the owner says so.
+each from the one before); on the owner's word all of it went into `main` after M11, on 2026-12-24.
 
 Every stage ends with a stop, a checklist and an APK installed over the previous one.
 
@@ -337,7 +337,9 @@ file, as now.
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
 | 16 traps | +39 | +11 |
-| **Estimate** | **about 1,146 of 1,200** | **about 127 of 130** |
+| M14 winter (measured) | +19 | +1.2 |
+| M15 3D board (measured) | +36 | +0.4 |
+| **Estimate, without M14 and M15** | **about 1,146 of 1,200** | **about 127 of 130** |
 
 It fits without raising the budget. The narrow place is the start-up scripts. The plan first said
 109.6 kB: `check:size` missed imports written without a space by the minifier, so two files were not
@@ -462,6 +464,9 @@ Checklist: every style in daylight and in the dark; pieces told apart at a glanc
   captures, a "+1" rises from the square. The mark must not be taken for a hint, the last move or
   a check. The counter is still written once, after the game, so a take-back or a closed game
   never leaves a wrong number; no running total is shown during the game.
+- **The number is shown as a flat badge beside the board too** (owner, 2026-12-24). On the 3D board it stands on the counter under
+  the piece, but a digit is about a millimetre high there in the first view on a phone and cannot be read. The badge is there on both boards,
+  for the same number as on the counter: the one before this game, as no running total is shown.
 - Screen: the model turned by a finger, the number on a plate on its base, five skins, totals by
   kind of piece. The other pieces get skins without a plate.
 - Skins show on this screen; the flat sets have no material to change.
@@ -472,7 +477,7 @@ Checklist: every style in daylight and in the dark; pieces told apart at a glanc
 - **The look of the piece that counts is "Механизм"** (owner, 2026-12-23, out of three that were built): brass
   rings, and a counter with four drums under the piece. "Молния" and "Циклон" are gone.
 
-Checklist: the mark is easy to see in all five styles and gone when the piece is captured; "+1" on
+Checklist: the badge beside the board is easy to read on the phone, on both boards, and shows the number of the counter; the mark is easy to see in all five styles and gone when the piece is captured; "+1" on
 every capture and only for this piece; a game with captures and a take-back, counted by hand; a game with Black; resignation;
 a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
 export and import.
@@ -509,6 +514,8 @@ The owner's task of 2026-12-23.
 - Legal moves, the last move, a check and the choice of a promotion are seen.
 - The winter works here too, by the same rules.
 - Without WebGL the usual board stays.
+- A move ahead (M11, in the game of one minute) works here too: the owner, 2026-12-24. It is built when M11 and M15 meet; what
+  it takes is in `docs/DECISIONS.md`, "The 3D board".
 - Our own renderer is extended; no heavy 3D library without the owner's word. Everything new is loaded on demand; the
   start-up scripts stay within 130 kB, the precache may grow to 1,500 KiB.
 
