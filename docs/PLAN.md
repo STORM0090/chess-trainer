@@ -488,6 +488,8 @@ settings and comes back the next winter.
   the snow is cleared, along the edges of its square it stays.
 - An empty square begins to be covered again after 5 moves and is all white after 7. A piece that was not touched begins
   to be covered after 8 moves and is after 10. A move is a pair: White's and Black's.
+- **The prints are uneven** (the owner's wish of 2026-12-24; they looked like round tokens, all the same): torn edges, lumps of
+  snow, another shape on every square. On an empty square the trace is calmer, so that nobody takes it for a piece.
 - The snow follows from the moves of the game, not from a timer: a take-back and a continued game give the same picture.
   This logic is a file of its own with its own tests (`src/core/snow.ts`).
 - **Easy to read before beautiful**: white pieces do not melt into the snow, light and dark squares differ, targets, last move and
