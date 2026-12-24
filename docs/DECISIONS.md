@@ -1028,6 +1028,11 @@ to it. The rules are in section 11 of `docs/CHESS2.md` (Russian), what follows i
   losers.
 - **Saved battles** are a list of orders with a version. A change of the rules raises it, and a battle of an older version is
   given up with a notice; the journal stays.
+- **The map goes past its right edge**, by the width of the small map and the buttons and no farther, so that every cell can be
+  pressed (the owner's find, 2026-12-24: seven cells at the usual size could not). The width is measured on the page. Only a finger,
+  a touch on the small map or news from such a cell goes there; the first look is as before, and "Дальше" to the end still shows
+  the whole map in the middle. The small map and the buttons stayed on the map: beside it they would take height or width from the
+  board of a phone.
 - **The screen** draws nine pictures a second while nothing moves and stops when it is out of sight, after 45 seconds without a
   touch, and with reduced motion. Whether the phone stays cool is for the owner to say.
 - **The sounds** are computed like all the others; the tune of the pirates was made here, nothing is taken from anywhere.

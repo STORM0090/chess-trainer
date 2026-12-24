@@ -36,6 +36,7 @@ If the page says "Страница не найдена", an older preview is sti
 | --- | --- | --- |
 | B1 | One finger across the map; two fingers apart and together. | The map moves and comes closer, the page stays where it is. |
 | B2 | Tap the small map; tap the button with the king. | The view jumps there; back to your king. |
+| B2a | Push the map to the left as far as it goes, up and down there; the same one and four steps farther ("−"). | A dark strip opens on the right, the last column comes out from under the small map and the buttons, every cell can be pressed. |
 | B3 | Tap the scout, then a far cell. | Three cells at most, and three cells around him open. The land stays on the map when he leaves, the enemies do not. |
 | B3a | Go with the scout until he sees a piece of the bot, tap him again. | "Видит врага, поэтому враг сейчас видит его." Leave him there: the bot strikes him, or comes closer to do it. |
 | B3b | Rounds 4 to 10. | Most of the bot's army is hidden, you know only those near your pieces. **Enough fog now, or too much?** |
