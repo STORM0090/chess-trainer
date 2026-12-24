@@ -26,13 +26,23 @@ interface Lump {
 }
 
 /**
- * How far inside of the print of a piece a place is; outside of it that is less than 0. `x` and `y`
- * are measured from the middle of the square. The noise gives every square an outline of its own; its
- * scale and its place were chosen so that the prints differ in shape rather than in size.
+ * The prints are made from noise that comes again after a few squares. So that their shapes do not,
+ * every square reads it turned by an angle of its own; this is its cosine and its sine.
  */
-function insideOf(column: number, row: number, x: number, y: number): number {
-  const bend = heightAt((column + x) * 166 + 96, (row + y) * 166 + 160) - heightAt(column * 166 + 96, row * 166 + 160);
-  return 0.33 + 0.34 * bend - Math.sqrt(x * x + y * y);
+function turnOf(column: number, row: number): [cos: number, sin: number] {
+  const turn = (row * 8 + column) * 0.9;
+  return [Math.cos(turn), Math.sin(turn)];
+}
+
+/**
+ * How far inside of the print of a piece a place is, by places from the middle of the square; outside
+ * of it that is less than 0. The scale, the place and the turn of the noise were chosen so that the
+ * prints differ in shape rather than in size.
+ */
+function outlineOf(column: number, row: number): (x: number, y: number) => number {
+  const [cos, sin] = turnOf(column, row);
+  const middle = heightAt(column * 166 + 96, row * 166 + 160);
+  return (x, y) => 0.33 + 0.34 * (heightAt((column + cos * x - sin * y) * 166 + 96, (row + sin * x + cos * y) * 166 + 160) - middle) - Math.sqrt(x * x + y * y);
 }
 
 const allLumps = new Map<number, readonly Lump[]>();
@@ -43,6 +53,7 @@ function lumpsOn(column: number, row: number): readonly Lump[] {
   const known = allLumps.get(square);
   if (known) return known;
   const random = noise(1000 + square * 7);
+  const insideOf = outlineOf(column, row);
   /** Evenly between the two. */
   const pick = (low: number, high: number) => mix(low, high, (random() + 1) / 2);
   const found: Lump[] = [];
@@ -50,31 +61,42 @@ function lumpsOn(column: number, row: number): readonly Lump[] {
     const wide = found.length < 4 ? pick(0.05, 0.085) : found.length < 11 ? pick(0.028, 0.045) : pick(0.011, 0.02);
     const room = 0.47 - wide;
     const [x, y] = [pick(-room, room), pick(-room, room)];
-    const inside = insideOf(column, row, x, y);
+    const inside = insideOf(x, y);
     if (inside > -0.13 && inside < 0.06) found.push({ x, y, wide, high: wide * pick(9, 12) });
   }
   allLumps.set(square, found);
   return found;
 }
 
-/** The height of the snow at a place of a square, from 0 to about 2 on a lump; along the edges all of it stays. */
-function snowHeight(column: number, row: number, x: number, y: number, ground: Ground, lumps: readonly Lump[]): number {
-  const fieldX = (column + x) * 64;
-  const fieldY = (row + y) * 64;
-  const wave = 1 + 0.16 * heightAt(fieldX * 0.8, fieldY * 0.8);
-  if (ground === 1) return wave;
-  const fine = heightAt(fieldX * 6.3, fieldY * 6.3);
-  const torn = heightAt(fieldX * 11 + 21, fieldY * 11);
-  const inside = insideOf(column, row, x, y) + 0.09 * fine;
-  const edge = Math.max(Math.abs(x), Math.abs(y));
-  /** Along the edges of the square the snow stays, wherever the outline goes. */
-  const rim = smooth(0.405, 0.475, edge + 0.1 * fine + 0.06 * torn);
-  if (ground === 'trodden') {
+/** The height of the snow by places of a square, from 0 to about 2 on a lump; along the edges all of it stays. */
+function snowOn(column: number, row: number, ground: Ground, lumps: readonly Lump[]): (x: number, y: number) => number {
+  // The waves of fresh snow go on from square to square.
+  const waveAt = (x: number, y: number) => 1 + 0.16 * heightAt((column + x) * 51, (row + y) * 51);
+  if (ground === 1) return waveAt;
+  const [cos, sin] = turnOf(column, row);
+  const insideOf = outlineOf(column, row);
+  /** How much of a hollow is left. It fills slowly at first: to the eye it gets weaker with every step alike. */
+  const left = ground === 'trodden' ? 1 : 1 - ground ** 1.4;
+  return (x, y) => {
+    const wave = waveAt(x, y);
+    const u = column + cos * x - sin * y;
+    const v = row + sin * x + cos * y;
+    const fine = heightAt(u * 403, v * 403);
+    const torn = heightAt(u * 704 + 21, v * 704);
+    const inside = insideOf(x, y) + 0.09 * fine;
+    const edge = Math.max(Math.abs(x), Math.abs(y));
+    /** Along the edges of the square the snow stays, wherever the outline goes. */
+    const rim = smooth(0.405, 0.475, edge + 0.1 * fine + 0.06 * torn);
+    if (ground !== 'trodden') {
+      // Nobody stands there any more: a hollow with thin snow in it, through which the wood is seen.
+      const thin = 0.25 + 0.3 * heightAt(u * 237 + 40, v * 237 + 170);
+      return mix(wave, thin, smooth(-0.05, 0.22, inside) * (1 - rim) * left);
+    }
     // In some places a bank, in others the snow runs out thinly.
-    const soft = 0.025 + 0.13 * smooth(0, 0.3, heightAt(fieldX * 1.7 + 11, fieldY * 1.7 + 77));
+    const soft = 0.025 + 0.13 * smooth(0, 0.3, heightAt(u * 109 + 11, v * 109 + 77));
     let height = mix(smooth(0.025, -soft, inside + 0.15 * torn), 1, rim) * wave;
     // What was pushed aside lies around it, here more and there less.
-    const pushed = Math.max(0, 0.4 + 1.6 * heightAt(fieldX * 2.1 + 90, fieldY * 2.1 + 30));
+    const pushed = Math.max(0, 0.4 + 1.6 * heightAt(u * 134 + 90, v * 134 + 30));
     height += 0.34 * smooth(0, -0.045, inside) * smooth(-0.17, -0.05, inside) * pushed;
     const rough = 0.7 * fine + 0.5 * torn;
     for (const lump of lumps) {
@@ -86,18 +108,16 @@ function snowHeight(column: number, row: number, x: number, y: number, ground: G
       if (out < 1) height = Math.max(height, 0.75 * height + lump.high * Math.sqrt(1 - out * out));
     }
     return mix(wave, height, smooth(0.5, 0.455, edge));
-  }
-  // Nobody stands there any more: a hollow with thin snow in it, through which the wood is seen.
-  const thin = 0.25 + 0.3 * heightAt(fieldX * 3.7 + 40, fieldY * 3.7 + 170);
-  return mix(wave, mix(thin, 0.42 + 0.35 * ground, ground), smooth(-0.05, 0.22, inside) * (1 - rim));
+  };
 }
 
 /** The snow of one square of the 3D board: `points`² heights, row after row, without its lumps. */
 export function heightsOf(column: number, row: number, ground: Ground, points: number): Float32Array {
   const at = (index: number): number => (index + 0.5) / points - 0.5;
+  const heightOf = snowOn(column, row, ground, []);
   const heights = new Float32Array(points * points);
   for (let y = 0; y < points; y++) {
-    for (let x = 0; x < points; x++) heights[y * points + x] = snowHeight(column, row, at(x), at(y), ground, []);
+    for (let x = 0; x < points; x++) heights[y * points + x] = heightOf(at(x), at(y));
   }
   return heights;
 }
@@ -105,19 +125,18 @@ export function heightsOf(column: number, row: number, ground: Ground, points: n
 /** The lumps of one square of the 3D board, each with the height of the snow on which it lies. */
 export function lumpsOf(column: number, row: number, ground: Ground): (Lump & { on: number })[] {
   if (ground !== 'trodden') return [];
-  return lumpsOn(column, row).map((lump) => ({ ...lump, on: snowHeight(column, row, lump.x, lump.y, ground, []) }));
+  const heightOf = snowOn(column, row, ground, []);
+  return lumpsOn(column, row).map((lump) => ({ ...lump, on: heightOf(lump.x, lump.y) }));
 }
 
 /** Draws the snow of one square. `size` is the side of a square in pixels of the canvas. */
 export function drawSnow(context: CanvasRenderingContext2D, size: number, column: number, row: number, ground: Ground, tints: Tints): void {
   // One pixel more on every side: the light needs the slope there too.
   const wide = size + 2;
-  const lumps = lumpsOn(column, row);
+  const heightOf = snowOn(column, row, ground, lumpsOn(column, row));
   const heights = new Float32Array(wide * wide);
   for (let y = 0; y < wide; y++) {
-    for (let x = 0; x < wide; x++) {
-      heights[y * wide + x] = snowHeight(column, row, (x - 0.5) / size - 0.5, (y - 0.5) / size - 0.5, ground, lumps);
-    }
+    for (let x = 0; x < wide; x++) heights[y * wide + x] = heightOf((x - 0.5) / size - 0.5, (y - 0.5) / size - 0.5);
   }
   const picture = context.createImageData(size, size);
   const own = (column + row) % 2 === 0 ? tints.light : tints.dark;
