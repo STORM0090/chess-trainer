@@ -33,6 +33,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
 | The 3D board (M15) | Where it is, what a tap means, the camera, how it is drawn, what it costs, format 11, the merge with M11 |
+| Chess 2, the prototype of the duel (stage 1) | Where the code is, how it stays apart from the trainer, what the document left open, what the measurements say |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -945,6 +946,41 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   have made with a 3D board that is opened anew: lumps that stay, a foot that is not followed, a step that is not drawn. Eleven more faults put in on purpose are all found.
 - **Sizes**: precache 1,142 KiB (M14: 1,104), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
   board is a file of 33 kB (14 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
+
+## Chess 2, the prototype of the duel (stage 1)
+
+Branch `chess2`, 2026-12-24. The rules are in `docs/CHESS2.md` (Russian); the owner's ok is for stage 1 only.
+The owner decided: a flat board with simple signs, a fixed army, banners from round 30 or 20 by a switch, a journal
+that can be copied, a bot that does not repeat its way into a lost count, a save apart from the progress file.
+
+- **How it stays apart.** Everything is in `src/chess2/`, loaded by `lazyScreen`; the bot thinks in a worker of its own.
+  The files (47 KiB) are left out of the precache list and kept by the service worker when they are first used, like the
+  engine. The service worker looks after a page from the second visit on, so the first visit alone is not enough for
+  offline use. `npm run check:size` fails when Chess 2 gets into the start-up scripts, into the precache list or into a
+  shared file. The cost for the trainer: one address, 0.7 kB of start-up scripts (124.7 to 125.4 kB, most of it because
+  the bundler now cuts two shared files differently) and 1 KiB of precache.
+- **Where it is seen.** `#/chess2`, only where `TRIAL` is set: previews, the dev server, test builds. The site root and the
+  APK answer "Страница не найдена". No link leads to it.
+- **Storage.** A small IndexedDB database of its own, the name of the trainer's one plus `#chess2`, with the game that is
+  being played and the journal. The database of the trainer, its version, the progress file and the backup are untouched.
+  A game is its list of orders; the position is always worked out again. The chance of the bot comes from the seed of the
+  game and the number of orders, so a restart does not change what it would have played.
+- **Who begins.** White is always first and the lot decides the colour of the player. "Белые" and "Чёрные" can be chosen.
+- **Giving up** is a fifth way to end, "сдача" in the journal: otherwise a hopeless game would have to be played out or
+  would be missing from the results. There is no take-back: question 10 of the document is not answered.
+- **What the document left open.** A pawn that takes a hedgehog on the last rank dies as a pawn. A held banner is a part of
+  the position, so holding it is never a repeat. Repeats are counted after every turn. The joker learns nothing from
+  pawns, hedgehogs, kings and jokers. A pawn may become any piece of this game except a king.
+- **Bot 3** looks at its own order, every answer and the captures after it. By the table of the document bots 2 and 3 would be
+  the same with one order in a turn. An error of bots 2 and 3 is an order chosen without a look at the answer.
+- **Repeats.** An order that brings a position for the third time, or lets the opponent do so with the next order, counts as
+  a loss when the count is the opponent's; the second time costs a little. In a closed position with nothing but kings to
+  move the bot can run out of other orders after round 40; the test allows exactly that and nothing else.
+- **Checks of the rules.** The number of possible games is that of chess.js (20, 400, 8902, 197281) without the new pieces,
+  and 400 random games agree order by order with the scratch model that was written from the document by itself.
+- **Measurements** (section 8 of the document): 39 % of the games ended by the count in the model, 11 % here. The bot of the
+  model gives the old numbers on the new rules; the new bot without its planned errors gives 39 % too. So the errors are
+  the reason, not the rules.
 
 ## Known open points
 

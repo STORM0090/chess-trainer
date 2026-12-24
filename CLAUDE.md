@@ -94,6 +94,7 @@ and `docs/archive/` only for the topic at hand, by section or grep, never whole.
 - `npm run test:e2e`: Playwright tests on a phone-sized screen, one of them offline; need `npm run build` first
 - `npm run verify`: verify every trap, update trap files, the cache and the ROADMAP catalogue
 - `npm run bot:calibrate -- --players 0,0.5,1 --games 40`: bot self-play matches (minutes; see `docs/DECISIONS.md`)
+- `npm run chess2:selfplay -- --games 300 --banners 30,20 --pairs 3-3`: matches of the bots of Chess 2 (`docs/CHESS2.md`, section 8)
 - `npm run build:puzzles`: rebuild `content/puzzles/` from the Lichess archive in `.cache/lichess/`
 - `npm run build:openings`: rebuild `content/openings/book.json` from the files in `.cache/openings/`
 - `npm run build:pieces`: rebuild the flat piece sets in `content/styles/` (loads the sources of lila into `.cache/pieces/`)

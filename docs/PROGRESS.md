@@ -28,6 +28,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M12 styles, M13 StormTrack: the visual part | `m12` | made in a parallel chat; passed on the S24 on 2026-12-23. Then, on the owner's word: only the look "Механизм" stays, the style "Реалистичный" is gone. Merged into `main` after `m11` (2026-12-24) **without a release** (owner); iPad and Windows not checked. The format of the progress file is 9 |
 | M14 winter mode | `m14` from `m12` | parallel chat. Built and reviewed by a fresh context on 2026-12-23; on 2026-12-24, on the owner's word, uneven prints with lumps of snow, reviewed again. Passed on the S24 as a part of M15, merged into `main` after `m12` (2026-12-24) **without a release** (owner); iPad and Windows not checked. The format of the progress file is 10 |
 | M15 3D board | `m15` from `m14` | parallel chat. Built and reviewed by a fresh context on 2026-12-23, uneven prints on 2026-12-24, reviewed again; passed on the S24 (2026-12-24). At the merge the move ahead came to the 3D board. Merged into `main` after `m14` (2026-12-24) **without a release** (owner); open: the move ahead on the S24 (section H of `docs/QA/M15.md`), iPad, Windows. The format of the progress file is 11 |
+| Chess 2, stage 1: the prototype of the duel | `chess2` | parallel chat. Built on 2026-12-24, the owner's ok is for this stage only. **Waits for the owner's ten games on the S24** (`docs/QA/CHESS2-1.md`); not to be merged, no release, stage 2 needs its own ok. The progress file is untouched, its format stays 11 |
 | Traps T2 | none | plan approved; after the owner has read T1. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
@@ -92,6 +93,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
   `m9b` and merged; `v0.11.0`. The owner gave the visual part of M12 and M13 to a parallel chat.
 
 - 2026-12-23: texts of T1 read, passed on the S24; `traps-1` merged into `main` without a release. M11 built on `m11`.
+- 2026-12-24: `docs/CHESS2.md`, the design of a hidden mode, on the branch `chess2`; stage 1 of it, a prototype, built there.
 
 ## Working notes
 
