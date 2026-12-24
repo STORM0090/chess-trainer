@@ -21,7 +21,10 @@ export interface Position {
   fen: string;
   /** Black sits in front. */
   black: boolean;
+  /** Where the pieces of the player can go. */
   dests: Dests;
+  /** The other side is to move: `dests` are the squares for a move ahead, which waits for its turn. */
+  early: boolean;
   lastMove: [Square, Square] | undefined;
   /** Whether the king of the side to move is in check. */
   check: boolean;
@@ -40,7 +43,8 @@ export interface StageEvents {
   tell(state: StageState): void;
   /** A piece was chosen that can move. */
   pick(): void;
-  move(from: Square, to: Square): void;
+  /** `ahead`: it was made before its turn. */
+  move(from: Square, to: Square, ahead: boolean): void;
   /** The player has turned the board or has come nearer, and lifted the finger. */
   look(camera: Camera): void;
 }
@@ -58,6 +62,10 @@ export interface Stage {
   show(position: Position): void;
   /** Lets snow lie where the position has it, as soon as this part has come. The first picture waits for it. */
   winter(fall: Promise<Fall | undefined> | undefined): void;
+  /** The player is to move: plays the move that was made ahead, or drops it when it is not legal now. */
+  playAhead(): void;
+  /** There is no move ahead any more. */
+  forget(): void;
   /** The camera goes back to where it was at first. */
   home(): void;
   /** Where the middle of a square is seen, or what is so high above it, in parts of the picture. */
@@ -117,6 +125,8 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   let chosen: { square: Square; at: number } | undefined;
   /** The square from which a chosen piece sets off: it is in the air already. */
   let raised: Square | undefined;
+  /** The move made ahead. */
+  let ahead: { from: Square; to: Square } | undefined;
   let going: { from: Camera; at: number } | undefined;
   let camera = kept(first);
   let fall: Fall | undefined;
@@ -163,6 +173,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     }
     for (const square of lastMove ?? []) add(square, MARK.last);
     if (threatened) add(threatened, MARK.check);
+    if (ahead) for (const square of [ahead.from, ahead.to]) add(square, MARK.ahead);
     if (chosen) {
       add(chosen.square, MARK.chosen);
       const taken = new Set(men.map(({ square }) => square));
@@ -272,7 +283,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   };
   const tap = (finger: Finger): void => {
     if (!position || !ready) return;
-    const { black, dests } = position;
+    const { black, dests, early } = position;
     const standing = men
       .filter(({ taken }) => !taken)
       .flatMap((man) => {
@@ -282,15 +293,19 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
         return outline ? [{ square, own: white !== black, x, y: square === chosen?.square ? LIFT : 0, z, outline }] : [];
       });
     const meant = tapOn(sightOf(rayAt(viewOf(camera, aspect()), ...inPicture(finger)), standing, black), chosen?.square, dests);
-    if (meant === 'nothing') return;
+    // Wherever the board is tapped, that takes the move ahead back.
+    if (meant === 'nothing' && !ahead) return;
+    ahead = undefined;
     chosen = undefined;
-    if (meant !== 'drop') {
+    if (typeof meant === 'object') {
       if ('choose' in meant) {
         chosen = { square: meant.choose, at: performance.now() };
-        events.pick();
-      } else {
+        // The usual board does not tick for a move ahead either.
+        if (!early) events.pick();
+      } else if (early) ahead = meant;
+      else {
         raised = meant.from;
-        events.move(meant.from, meant.to);
+        events.move(meant.from, meant.to, false);
       }
     }
     renew();
@@ -480,6 +495,20 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       };
       if (next) next.then(take);
       else take(undefined);
+    },
+    playAhead() {
+      if (!ahead) return;
+      const { from, to } = ahead;
+      ahead = undefined;
+      renew();
+      if (!position?.dests.get(from)?.includes(to)) return;
+      raised = undefined;
+      events.move(from, to, true);
+    },
+    forget() {
+      if (!ahead) return;
+      ahead = undefined;
+      renew();
     },
     home() {
       // What was turned before is not worth remembering any more.

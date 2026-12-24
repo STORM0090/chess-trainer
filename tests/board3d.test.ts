@@ -1,6 +1,7 @@
 import { Chess, SQUARES, type Square } from 'chess.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { legalDests } from '../src/core/chess-helpers';
+import { aheadDests } from '../src/ui/board3d/ahead.ts';
 import {
   between,
   EDGE,
@@ -28,6 +29,29 @@ const CAMERAS: Camera[] = [-3, -2.2, -0.7, 0, 0.4, 1.57, 2.9].flatMap((yaw) =>
     { yaw, pitch, zoom: 2.3, x: -1.1, z: 1.8 },
   ]),
 );
+
+describe('a move ahead on the 3D board', () => {
+  it('goes wherever the other side could open a way, for this colour only', () => {
+    const chess = new Chess();
+    chess.move('e4');
+    const black = aheadDests(chess.fen(), 'black');
+    // The pawn may take where nothing stands yet, the knight take back on d7, the queen go through her own pawn.
+    expect([...(black.get('e7') ?? [])].sort()).toEqual(['d6', 'e5', 'e6', 'f6']);
+    expect([...(black.get('b8') ?? [])].sort()).toEqual(['a6', 'c6', 'd7']);
+    expect(black.get('d8')).toContain('h4');
+    expect([...black.keys()].every((square) => chess.get(square)?.color === 'b')).toBe(true);
+  });
+
+  it('offers every move that is legal when its turn comes', () => {
+    const chess = new Chess();
+    for (const san of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'd3', 'Nf6', 'Nc3', 'd6', 'Bg5', 'h6', 'Bh4', 'g5', 'Nxg5', 'hxg5', 'Bxg5', 'Rg8', 'O-O']) {
+      const mover = chess.turn() === 'w' ? 'black' : 'white';
+      const ahead = aheadDests(chess.fen(), mover);
+      chess.move(san);
+      for (const [from, squares] of legalDests(chess)) expect(ahead.get(from)).toEqual(expect.arrayContaining([...squares]));
+    }
+  });
+});
 
 describe('the camera of the 3D board', () => {
   it('finds under a finger what it shows there', () => {

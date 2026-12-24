@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { BOT_LEVELS, botLevel, nextBotLevel } from '../shared/bot/levels.ts';
 import type { TrapFile } from '../shared/trap-types.ts';
-import { bookMoves, gameEnd, insideTrapLines, resultFor } from '../src/core/bot-game';
+import { bookMoves, gameEnd, insideTrapLines, resultFor, takeBackPlies, trapMove } from '../src/core/bot-game';
 import { compileTrap } from '../src/core/trap-model';
 
 // Files are read through Vite, as the app reads them: the app's tests have no Node types.
@@ -39,6 +39,53 @@ describe('bookMoves', () => {
     // Legal Trap, the player is White; the mistake line 5.Nxe5?? is answered with Nxe5.
     const legal = trapOf('legal-mate');
     expect(bookMoves(legal, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'd6', 'Nc3', 'Bg4', 'Nxe5'])).toEqual(['Nxe5']);
+  });
+});
+
+describe('trapMove', () => {
+  it('gives the good move of the player from the lines, never the mistake', () => {
+    const legal = trapOf('legal-mate');
+    const history: string[] = [];
+    for (const step of legal.main.steps) {
+      expect(trapMove(legal, history)?.san).toBe(step.mover === 'white' ? step.san : undefined);
+      history.push(step.san);
+    }
+    // After 4...Bg4 the file also has the mistake 5.Nxe5??; it is not a hint.
+    const before = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'd6', 'Nc3', 'Bg4'];
+    expect(bookMoves(legal, [...before, 'Nxe5'])).toEqual(['Nxe5']);
+    expect(trapMove(legal, before)?.san).not.toBe('Nxe5');
+    expect(trapMove(legal, ['a3'])).toBeUndefined();
+  });
+});
+
+describe('takeBackPlies', () => {
+  it('returns the last move of the player with the answer, on the turn of the player only', () => {
+    expect([0, 1, 2, 3, 4].map((ply) => takeBackPlies(ply, 'white'))).toEqual([0, 0, 2, 0, 2]);
+    expect([0, 1, 2, 3, 4, 5].map((ply) => takeBackPlies(ply, 'black'))).toEqual([0, 0, 0, 2, 0, 2]);
+  });
+
+  it('chess.js forgets the moves taken back: captures, castling, promotion, repetition', () => {
+    const undoTwo = (chess: Chess, moves: string[]) => {
+      const before = chess.fen();
+      for (const move of moves) chess.move(move);
+      chess.undo();
+      chess.undo();
+      expect(chess.fen()).toBe(before);
+    };
+    undoTwo(new Chess('r3k2r/pppq1ppp/8/3p4/4P3/8/PPPQ1PPP/R3K2R w KQkq - 0 10'), ['exd5', 'O-O-O']);
+    undoTwo(new Chess('r3k2r/pppq1ppp/8/3p4/4P3/8/PPPQ1PPP/R3K2R w KQkq - 0 10'), ['O-O', 'dxe4']);
+    undoTwo(new Chess('1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1'), ['axb8=Q+', 'Kf7']);
+    const chess = new Chess();
+    const round = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+    for (const move of round) chess.move(move);
+    // The third time comes and is taken back; then it counts again.
+    for (const move of round.slice(0, 3)) chess.move(move);
+    for (let time = 0; time < 2; time++) {
+      chess.move('Ng8');
+      expect(gameEnd(chess)).toEqual({ kind: 'draw', reason: 'repetition' });
+      chess.undo();
+      expect(gameEnd(chess)).toBeUndefined();
+    }
   });
 });
 

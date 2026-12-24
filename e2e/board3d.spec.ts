@@ -81,6 +81,7 @@ const MEANING: Record<string, (colour: Colour) => boolean> = {
   target: ([red, green, blue]) => green > red + 25 && green > blue + 15,
   'last move': ([red, green, blue]) => Math.min(red, green) > blue + 50 && Math.abs(red - green) < 40,
   check: ([red, green, blue]) => red > green + 50 && red > blue + 40,
+  'move ahead': ([red, green, blue]) => blue > green + 40 && blue > red + 15,
   wood: ([red, green, blue]) => red > green + 12 && green > blue + 12,
   snow: ([red, , blue]) => blue >= red - 4 && red > 120,
   'black piece': ([red, green, blue]) => red + green + blue < 260,
@@ -196,6 +197,91 @@ for (const season of ['summer', 'winter'] as const) {
       await expect(canvasOf(page)).toHaveCount(0);
       await expect(page.locator('.board cg-board piece')).toHaveCount(32);
       await expect(page.locator('.board square.check')).toHaveCount(1);
+      expect(problems, 'errors in the browser console').toEqual([]);
+    });
+  });
+}
+
+for (const season of ['summer', 'winter'] as const) {
+  test.describe(`in ${season}`, () => {
+    test.use({ season });
+
+    test('bullet: a move ahead is played, cancelled or dropped, and a pawn becomes a queen', async ({ page }) => {
+      const problems = watchForErrors(page);
+      await calm(page);
+      // 1.a4 b5 2.axb5 a6 3.bxa6 Bb7 4.axb7 Nc6 5.bxa8=Q
+      await scriptedBot(page, ['b7b5', 'a7a6', 'c8b7', 'b8c6', 'd8a8']);
+      await page.addInitScript(() => (window.holdBot = true));
+      const moves = page.locator('.movelist-item');
+      const status = page.locator('.learn-screen .status');
+      const answer = async () => {
+        await page.waitForFunction(() => window.answer);
+        await page.evaluate(() => {
+          window.answer?.();
+          window.answer = undefined;
+        });
+      };
+      /** A piece may stand on both squares: they are looked at beside its foot. */
+      const marked = async (from: string, to: string, seen = true) => {
+        await expectSeen(page, from, 'white', 'move ahead', { right: 0.36, near: 0.36 }, seen);
+        await expectSeen(page, to, 'white', 'move ahead', { right: 0.36, near: 0.36 }, seen);
+      };
+      await page.goto('./#/play');
+      await page.getByRole('radio', { name: 'Пуля' }).tap();
+      await page.getByRole('button', { name: 'Начать партию' }).tap();
+      await open3D(page);
+      await expectNoSidewaysScroll(page);
+      // The clock of the player is right under the board, the buttons under it.
+      const tops = await Promise.all(['.game-board', '.clock-row >> nth=1', '.board-tools'].map(async (part) => (await page.locator(part).boundingBox())?.y ?? 0));
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+
+      // Played as soon as the bot has moved: the pawn could take only then.
+      await move3D(page, 'a2a4', 'white');
+      await expect(moves).toHaveCount(1);
+      await tap3D(page, 'a4', 'white', 0.3);
+      await expectSeen(page, 'a5', 'white', 'target');
+      await tap3D(page, 'b5', 'white');
+      await marked('a4', 'b5');
+      await expect(moves).toHaveCount(1);
+      await answer();
+      await expect(moves).toHaveCount(3);
+      await expect(moves.nth(2)).toContainText('axb5');
+      await marked('a4', 'b5', false);
+
+      // Cancelled by a tap on the board.
+      await move3D(page, 'b5a6', 'white');
+      await marked('b5', 'a6');
+      await tap3D(page, 'e5', 'white');
+      await marked('b5', 'a6', false);
+      await answer();
+      await expect(moves).toHaveCount(4);
+      await expect(status).toHaveText(/Ваш ход/);
+
+      // Dropped: nothing stands on h3 for the pawn to take.
+      await move3D(page, 'b5a6', 'white');
+      await expect(moves).toHaveCount(5);
+      await move3D(page, 'g2h3', 'white');
+      await marked('g2', 'h3');
+      await answer();
+      await expect(moves).toHaveCount(6);
+      await expect(status).toHaveText(/Ваш ход/);
+      await marked('g2', 'h3', false);
+
+      // On the last rank nobody is asked.
+      await move3D(page, 'a6b7', 'white');
+      await expect(moves).toHaveCount(7);
+      await move3D(page, 'b7a8', 'white');
+      await marked('b7', 'a8');
+      await answer();
+      await expect(moves.nth(8)).toContainText('bxa8=Q');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      // The end of the game takes it back.
+      await move3D(page, 'g1f3', 'white');
+      await marked('g1', 'f3');
+      await page.getByRole('button', { name: 'Сдаться' }).tap();
+      await expect(status).toHaveText('Вы сдались');
+      await marked('g1', 'f3', false);
       expect(problems, 'errors in the browser console').toEqual([]);
     });
   });

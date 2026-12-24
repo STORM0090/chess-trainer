@@ -90,7 +90,8 @@ for (const screen of ['games', 'play'] as const) {
       await page.getByRole('button', { name: 'Прочитать' }).tap();
     }
     const choices = page.getByRole('radio');
-    await expect(choices).toHaveCount(3);
+    // The side; in a game with the bot also the clocks.
+    await expect(choices).toHaveCount(screen === 'games' ? 3 : 6);
     await expect(ready(page)).toBeVisible();
     const places = () => choices.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
     const before = await places();

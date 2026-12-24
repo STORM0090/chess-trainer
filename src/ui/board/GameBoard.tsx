@@ -1,5 +1,5 @@
 import type { Chess, Square } from 'chess.js';
-import type { ComponentType } from 'preact';
+import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { TRIAL } from '../../build-info';
 import type { Color } from '../../core/chess-helpers';
@@ -25,13 +25,16 @@ export function useStorm(chess: Chess, side: Color): Board3DProps['storm'] {
   }, [chess.fen()]);
 }
 
-type GameBoardProps = Omit<Board3DProps, 'camera' | 'shown' | 'tell' | 'onLook' | 'stage'>;
+interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' | 'onLook' | 'stage'> {
+  /** Stands right under the board, above the buttons: the clock of the player. */
+  children?: ComponentChildren;
+}
 
 /**
  * The board of a game: the usual one or, when the player wants it, the 3D one. The usual board stays
  * until the other is ready, and comes back when the device cannot show it.
  */
-export function GameBoard({ waiting, storm, ...board }: GameBoardProps) {
+export function GameBoard({ waiting, storm, children, ...board }: GameBoardProps) {
   const { board3d, camera } = useStore().data.settings;
   const [Board3D, setBoard3D] = useState(() => loaded);
   const [state, setState] = useState<'loading' | StageState>('loading');
@@ -77,6 +80,7 @@ export function GameBoard({ waiting, storm, ...board }: GameBoardProps) {
           />
         )}
       </div>
+      {children}
       <div class="board-tools">
         <button
           type="button"

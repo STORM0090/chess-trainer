@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js';
 import type { RefObject } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { Camera } from '../../core/camera';
 import { t } from '../../i18n';
 import type { BoardProps } from '../board/Board';
@@ -10,6 +10,7 @@ import { pickFeedback } from '../feedback';
 import { loadPart } from '../load-part';
 import { watchSize } from '../watch-size';
 import type { Weather } from '../winter/weather';
+import { aheadDests } from './ahead.ts';
 import { HOME, sameView } from './camera.ts';
 import { openStage, type Stage, type StageState } from './stage.ts';
 
@@ -32,7 +33,10 @@ const SHAKEN_AT = 0.45;
 
 /** The board of a game in 3D. It shows and asks for the same as `Board`. */
 export function Board3D(props: Board3DProps) {
-  const { stage, shown } = props;
+  const { stage, shown, movableColor } = props;
+  /** The player may make a move ahead now. */
+  const early = props.premove === true && movableColor !== props.turnColor;
+  const dests = useMemo(() => (early && movableColor && movableColor !== 'both' ? aheadDests(props.fen, movableColor) : props.dests), [early, props.fen, movableColor, props.dests]);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const weather = useRef<Weather | null>(null);
@@ -48,9 +52,9 @@ export function Board3D(props: Board3DProps) {
     const opened = openStage(canvas.current, props.camera ?? HOME, {
       tell: (state) => latest.current.tell(state),
       pick: pickFeedback,
-      move(from, to) {
+      move(from, to, premove) {
         ownMove.current = from + to;
-        latest.current.onMove(from, to);
+        latest.current.onMove(from, to, premove);
       },
       look: (camera) => latest.current.onLook(sameView(camera, HOME) ? null : camera),
     });
@@ -66,7 +70,8 @@ export function Board3D(props: Board3DProps) {
     stage.current?.show({
       fen: props.fen,
       black: props.orientation === 'black',
-      dests: props.dests,
+      dests,
+      early,
       lastMove: props.lastMove,
       check: props.inCheck,
       waiting: props.waiting,
@@ -74,7 +79,14 @@ export function Board3D(props: Board3DProps) {
       storm: props.storm,
       snow: props.snow,
     });
-  }, [props.fen, props.orientation, props.dests, props.waiting, props.storm, props.snow, props.hint && JSON.stringify(props.hint)]);
+  }, [props.fen, props.orientation, dests, early, props.waiting, props.storm, props.snow, props.hint && JSON.stringify(props.hint)]);
+
+  // As on the usual board: after the sound of the move that was waited for.
+  useEffect(() => {
+    if (props.premove === undefined) return;
+    if (!props.premove) stage.current?.forget();
+    else if (movableColor === props.turnColor) stage.current?.playAhead();
+  }, [props.fen, props.turnColor, movableColor, props.syncKey, props.premove]);
 
   // Not installed yet and no network: a board without snow is a whole board.
   const winter = () => loadPart(() => import('../winter/cover3d')).catch(() => undefined);

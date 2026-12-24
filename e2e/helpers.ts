@@ -39,6 +39,9 @@ declare global {
     /** The volume each of them went through. */
     gains: number[];
     felt: string[];
+    /** The scripted bot waits with its answers, and gives the next one. */
+    holdBot?: boolean;
+    answer?: (() => void) | undefined;
   }
 }
 
@@ -127,7 +130,7 @@ export async function solvePuzzle(page: Page, puzzles: Map<string, PuzzleRow>, h
   return id;
 }
 
-/** An engine that answers with these moves, one after another. */
+/** An engine that answers with these moves, one after another. While `window.holdBot` is set, each answer waits for `window.answer()`. */
 export async function scriptedBot(page: Page, moves: string[]): Promise<void> {
   await page.addInitScript((list) => {
     // The bot plays what the engine finds best, and does not look around.
@@ -140,7 +143,9 @@ export async function scriptedBot(page: Page, moves: string[]): Promise<void> {
         if (text === 'isready') say('readyok');
         if (typeof text === 'string' && text.startsWith('go ')) {
           const move = list.shift();
-          say(`info depth 1 multipv 1 nodes 1 score cp 0 pv ${move}\nbestmove ${move}`);
+          const answer = () => say(`info depth 1 multipv 1 nodes 1 score cp 0 pv ${move}\nbestmove ${move}`);
+          if (window.holdBot) window.answer = answer;
+          else answer();
         }
       }
       terminate() {}

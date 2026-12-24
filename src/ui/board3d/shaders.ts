@@ -4,7 +4,7 @@
 import { HEAD, STUDIO } from '../piece3d/shaders.ts';
 
 /** The marks of a square. They are bits of one number, so a square can have several. */
-export const MARK = { last: 1, chosen: 2, target: 4, prize: 8, check: 16, hint: 32 } as const;
+export const MARK = { last: 1, chosen: 2, target: 4, prize: 8, check: 16, hint: 32, ahead: 64 } as const;
 
 /** How high fresh snow lies, in squares, and how far its thin edge sinks into the board. */
 export const DEEP = 0.105;
@@ -135,6 +135,7 @@ vec3 marked(vec3 base, vec2 p, float snow) {
   float far = length(q), edge = max(abs(q.x), abs(q.y));
   float fine = max(fwidth(p.x), fwidth(p.y)) * .8 + .002;
   if ((marks & ${MARK.last}) != 0) base = mix(base, vec3(.62, .58, .03), .5 + .34 * snow);
+  if ((marks & ${MARK.ahead}) != 0) base = mix(base, vec3(.08, .035, .34), .86 + .06 * snow);
   if ((marks & ${MARK.chosen}) != 0) base = mix(base, vec3(.1, .42, .1), .68 + .16 * snow);
   if ((marks & ${MARK.check}) != 0) base = mix(base, vec3(.9, .015, .01), .92 * smoothstep(.72, .3, far));
   vec2 target = dotAt(p);
