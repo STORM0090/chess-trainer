@@ -3,8 +3,9 @@ import { sea } from '../../../i18n/chess2-sea.ru';
 import { watchSize } from '../../../ui/watch-size';
 import { HEIGHT, WIDTH, kingCell } from '../map';
 import type { Happening, State } from '../state';
-import { FIRST_SIZE, cellUnder, centred, hold, isInSight, zoom, type Camera } from './camera';
-import { Stage, drawSmallMap, type Marked } from './scene';
+import { FIRST_SIZE, cellUnder, centred, hold, isInSight, zoom } from './camera';
+import type { Marked } from './marks';
+import { Stage, drawSmallMap, outlineOf } from './scene';
 
 /** A finger that has moved farther than this pushes the map and touches nothing. */
 const SLIP = 9;
@@ -20,6 +21,8 @@ export interface SeaBoardProps {
   /** Look at this cell, if it is not on the screen. Another `n` asks once more. */
   attention: { cell: number; n: number } | undefined;
   onTap: (cell: number) => void;
+  /** To the other board: from the flat one to the one in 3D, and back. */
+  turnOver: () => void;
 }
 
 interface Finger {
@@ -28,7 +31,7 @@ interface Finger {
 }
 
 /** The map: one finger moves it, two bring it closer, a touch chooses. */
-export function SeaBoard({ view, marks, happened, attention, onTap }: SeaBoardProps) {
+export function SeaBoard({ view, marks, happened, attention, onTap, turnOver }: SeaBoardProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
@@ -43,7 +46,7 @@ export function SeaBoard({ view, marks, happened, attention, onTap }: SeaBoardPr
     const shown = new Stage(element, (camera) => {
       // The tests find the cells by these, and so can anybody who looks at the page.
       area.dataset.camera = [camera.x, camera.y, camera.size].map((value) => value.toFixed(3)).join(' ');
-      if (small.current) drawSmallMap(small.current, latest.current.view, camera, shown.room);
+      if (small.current) drawSmallMap(small.current, latest.current.view, outlineOf(camera, shown.room));
     });
     stage.current = shown;
     const stop = new AbortController();
@@ -141,7 +144,7 @@ export function SeaBoard({ view, marks, happened, attention, onTap }: SeaBoardPr
     const shown = stage.current;
     if (!shown) return;
     shown.put({ view, marks }, happened);
-    if (small.current) drawSmallMap(small.current, view, shown.camera, shown.room);
+    if (small.current) drawSmallMap(small.current, view, outlineOf(shown.camera, shown.room));
   }, [view, marks]);
 
   useEffect(() => {
@@ -185,9 +188,10 @@ export function SeaBoard({ view, marks, happened, attention, onTap }: SeaBoardPr
         <button type="button" class="sea-round" aria-label={sea.controls.home} onClick={() => lookAt(kingCell(view.map, 0))}>
           ♔
         </button>
+        <button type="button" class="sea-round sea-round-3d" aria-label={sea.controls.deep} onClick={turnOver}>
+          3D
+        </button>
       </div>
     </div>
   );
 }
-
-export type { Camera };

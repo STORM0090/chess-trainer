@@ -4,6 +4,9 @@ import { sea } from '../../../i18n/chess2-sea.ru';
 import { routeHref } from '../../../router';
 import { Choice } from '../../../ui/Choice';
 import { endFeedback, pickFeedback } from '../../../ui/feedback';
+import { lazyScreen } from '../../../ui/lazy';
+import { isFlat, keepFlat } from '../../sea3d/flat';
+import { playOf } from '../../sea3d/timeline';
 import { CLASSIC, isArmy, type Army } from '../army';
 import { SeaBot } from '../ask';
 import { SKILLS, type Skill } from '../bot';
@@ -18,12 +21,14 @@ import { loadSea, saveArmy, saveSea } from '../store';
 import { ArmyCount, ArmyPick } from './ArmyPick';
 import { Journal, Rules } from './Papers';
 import { Omen } from './Omen';
+import type { MarkKind, Marked } from './marks';
 import { SeaBoard } from './SeaBoard';
-import type { MarkKind, Marked } from './scene';
 import { signUrl } from './signs';
 import { heard } from './sounds';
 import { cardOf, groundText, newsOf, pieceName, raidText, sightedText } from './words';
 import './sea.css';
+
+const SeaBoard3d = lazyScreen(() => import('../../sea3d/Chess2Board3d').then((file) => file.SeaBoard3d));
 
 /** How long an order of the bot stays before the next one, when the player can see it. */
 const PAUSE_MS = 620;
@@ -72,6 +77,9 @@ function markOf(view: State, piece: Piece | undefined, { to, n }: Order): MarkKi
 
 interface BattleProps {
   game: Game;
+  /** The map from above, drawn with signs, instead of the one in 3D. */
+  flat: boolean;
+  turnOver: (flat: boolean) => void;
   give: (one: Order) => void;
   surrender: () => void;
   again: () => void;
@@ -79,7 +87,7 @@ interface BattleProps {
   retry: () => void;
 }
 
-function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
+function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }: BattleProps) {
   const { state, happened, news } = game;
   const view = useMemo(() => viewFor(state, 0), [state]);
   const [touched, setTouched] = useState<number>();
@@ -123,6 +131,7 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
     return [
       ...(last ? [{ cell: last.at, kind: 'last' as const }] : []),
       ...(touched !== undefined && piece ? [{ cell: touched, kind: 'chosen' as const }] : []),
+      ...(touched !== undefined && !piece ? [{ cell: touched, kind: 'spot' as const }] : []),
       ...(piece?.owner === 0 && piece.kind === PAWN ? [{ cell: kingCell(view.map, 1), kind: 'walls' as const }] : []),
       ...(piece && piece.owner !== 0 ? threatsOf(view, piece).map((cell) => ({ cell, kind: 'foe' as const })) : []),
       ...targets.map(({ mark }) => mark),
@@ -190,7 +199,11 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
         <span class="sea-count">{fmt(sea.round, { n: view.round, last: LAST_ROUND })}</span>
         <span class="sea-count">{fmt(sea.spoils, { own: view.spoils[0], theirs: view.spoils[1] })}</span>
       </div>
-      <SeaBoard view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} />
+      {flat ? (
+        <SeaBoard view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} turnOver={() => turnOver(false)} />
+      ) : (
+        <SeaBoard3d view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} turnOver={() => turnOver(true)} />
+      )}
       {omen && !end && <Omen view={view} close={closeOmen} />}
       <div class="sea-panel">
         <p class="sea-words" aria-live="polite">
@@ -283,11 +296,16 @@ export function Chess2Sea() {
   const [unreadable, setUnreadable] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
+  const [flat, setFlat] = useState(isFlat);
   const [choices, setChoices] = useState<SeaChoices>({ skill: 2, beast: false, army: CLASSIC });
   /** The state that was put last: an order given to an older one comes too late. */
   const latest = useRef<Game>(undefined);
   const bot = useRef<SeaBot>(undefined);
   const since = useRef(Date.now());
+  /** When what was played last on the board in 3D has come to its end. */
+  const playedUntil = useRef(0);
+  const isDeep = useRef(!flat);
+  isDeep.current = !flat;
 
   useEffect(() => {
     let alive = true;
@@ -342,7 +360,11 @@ export function Chess2Sea() {
     const now = Date.now();
     const spent = own ? Math.min(LONGEST_THOUGHT_MS, now - since.current) : 0;
     since.current = now;
-    heard(happened, after, own);
+    // In 3D a blow takes its time: it is heard when it is seen, and the next order waits for its end.
+    const { long, bang } = isDeep.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? playOf(happened, viewFor(state, 0), view, state.map.terrain) : { long: 0, bang: 0 };
+    playedUntil.current = now + long;
+    if (bang > 0) setTimeout(() => heard(happened, after, own), bang);
+    else heard(happened, after, own);
     put({
       record: withOrders(record, [one], spent),
       state: after,
@@ -352,6 +374,8 @@ export function Chess2Sea() {
     return happened.length > 0;
   };
 
+  /** Until the last order was seen to its end. */
+  const pause = () => Math.max(PAUSE_MS, playedUntil.current - Date.now() + 160);
   const { state, record } = game ?? {};
   const turn = state && !state.end && state.side === 1 ? `${record?.id} ${state.round}` : undefined;
   useEffect(() => {
@@ -362,14 +386,14 @@ export function Chess2Sea() {
     bot.current ??= new SeaBot();
     const { seed, army, beast, orders, skill } = asked.record;
     const think = async (ask: SeaBot) => {
-      const [answer] = await Promise.all([ask.ask({ start: { seed, army, beast }, orders, skill }), wait(PAUSE_MS)]);
+      const [answer] = await Promise.all([ask.ask({ start: { seed, army, beast }, orders, skill }), wait(pause())]);
       let noticed = false;
       for (const one of answer) {
         const now = latest.current;
         if (!alive || !now || now.state.end) return;
         if (!advance(now, one)) continue;
         noticed = true;
-        if (!latest.current?.state.end) await wait(PAUSE_MS);
+        if (!latest.current?.state.end) await wait(pause());
       }
       const quiet = latest.current;
       if (alive && quiet && !quiet.state.end && quiet.news.length === 0) put({ ...quiet, news: [noticed ? sea.nothingNew : sea.quiet] });
@@ -409,7 +433,20 @@ export function Chess2Sea() {
           {sea.loading}
         </p>
       ) : game ? (
-        <Battle key={game.record.id} game={game} give={give} surrender={surrender} again={() => setGame(undefined)} failed={failed} retry={() => setTries(tries + 1)} />
+        <Battle
+          key={game.record.id}
+          game={game}
+          flat={flat}
+          turnOver={(next) => {
+            setFlat(next);
+            keepFlat(next);
+          }}
+          give={give}
+          surrender={surrender}
+          again={() => setGame(undefined)}
+          failed={failed}
+          retry={() => setTries(tries + 1)}
+        />
       ) : (
         <div class="duel-panels">
           <h1 class="screen-title">{sea.title}</h1>

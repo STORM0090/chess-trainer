@@ -98,6 +98,11 @@
   line-height: 1;
 }
 
+.sea-round-3d {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
 .sea-round:active {
   background: rgb(20 32 54 / 0.95);
 }

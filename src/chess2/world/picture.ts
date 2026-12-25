@@ -36,6 +36,8 @@ export interface Thing {
   tired?: number;
   ice?: number;
   shine?: number;
+  /** Something to walk on: it carries the marks of its cell. */
+  deck?: boolean;
   /** How far it reaches from its place, when that is more than a cell. */
   wide?: number;
 }
@@ -46,6 +48,8 @@ export interface Puff {
   colour: Vec;
   /** How much it hides. */
   strength: number;
+  /** It is higher than the clouds. */
+  above?: boolean;
 }
 
 /** What changes from frame to frame, apart from the things. */
@@ -408,7 +412,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
     let at = 0;
     for (const one of stock.values()) {
       one.first = at / COPY;
-      for (const { x, y, z, size, turn, white, nobody, seed, glow = 0, tip, gone = 0, bend = 0, tired = 0, ice = 0, shine = 0 } of one.list) {
+      for (const { x, y, z, size, turn, white, nobody, seed, glow = 0, tip, gone = 0, bend = 0, tired = 0, ice = 0, shine = 0, deck } of one.list) {
         numbers[at] = x;
         numbers[at + 1] = y;
         numbers[at + 2] = z;
@@ -424,7 +428,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
         numbers[at + 12] = tired;
         numbers[at + 13] = ice;
         numbers[at + 14] = shine;
-        numbers[at + 15] = 0;
+        numbers[at + 15] = deck ? 1 : 0;
         at += COPY;
       }
     }
@@ -442,6 +446,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
   };
 
   let cloudy = false;
+  /** The clouds and the mist of every cell as they were given the last time. */
+  const veiled = new Float32Array(width * height * 2);
   let lampKey = '';
   let lamp: number[] = [];
   let spread: [number, number] = [1, 1];
@@ -583,6 +589,11 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
       const at = (list: Float32Array | undefined, column: number, row: number): number =>
         list?.[Math.min(height - 1, Math.max(0, row)) * width + Math.min(width - 1, Math.max(0, column))] ?? 0;
       const next = new Uint8Array(width * height);
+      /** Whether a cell has changed since the last time. */
+      const differs = (column: number, row: number): boolean => {
+        const [c, r] = [Math.min(width - 1, Math.max(0, column)), Math.min(height - 1, Math.max(0, row))];
+        return veiled[(r * width + c) * 2] !== at(strength, c, r) || veiled[(r * width + c) * 2 + 1] !== at(mists, c, r);
+      };
       cloudy = false;
       for (let row = 0; row < height; row++) {
         for (let column = 0; column < width; column++) {
@@ -597,6 +608,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
           }
           if (least < 0.99) next[row * width + column] = 1;
           if (most > 0.01 || dewy > 0.01) cloudy = true;
+          if (!around.some(([dx, dy]) => differs(column + dx, row + dy))) continue;
           const [same, sameMist] = [least === most, moist === dewy];
           for (let y = 0; y < VEIL; y++) {
             for (let x = 0; x < VEIL; x++) {
@@ -622,6 +634,10 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
             }
           }
         }
+      }
+      for (let cell = 0; cell < width * height; cell++) {
+        veiled[cell * 2] = strength[cell] ?? 0;
+        veiled[cell * 2 + 1] = mists?.[cell] ?? 0;
       }
       gl.activeTexture(gl.TEXTURE0 + PLACE.veil);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -693,18 +709,20 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.depthFunc(gl.LESS);
       gl.depthMask(false);
-      if (moment.puffs.length > 0) {
+      const blow = (list: readonly Puff[]): void => {
+        if (list.length === 0) return;
         gl.enable(gl.BLEND);
         begin(programs.puff, moment);
         gl.uniform3fv(programs.puff.place('across'), view.right);
         gl.uniform3fv(programs.puff.place('over'), view.up);
         gl.bindVertexArray(puffs);
         gl.bindBuffer(gl.ARRAY_BUFFER, copies);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(moment.puffs.flatMap(({ at, size, colour, strength }) => [...at, size, ...colour, strength])), gl.DYNAMIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list.flatMap(({ at, size, colour, strength }) => [...at, size, ...colour, strength])), gl.DYNAMIC_DRAW);
         for (const i of [0, 1]) gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 32, i * 16);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, moment.puffs.length);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, list.length);
         gl.disable(gl.BLEND);
-      }
+      };
+      blow(moment.puffs.filter(({ above }) => !above));
 
       // Four points become one, for the colours and for the distances.
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many);
@@ -729,6 +747,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
       gl.uniform2f(programs.whole.place('coarse'), ...(cloudy ? small : ([0, 0] as const)));
       gl.bindVertexArray(table);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      blow(moment.puffs.filter(({ above }) => above));
       gl.enable(gl.DEPTH_TEST);
     },
 

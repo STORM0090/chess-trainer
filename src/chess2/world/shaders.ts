@@ -25,6 +25,8 @@ export const MARK = {
   arms: 512,
   /** A touched cell where nobody stands. */
   spot: 1024,
+  /** Where an ability works on somebody who stands there. */
+  grip: 2048,
 } as const;
 
 /** How many walking pieces and ships the shaders know. */
@@ -143,7 +145,7 @@ vec3 marked(vec3 base, vec2 p, int marks, float bright) {
   // Seen from far away the discs are larger, or nobody would see them.
   float wide = max(.12, min(fine * 8., .2)), band = max(.03, min(fine * 2., .06));
   if ((marks & ${MARK.foe}) != 0) base = mix(base, vec3(.62, .05, .03) * bright, .3 + .4 * smoothstep(.36, .5, edge));
-  if ((marks & ${MARK.arms}) != 0) base = mix(base, vec3(.5, .03, .22) * bright, .34 + .5 * smoothstep(.34, .5, edge));
+  if ((marks & ${MARK.arms}) != 0) base = mix(base, vec3(.42, .02, .1) * bright, .22 + .55 * smoothstep(.36, .5, edge));
   if ((marks & ${MARK.spot}) != 0) base = mix(base, vec3(.95, .93, .82) * bright, .8 * smoothstep(fine, -fine, abs(edge - .455) - .018));
   if ((marks & ${MARK.last}) != 0) base = mix(base, vec3(.72, .47, .1) * bright, .16 + .5 * smoothstep(.3, .5, edge));
   if ((marks & ${MARK.chosen}) != 0) base = mix(base, vec3(.95, .62, .12) * bright, .3 + .6 * smoothstep(fine, -fine, abs(edge - .455) - .022));
@@ -152,6 +154,7 @@ vec3 marked(vec3 base, vec2 p, int marks, float bright) {
   if ((marks & ${MARK.maybe}) != 0) base = mix(base, vec3(.95, .93, .82) * bright, .9 * smoothstep(fine, -fine, abs(far - wide * 1.2) - band * .8));
   if ((marks & ${MARK.crown}) != 0) base = disc(base, far * (1. - .24 * cos(5. * atan(q.x, -q.y))), wide * 1.35, fine, vec3(.95, .6, .1), bright);
   if ((marks & ${MARK.prize}) != 0) base = mix(base, vec3(.85, .06, .03) * bright, .95 * smoothstep(fine, -fine, abs(far - .435) - band));
+  if ((marks & ${MARK.grip}) != 0) base = mix(base, vec3(.95, .36, .02) * bright, .95 * smoothstep(fine, -fine, abs(far - .435) - band));
   if ((marks & ${MARK.danger}) != 0) {
     float lines = smoothstep(fine, -fine, min(abs(q.x), abs(q.y)) - band * .7) * smoothstep(.16, .2, far) * smoothstep(.5, .47, edge);
     base = mix(base, vec3(.9, .05, .02) * bright, .95 * max(lines, smoothstep(fine, -fine, abs(far - .33) - band)));
@@ -185,7 +188,7 @@ in vec4 spot;
 in vec4 state;
 /** Tipped over along x and z by so many radians; how much of it is gone; how much it bends in the wind. */
 in vec4 lean;
-/** How tired it looks; how much ice is on it; how much it shines by itself. */
+/** How tired it looks; how much ice is on it; how much it shines by itself; whether it is a floor that shows the marks of its cell. */
 in vec4 more;
 uniform mat4 camera;
 uniform float time;
@@ -247,6 +250,8 @@ flat in int stuff;
 flat in vec4 own, extra;
 flat in vec2 turned;
 ${LIGHT}
+${MAP}
+${MARKS}
 uniform vec3 white, white2, black, black2, whiteCloth, blackCloth, whiteRoof, blackRoof, rock, snow, stone, leaf, darkLeaf, timber, grass;
 out vec4 colour;
 void main() {
@@ -309,13 +314,13 @@ void main() {
     s.gloss = .9;
   } else if (stuff == ${STUFF.flesh}) {
     // The skin of the kraken: wet, with pale spots.
-    float spots = smoothstep(.62, .72, noise(wood * 13. + own.z * 5.));
-    s.base = mix(vec3(.105, .016, .05), vec3(.21, .04, .09), noise(wood * 5.)) * (.75 + .5 * noise(wood * 34.));
-    s.base = mix(s.base, vec3(.42, .17, .19), .55 * spots);
-    s.gloss = .95;
+    float spots = smoothstep(.55, .85, noise(wood * 15. + own.z * 5.));
+    s.base = mix(vec3(.045, .006, .02), vec3(.1, .014, .035), noise(wood * 5.)) * (.7 + .6 * noise(wood * 34.));
+    s.base = mix(s.base, vec3(.2, .06, .06), .6 * spots);
+    s.gloss = .8;
     s.through = .12;
   } else if (stuff == ${STUFF.pale}) {
-    s.base = vec3(.56, .33, .32) * (.8 + .3 * noise(wood * 40.));
+    s.base = vec3(.36, .19, .17) * (.8 + .3 * noise(wood * 40.));
     s.gloss = .6;
   } else if (stuff == ${STUFF.coal}) {
     s.base = vec3(.018, .015, .013) * (.5 + 1.2 * noise(wood * 40.));
@@ -327,6 +332,10 @@ void main() {
     float white_ = smoothstep(.7, .8, place.y + .22 * n.y + .22 * (noise(place * 7.) - .5)) * smoothstep(.2, .42, n.y);
     s.base = mix(s.base, snow, white_);
     s.gloss = .12 * white_;
+  }
+  if (extra.w > .5 && n.y > .3) {
+    // Whoever crosses a bridge sees the marks on its planks.
+    s.base = marked(s.base, place.xz, int(cellAt(place.xz).z + .5), 1.) * beside(place.xz, cellAt(place.xz).y);
   }
   if (extra.y > 0.) {
     // Ice has grown over it, from the foot upwards.

@@ -9,17 +9,8 @@ import { RAID_NEWS } from '../pirates';
 import { DAWN, isWater, passengersOf, type Happening, type Owner, type State } from '../state';
 import type { Camera, Room } from './camera';
 import { Ground, shoalPicture } from './ground';
+import type { Marked } from './marks';
 import { signPicture } from './signs';
-
-/**
- * What a cell is marked with: where a piece can go, whom it hits, where an ability works, where a pawn becomes
- * somebody else, where the enemy reaches. `walls` is a frame around the castle in whose middle the cell is.
- */
-export type MarkKind = 'go' | 'maybe' | 'hit' | 'use' | 'crown' | 'walls' | 'foe' | 'chosen' | 'last';
-export interface Marked {
-  cell: number;
-  kind: MarkKind;
-}
 
 export interface Scene {
   view: State;
@@ -674,8 +665,16 @@ function waveTile(): HTMLCanvasElement {
   return tile;
 }
 
-/** The small map: a pixel or four for a cell. */
-export function drawSmallMap(canvas: HTMLCanvasElement, view: State, camera: Camera, room: Room): void {
+/** The part of the map that is on the screen, corner after corner, in cells. */
+export const outlineOf = ({ x, y, size }: Camera, { width, height }: Room): [x: number, y: number][] => [
+  [x, y],
+  [x + width / size, y],
+  [x + width / size, y + height / size],
+  [x, y + height / size],
+];
+
+/** The small map: a pixel or four for a cell. `outline` is the part that is on the screen. */
+export function drawSmallMap(canvas: HTMLCanvasElement, view: State, outline: readonly (readonly [number, number])[]): void {
   const pen = canvas.getContext('2d');
   if (!pen) return;
   const size = canvas.width / WIDTH;
@@ -704,6 +703,9 @@ export function drawSmallMap(canvas: HTMLCanvasElement, view: State, camera: Cam
   }
   pen.strokeStyle = '#fff';
   pen.lineWidth = Math.max(1.5, size * 0.3);
-  pen.strokeRect(camera.x * size, camera.y * size, (room.width / camera.size) * size, (room.height / camera.size) * size);
+  pen.beginPath();
+  for (const [x, y] of outline) pen.lineTo(x * size, y * size);
+  pen.closePath();
+  pen.stroke();
 }
 
