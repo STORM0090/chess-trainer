@@ -78,13 +78,21 @@ const CORNERS: Vec[] = [-1, 1].flatMap((x) =>
 /** The whole map with its frame. */
 export const whole = (aspect: number, yaw = 0, pitch = SLANT): Eye => fitted(CORNERS, yaw, pitch, aspect);
 
-/** All these cells, with room for the pieces that stand there. */
+/** All these cells, with room for the pieces that stand there, low in the picture: before an army there is more to see than behind it. */
 export function around(cells: readonly number[], aspect: number): Eye {
   const places = cells.flatMap((cell): Vec[] => {
     const [x, z] = middleOf(cell);
     return [-0.7, 0.7].flatMap((dx): Vec[] => [[x + dx, 0, z - 0.7], [x + dx, 0, z + 0.7], [x + dx * 0.5, 1.4, z]]);
   });
-  return kept(fitted(places, 0, SLANT, aspect), aspect);
+  const middle = kept(fitted(places, 0, SLANT, aspect), aspect);
+  let eye = middle;
+  for (let up = 0.25; up <= 4; up += 0.25) {
+    const next = kept({ ...middle, z: middle.z - up }, aspect);
+    const view = viewOf(next, aspect);
+    if (places.some((place) => project(view, place)[1] > 0.84)) break;
+    eye = next;
+  }
+  return eye;
 }
 
 /** Keeps the eye above the map. Any cell can be brought into the middle, but from far away the whole map stays in the picture. */

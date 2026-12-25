@@ -78,7 +78,8 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }
           height={HEIGHT * 8}
           role="img"
           aria-label={sea.controls.map}
-          onPointerDown={(event) => {
+          // A click and not a press: otherwise a finger near its edge also pushes the button beside it.
+          onClick={(event) => {
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
             const column = Math.floor(((event.clientX - left) / width) * WIDTH);
             const row = Math.floor(((event.clientY - top) / height) * HEIGHT);

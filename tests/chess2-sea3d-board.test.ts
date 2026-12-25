@@ -95,9 +95,11 @@ afterEach(() => {
 
 const show = (state: State, happened: readonly Happening[] = [], marks: Marked[] = []): void => board.put({ view: viewFor(state, 0), marks }, happened);
 const last = () => seen.draws.at(-1) as (typeof seen.draws)[number];
-const shapes = (things: readonly Thing[] = last().things): string[] => things.map(({ shape }) => shape);
+/** A piece from afar is the same piece. */
+const nameOfShape = (shape: string): string => shape.replace(' from afar', '');
+const shapes = (things: readonly Thing[] = last().things): string[] => things.map(({ shape }) => nameOfShape(shape));
 const FIGURES = new Set(['k', 'q', 'r', 'b', 'n', 'p', 'bastion', 'thunderer', 'petrel', 'siren', 'mockingbird', 'frost', 'corsair', 'ship', 'pirate']);
-const figures = (things: readonly Thing[] = last().things): Thing[] => things.filter(({ shape }) => FIGURES.has(shape));
+const figures = (things: readonly Thing[] = last().things): Thing[] => things.filter(({ shape }) => FIGURES.has(nameOfShape(shape))).map((thing) => ({ ...thing, shape: nameOfShape(thing.shape) }));
 /** What nobody may see in any picture: numbers that are none, and shapes that nobody has made. */
 const check = (): void => {
   const bad = seen.draws.flatMap(({ things, moment }) => [
@@ -215,7 +217,7 @@ async function filmed(start: State, text: string): Promise<{ films: Thing[][]; a
   check();
   return { films: seen.draws.map(({ things }) => [...things]), after, long };
 }
-const higher = (films: Thing[][], shape: string): number => Math.max(...films.flat().filter((thing) => thing.shape === shape).map(({ y }) => y));
+const higher = (films: Thing[][], shape: string): number => Math.max(...films.flat().filter((thing) => nameOfShape(thing.shape) === shape).map(({ y }) => y));
 
 describe('what an order looks like', () => {
   const SCOUT = `0:${PAWN} k11`;
@@ -247,7 +249,7 @@ describe('what an order looks like', () => {
 
   it('whoever goes on board becomes small and stands on the ship', async () => {
     const { films } = await filmed(scene([`0:${FRIGATE} d9`, `0:${KNIGHT} e9`]), 'go:e9-d9');
-    const knights = (films.at(-1) ?? []).filter(({ shape }) => shape === 'n');
+    const knights = figures(films.at(-1)).filter(({ shape }) => shape === 'n');
     expect(knights).toHaveLength(1);
     expect(knights[0]?.size).toBeLessThan(0.4);
   });

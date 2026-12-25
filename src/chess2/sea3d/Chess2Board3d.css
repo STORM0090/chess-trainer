@@ -102,7 +102,7 @@
   .deep-bar {
     grid-template-rows: auto repeat(4, minmax(0, 1fr));
     grid-template-columns: 5rem;
-    padding: 0 0 0 0.375rem;
+    padding: 0 0.375rem 0 0.5rem;
   }
 
   .deep-small {

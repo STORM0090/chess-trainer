@@ -216,7 +216,7 @@ function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }:
                 <strong>{card.title}</strong> {card.words}
               </>
             ) : (
-              (touched !== undefined && groundText(view, touched)) || news.join(' ') || sea.hint
+              (touched !== undefined && groundText(view, touched)) || news.join(' ') || (flat ? sea.hint : sea.deep.hint)
             ))}
         </p>
         {failed && (

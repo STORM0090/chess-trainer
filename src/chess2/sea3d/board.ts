@@ -17,6 +17,7 @@ import { MARK } from '../world/shaders.ts';
 import { STYLES, type Style } from '../world/styles.ts';
 import { mountainsOf, WATER } from '../world/terrain.ts';
 import { VARIATIONS, variationShape } from '../world/variations.ts';
+import { coarser } from './coarse.ts';
 import { around, between, isInSight, kept, leaned, middleOf, pinched, pushed, SLANT, towards, viewOf, whole, type Eye } from './camera.ts';
 import { DECK, decorOf, floorOf, leavesOf, luck, mapOf, type Decor, type Fixture, type Phase } from './decor.ts';
 import { bead, coins, ice, krakenArm, krakenHead, leaf, opened, pirate, ring, shard, shell, shield, stump } from './models.ts';
@@ -76,6 +77,10 @@ export const tallOf = (kind: number): number => (TALL[baseOf(kind)] ?? 0.8) + (b
 const SIDEWAYS = 1.15;
 /** Passengers on a ship: how small they are, and where they stand along it and above the water. */
 const ABOARD = { size: 0.33, along: [0.29, -0.3], high: [0.31, 0.44] } as const;
+/** Below so many points of the screen for a cell the pieces have fewer triangles, and small plants are left out. */
+const FAR_PX = 25;
+/** The name of the coarser shape of a piece. */
+const far = (name: string): string => `${name} from afar`;
 /** So high a shell waits in the air. */
 const HOVER = 1.75;
 /** A mark over land that nobody has seen floats above the clouds. */
@@ -428,6 +433,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
 
   /* What stands where at this moment */
 
+  let isFar = false;
   let things: Thing[] = [];
   const feet = new Float32Array(CELLS);
   const marks = new Uint16Array(CELLS);
@@ -448,7 +454,8 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     if (gone >= 1) return;
     const base = baseOf(kind);
     const turn = pose.turn ?? (owner === 1 ? Math.PI : 0) + (base === KNIGHT ? SIDEWAYS : 0);
-    things.push({ shape: NAMES[kind] ?? 'p', x, y, z, size, white: owner === 0, nobody: owner === 2, seed: (id % 23) / 23, glow, gone, ...(tip ? { tip } : {}), ...more, turn });
+    const name = NAMES[kind] ?? 'p';
+    things.push({ shape: isFar ? far(name) : name, x, y, z, size, white: owner === 0, nobody: owner === 2, seed: (id % 23) / 23, glow, gone, ...(tip ? { tip } : {}), ...more, turn });
     const wide = (FEET[base] ?? 0.42) * size;
     if (still !== undefined) feet[still] = wide;
     else if (foot) walking.push(x, z, wide * foot);
@@ -472,7 +479,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     crew.forEach(({ kind: who, id: number, size = 1 }, place) => {
       const [ahead, up] = [ABOARD.along[place % 2] ?? 0, ABOARD.high[place % 2] ?? 0.3];
       things.push({
-        shape: NAMES[who] ?? 'p',
+        shape: far(NAMES[who] ?? 'p'),
         x: x + bow[0] * ahead + tip[0] * up,
         y: high + up - (bow[0] * tip[0] + bow[1] * tip[1]) * ahead,
         z: z + bow[1] * ahead + tip[1] * up,
@@ -827,6 +834,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     marks.fill(0);
     burnt.fill(0);
     nextCasts = new Map();
+    isFar = cellSize(at) < FAR_PX;
     if (!scene || !decor) return;
     const { view } = scene;
 
@@ -883,7 +891,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     }
 
     // The land itself.
-    const isFar = cellSize(at) < 22;
     for (let cell = 0; cell < CELLS; cell++) {
       const cloud = clouds[cell] ?? 0;
       const list = byCell[cell];
@@ -1047,7 +1054,13 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       if (next !== goal) settling = true;
     };
     for (const piece of view.pieces) if (piece?.owner === 0) towardsGoal(weary, piece.id, !play && view.side === 0 && piece.done && !view.end ? 0.36 : 0, 900);
-    for (let cell = 0; cell < CELLS; cell++) if (map?.terrain[cell] === BUSH && (parted.has(cell) || view.board[cell] !== 0)) towardsGoal(parted, cell, view.board[cell] !== 0 ? 1 : 0, 350);
+    // The trees also make room for a mark, or nobody would see it.
+    const wanted = new Set(scene.marks.filter(({ kind }) => TARGETS.includes(kind)).map(({ cell }) => cell));
+    for (let cell = 0; cell < CELLS; cell++) {
+      if (map?.terrain[cell] !== BUSH) continue;
+      const isFull = view.board[cell] !== 0 || wanted.has(cell);
+      if (isFull || parted.has(cell)) towardsGoal(parted, cell, isFull ? 1 : 0, 350);
+    }
     const lurks = view.beast && view.beast.marks.length === 0;
     if (view.beast) {
       const [x, z] = middleOf(view.beast.at);
@@ -1351,6 +1364,10 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       ['coins', coins],
     ];
     for (const [name, make] of own) all.set(name, make());
+    for (const name of Object.values(NAMES)) {
+      const shape = all.get(name);
+      if (shape) all.set(far(name), coarser(shape, 0.07));
+    }
     return all;
   };
   const begin = (view: State): void => {
@@ -1444,21 +1461,24 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     stir();
   };
 
+  /** Where the eye is, or where it is just going. */
+  const aim = (): Eye | undefined => going?.to ?? eye;
   return {
     put,
     show(cell) {
-      if (eye && !isInSight(going?.to ?? eye, aspect(), cell)) look(towards(going?.to ?? eye, aspect(), cell));
+      const now = aim();
+      if (now && !isInSight(now, aspect(), cell)) look(towards(now, aspect(), cell));
     },
     goTo(cell) {
-      if (eye) look(towards(eye, aspect(), cell));
+      const now = aim();
+      if (now) look(towards(now, aspect(), cell));
     },
     whole() {
       look(whole(aspect(), 0, SLANT));
     },
     above() {
-      if (!eye) return;
-      const isAbove = eye.pitch > 1.45;
-      look({ ...eye, yaw: 0, pitch: isAbove ? SLANT : Math.PI / 2 - 0.02 });
+      const now = aim();
+      if (now) look({ ...now, yaw: 0, pitch: now.pitch > 1.45 ? SLANT : Math.PI / 2 - 0.02 });
     },
     home() {
       if (scene) look({ ...towards({ x: 0, z: 0, yaw: 0, pitch: SLANT, far: 24 }, aspect(), kingCell(scene.view.map, 0)), yaw: 0 });

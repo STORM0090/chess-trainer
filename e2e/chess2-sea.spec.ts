@@ -11,7 +11,8 @@ import { seededRandom } from '../shared/bot/policy.ts';
 import { expect, test } from './test.ts';
 import { databaseName, expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
 
-// The big sea map of the hidden mode. Only previews and test builds have it.
+// The big sea map of the hidden mode, seen from above; e2e/chess2-sea3d.spec.ts has the one in 3D. Only
+// previews and test builds have it.
 
 const ADDRESS = './#/chess2/sea';
 const DATABASE = `${databaseName}#chess2-sea`;
@@ -19,8 +20,9 @@ const DATABASE = `${databaseName}#chess2-sea`;
 // The map is drawn without a graphics card here, which is slow on a busy machine.
 test.describe.configure({ timeout: 60_000 });
 
-test.beforeEach(({}, info) => {
+test.beforeEach(async ({ page }, info) => {
   test.skip(!testClock && !info.title.includes('site root'), 'the prototype is not in this build (build with VITE_TEST_CLOCK=1)');
+  await page.addInitScript(() => localStorage.setItem('chess2-sea-flat', '1'));
 });
 
 /** The lot of every new battle is the same: an even number, so the map is not turned over. */
