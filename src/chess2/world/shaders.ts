@@ -644,12 +644,13 @@ uniform sampler2D veil;
 uniform vec4 haze;
 uniform vec3 cloud, cloudShade, corners[3];
 out vec4 colour;
+/** Where wisps are: the same at every height. */
+float lumpAt(vec2 p) { return textureLod(billow, vec3(p.x * .075 + p.y * .045 + time * .004, .37, p.y * .19 - p.x * .06 + time * .003), 0.).r; }
 /** A few wisps that drift over the haze, only where it is thick: their edges are frayed, and they hide little. */
 float wisps(vec3 p, float hidden) {
   float deep = smoothstep(.6, 1., hidden);
   if (deep <= 0.) return 0.;
-  float big = textureLod(billow, vec3(p.x * .075 + p.z * .045 + time * .004, .37, p.z * .19 - p.x * .06 + time * .003), 0.).r;
-  float wisp = smoothstep(.62, .82, big) * deep;
+  float wisp = smoothstep(.62, .82, lumpAt(p.xz)) * deep;
   if (wisp <= 0.) return 0.;
   float small = textureLod(billow, vec3(p.x * .42 + p.z * .2, p.y * .9, p.z * .8 - p.x * .25) + time * vec3(.02, -.004, .012), 0.).r;
   float middle = ${float((TOP + WISPS) / 2)}, half_ = ${float((TOP - WISPS) / 2)};
@@ -679,6 +680,13 @@ void main() {
   last = min(last, stands);
   colour = vec4(0);
   if (last <= first) return;
+  if (haze.w > .5) {
+    // Wisps are rare: most rays meet none, and a few looks at the big lumps on the way tell so.
+    vec2 from = (eye + way * first).xz, to = (eye + way * last).xz;
+    float most = 0., looks = clamp(ceil(length(to - from) / .5), 2., 12.);
+    for (float i = 0.; i <= looks; i++) most = max(most, lumpAt(mix(from, to, i / looks)));
+    if (most < .58) return;
+  }
   const float STEPS = 26.;
   float long_ = length(way), count = clamp(ceil((last - first) * long_ / .1), 1., STEPS), stride = (last - first) / count, left = 1.;
   float start = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
@@ -719,9 +727,12 @@ out vec4 colour;
 void main() {
   vec2 uv = at * .5 + .5;
   vec3 c = textureLod(colours, uv, 0.).rgb;
-  if (coarse.x > 0.) {
+  vec2 spot = uv * coarse - .5, corner = floor(spot), part = spot - corner;
+  bool any_ = false;
+  // Mostly there is no cloud at all near a point: then nothing has to be weighed.
+  if (coarse.x > 0.) for (int i = 0; i < 4; i++) any_ = any_ || textureLod(clouds, (corner + vec2(i & 1, i >> 1) * 2.) / coarse, 0.).a > 0.;
+  if (any_) {
     float here = farAt(uv), all = 0.;
-    vec2 spot = uv * coarse - .5, corner = floor(spot), part = spot - corner;
     vec4 sum = vec4(0);
     for (int y = -1; y <= 2; y++) {
       for (int x = -1; x <= 2; x++) {

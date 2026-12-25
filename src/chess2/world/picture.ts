@@ -277,7 +277,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
     gl.activeTexture(gl.TEXTURE0 + PLACE.clouds);
     gl.bindTexture(gl.TEXTURE_2D, clouds);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, ...small, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    sharp();
+    // Four looks between its points tell of sixteen points.
+    smoothPicture(gl);
     for (const [buffer, kind, place] of [
       [manyColours, gl.RGBA8, gl.COLOR_ATTACHMENT0],
       [manyDeep, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT],
