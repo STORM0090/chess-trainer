@@ -272,6 +272,11 @@
   background: var(--surface);
 }
 
+.sea-start .button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sea-points {
   margin: 0;
   font-weight: 700;
