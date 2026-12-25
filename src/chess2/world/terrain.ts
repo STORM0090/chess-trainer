@@ -21,6 +21,8 @@ export const WATER = -0.15;
 export const FINE = 32;
 /** The beach begins so far inside the coast. */
 const BEACH = 0.17;
+/** Farther than this from its edge a post neither darkens the ground nor gathers foam. */
+const REACH = 0.9;
 
 export function landOf(rows: readonly string[]): Land {
   return { width: rows[0]?.length ?? 0, height: rows.length, kinds: rows.flatMap((row) => [...row].map((letter) => LETTERS[letter] ?? 0)) };
@@ -62,10 +64,10 @@ export function noise(x: number, y: number): number {
 function distances(inside: Uint8Array, width: number, height: number): Float32Array {
   const far = 1e9;
   const out = Float32Array.from(inside, (value) => (value ? 0 : far));
+  const longest = Math.max(width, height);
+  const [value, hills, edges] = [new Float64Array(longest), new Int32Array(longest), new Float64Array(longest + 1)];
   const line = (start: number, step: number, count: number): void => {
-    const value = Float64Array.from({ length: count }, (_, i) => out[start + i * step] ?? far);
-    const hills = new Int32Array(count);
-    const edges = new Float64Array(count + 1);
+    for (let i = 0; i < count; i++) value[i] = out[start + i * step] ?? far;
     let last = 0;
     [edges[0], edges[1]] = [-Infinity, Infinity];
     const meet = (q: number, v: number): number => ((value[q] ?? 0) + q * q - (value[v] ?? 0) - v * v) / (2 * q - 2 * v);
@@ -101,8 +103,8 @@ export interface Post {
  * The map of heights, four numbers for a point: the height; how much light is left beside what stands
  * there; how far the coast is, more than 0 on land; how far the nearest foam is, for the sea.
  */
-export function heightsOf(land: Land, posts: readonly Post[] = []): { width: number; height: number; data: Float32Array } {
-  const [width, height] = [land.width * FINE, land.height * FINE];
+export function heightsOf(land: Land, posts: readonly Post[] = [], fine = FINE): { width: number; height: number; data: Float32Array } {
+  const [width, height] = [land.width * fine, land.height * fine];
   const count = width * height;
   // Dry cells, a little restless at the edge and with round corners.
   const dry = (x: number, y: number): number => {
@@ -110,10 +112,21 @@ export function heightsOf(land: Land, posts: readonly Post[] = []): { width: num
     return isWet(land.kinds[row * land.width + column] ?? 0) ? 0 : 1;
   };
   const ways = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)] as const);
+  // Where all cells around are alike there is no coast, and nothing to look for.
+  const alike = land.kinds.map((_, cell) => {
+    const [column, row] = [cell % land.width, Math.floor(cell / land.width)];
+    const here = dry(column, row);
+    return [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => dry(column + dx, row + dy) === here));
+  });
   const inside = new Uint8Array(count);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const [px, py] = [(x + 0.5) / FINE, (y + 0.5) / FINE];
+      const cell = Math.floor(y / fine) * land.width + Math.floor(x / fine);
+      if (alike[cell]) {
+        inside[y * width + x] = isWet(land.kinds[cell] ?? 0) ? 0 : 1;
+        continue;
+      }
+      const [px, py] = [(x + 0.5) / fine, (y + 0.5) / fine];
       const [wx, wy] = [px + 0.11 * (noise(px * 2.6, py * 2.6) - 0.5), py + 0.11 * (noise(px * 2.6 + 9, py * 2.6 + 5) - 0.5)];
       let sum = 2 * dry(wx, wy);
       for (const [c, s] of ways) sum += dry(wx + 0.17 * c, wy + 0.17 * s) + dry(wx + 0.34 * c, wy + 0.34 * s);
@@ -121,22 +134,34 @@ export function heightsOf(land: Land, posts: readonly Post[] = []): { width: num
     }
   }
   const [toLand, toSea] = [distances(inside, width, height), distances(inside.map((value) => 1 - value), width, height)];
+  // Every cell knows the posts that are near enough to matter.
+  const near: Post[][] = land.kinds.map(() => []);
+  for (const post of posts) {
+    const [column, row] = [post.x + land.width / 2, post.z + land.height / 2];
+    const reach = post.radius + REACH;
+    for (let y = Math.max(0, Math.floor(row - reach)); y <= Math.min(land.height - 1, Math.floor(row + reach)); y++) {
+      for (let x = Math.max(0, Math.floor(column - reach)); x <= Math.min(land.width - 1, Math.floor(column + reach)); x++) near[y * land.width + x]?.push(post);
+    }
+  }
   const data = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
-    const [x, y] = [((i % width) + 0.5) / FINE, (Math.floor(i / width) + 0.5) / FINE];
+    const [x, y] = [((i % width) + 0.5) / fine, (Math.floor(i / width) + 0.5) / fine];
     // Halfway between the two last points of either side lies the coast.
-    const coast = (inside[i] ? (toSea[i] ?? 0) - 0.5 : 0.5 - (toLand[i] ?? 0)) / FINE;
+    const coast = (inside[i] ? (toSea[i] ?? 0) - 0.5 : 0.5 - (toLand[i] ?? 0)) / fine;
     const rough = noise(x * 7, y * 7) - 0.5;
     const beach = WATER * (1 - smooth(-0.015, BEACH, coast));
     const bed = WATER - 0.05 - 0.62 * smooth(0, 1.5, -coast) + 0.07 * rough * smooth(0, 0.3, -coast);
     const [px, pz] = [x - land.width / 2, y - land.height / 2];
     let [open, foam] = [1, -coast];
-    for (const post of posts) {
+    for (const post of near[Math.floor(y) * land.width + Math.floor(x)] ?? []) {
       const far = Math.hypot(post.x - px, post.z - pz) - post.radius;
       open *= 1 - post.shade * Math.exp(-Math.max(0, far) * 11);
       if (post.foam) foam = Math.min(foam, far);
     }
-    data.set([coast > 0 ? beach + 0.012 * rough * smooth(0, 0.1, coast) * (1 - smooth(BEACH, 0.3, coast)) : Math.min(bed, WATER), open, coast, foam], i * 4);
+    data[i * 4] = coast > 0 ? beach + 0.012 * rough * smooth(0, 0.1, coast) * (1 - smooth(BEACH, 0.3, coast)) : Math.min(bed, WATER);
+    data[i * 4 + 1] = open;
+    data[i * 4 + 2] = coast;
+    data[i * 4 + 3] = foam;
   }
   return { width, height, data };
 }
@@ -157,8 +182,8 @@ interface Peak {
 /** Steps of the net of a mountain along one cell. */
 const NET = 9;
 
-/** All mountains of the map in one shape: flat facets, as on the other models. */
-export function mountainsOf(land: Land): Shape {
+/** All mountains of the map in one shape, or those of one cell: flat facets, as on the other models. */
+export function mountainsOf(land: Land, only?: number): Shape {
   const shape: Shape = { vertices: [], triangles: [] };
   const isMountain = (column: number, row: number): boolean =>
     column >= 0 && row >= 0 && column < land.width && row < land.height && land.kinds[row * land.width + column] === GROUND.mountain;
@@ -179,9 +204,20 @@ export function mountainsOf(land: Land): Shape {
       if (isMountain(column, row + 1)) add(0.1 * (luck(8) - 0.5), 0.5, 0.72, 2);
     }
   }
+  // Of a peak that is farther away than this nothing is above the ground.
+  const near = new Map<string, Peak[]>();
+  const around = (x: number, z: number): Peak[] => {
+    const key = `${Math.floor(x)} ${Math.floor(z)}`;
+    let list = near.get(key);
+    if (!list) {
+      const [mx, mz] = [Math.floor(x) + 0.5, Math.floor(z) + 0.5];
+      near.set(key, (list = peaks.filter((peak) => Math.max(Math.abs(peak.x - mx), Math.abs(peak.z - mz)) < 1.6)));
+    }
+    return list;
+  };
   const highAt = (x: number, z: number): number => {
     let high = -0.3;
-    for (const peak of peaks) {
+    for (const peak of around(x, z)) {
       const [dx, dz] = [x - peak.x, z - peak.z];
       const angle = Math.atan2(dz, dx) + peak.turn;
       const far = Math.hypot(dx, dz) * (1 + 0.2 * Math.sin(3 * angle) + 0.13 * Math.sin(7 * angle + 1));
@@ -209,15 +245,15 @@ export function mountainsOf(land: Land): Shape {
     for (const point of [a, b, c]) {
       // It is darker near the ground and between the ridges.
       const [x, z] = [point[0] + land.width / 2, point[2] + land.height / 2];
-      const around = [0, 1, 2, 3, 4, 5].reduce((sum, k) => sum + highAt(x + 0.17 * Math.cos(k * 1.047), z + 0.17 * Math.sin(k * 1.047)), 0) / 6;
-      const light = Math.min(1, Math.max(0.25, 0.82 + 1.6 * (point[1] - around - 0.1))) * (0.62 + 0.38 * smooth(0, 0.35, point[1]));
+      const beside = [0, 1, 2, 3, 4, 5].reduce((sum, k) => sum + highAt(x + 0.17 * Math.cos(k * 1.047), z + 0.17 * Math.sin(k * 1.047)), 0) / 6;
+      const light = Math.min(1, Math.max(0.25, 0.82 + 1.6 * (point[1] - beside - 0.1))) * (0.62 + 0.38 * smooth(0, 0.35, point[1]));
       shape.vertices.push({ at: point, up, light, stuff: STUFF.mountain } satisfies Vertex);
     }
     shape.triangles.push(first, first + 1, first + 2);
   };
   for (let row = 0; row < land.height; row++) {
     for (let column = 0; column < land.width; column++) {
-      if (!isMountain(column, row)) continue;
+      if (!isMountain(column, row) || (only !== undefined && only !== row * land.width + column)) continue;
       for (let j = row * NET; j < (row + 1) * NET; j++) {
         for (let i = column * NET; i < (column + 1) * NET; i++) {
           const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)];

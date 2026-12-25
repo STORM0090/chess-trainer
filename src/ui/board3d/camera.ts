@@ -22,7 +22,7 @@ const TALL = 1.42;
 const ASIDE = 3.6;
 
 /** The view angle, from the middle to the edge of the picture. */
-const SLOPE = Math.tan((11 * Math.PI) / 180);
+export const SLOPE = Math.tan((11 * Math.PI) / 180);
 /** Free room around the board, as a part of half the picture. */
 const MARGIN = 0.015;
 

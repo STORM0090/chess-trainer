@@ -16,17 +16,17 @@ export const BASE: Record<Variation, Piece> = { bastion: 'r', thunderer: 'r', pe
 const { sin, cos, PI, hypot } = Math;
 
 /** Turned around the line from left to right: what looked up looks to the near side after a quarter. */
-const tilted = ({ vertices, triangles }: Shape, angle: number): Shape => {
+export const tilted = ({ vertices, triangles }: Shape, angle: number): Shape => {
   const [c, s] = [cos(angle), sin(angle)];
   const turn = ([x, y, z]: Vec): Vec => [x, c * y - s * z, s * y + c * z];
   return { vertices: vertices.map((vertex) => ({ ...vertex, at: turn(vertex.at), up: turn(vertex.up) })), triangles };
 };
 
 /** Turned around the line of sight: what looked up looks to the left after a quarter. */
-const rolled = (shape: Shape, angle: number): Shape => spun(tilted(spun(shape, PI / 2), angle), -PI / 2);
+export const rolled = (shape: Shape, angle: number): Shape => spun(tilted(spun(shape, PI / 2), angle), -PI / 2);
 
 /** Made longer or flatter; the directions of the surface follow. */
-const stretched = ({ vertices, triangles }: Shape, by: Vec): Shape => ({
+export const stretched = ({ vertices, triangles }: Shape, by: Vec): Shape => ({
   vertices: vertices.map((vertex) => {
     const up = vertex.up.map((value, k) => value / (by[k] as number)) as Vec;
     const long = hypot(...up) || 1;
@@ -35,11 +35,11 @@ const stretched = ({ vertices, triangles }: Shape, by: Vec): Shape => ({
   triangles,
 });
 
-const turnedSmall = (path: string, turns = 20): Shape => lathe(path, turns, 0.12);
-const gold = (shape: Shape): Shape => madeOf(STUFF.gold, shape);
+export const turnedSmall = (path: string, turns = 20): Shape => lathe(path, turns, 0.12);
+export const gold = (shape: Shape): Shape => madeOf(STUFF.gold, shape);
 
 /** A stone with six sides and a point, standing on the ground. Every side is flat. */
-function crystal(radius: number, high: number, lean = 0): Shape {
+export function crystal(radius: number, high: number, lean = 0): Shape {
   const shape: Shape = { vertices: [], triangles: [] };
   const corner = (i: number, r: number, y: number): Vec => [r * cos((i * PI) / 3), y, r * sin((i * PI) / 3)];
   const face = (...corners: Vec[]): void => {

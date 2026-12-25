@@ -1,12 +1,34 @@
 // What the graphics chip runs for the 3D sea map: land, water, clouds, and everything that stands there.
-// The wood of the pieces and the soft shadows are those of the trainer (piece3d/shaders.ts).
+// The wood of the pieces is that of the trainer (piece3d/shaders.ts).
 
-import { HEAD, NOISE, PLANK, SHADOW } from '../../ui/piece3d/shaders.ts';
+import { HEAD, NOISE, PLANK } from '../../ui/piece3d/shaders.ts';
 import { STUFF } from './stuff.ts';
 import { GROUND, WATER } from './terrain.ts';
 
 /** What is marked on a cell; several can be together. */
-export const MARK = { last: 1, chosen: 2, target: 4, prize: 8 } as const;
+export const MARK = {
+  last: 1,
+  chosen: 2,
+  target: 4,
+  prize: 8,
+  /** Where an ability works. */
+  use: 16,
+  /** A way into the fog, as far as anybody knows. */
+  maybe: 32,
+  /** Where a pawn becomes somebody else. */
+  crown: 64,
+  /** Where the enemy reaches. */
+  foe: 128,
+  /** Where a shell comes down. */
+  danger: 256,
+  /** What the kraken holds. */
+  arms: 512,
+  /** A touched cell where nobody stands. */
+  spot: 1024,
+} as const;
+
+/** How many walking pieces and ships the shaders know. */
+export const MOST = { walking: 4, hulls: 6 } as const;
 
 const float = (value: number): string => (Number.isInteger(value) ? `${value}.` : String(value));
 
@@ -15,6 +37,22 @@ const LOOK = `
 uniform vec3 eye, sun, sunlight, sky, floor_, rim, mirror;
 uniform float exposure, time;
 uniform vec2 size;`;
+
+/** How much of the sun arrives: 16 looks into the depth picture, turned a little at every pixel. */
+const SHADOW = `
+uniform sampler2DShadow depth;
+uniform mat4 lamp;
+/** The picture of the shadows covers maps of any size; this keeps their edges equally soft. */
+uniform vec2 spread;
+float lit(vec3 p, float soft) {
+  vec3 q = (lamp * vec4(p, 1)).xyz * .5 + .5;
+  float spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), sum = 0.;
+  for (int i = 0; i < 16; i++) {
+    float r = sqrt((float(i) + .5) / 16.) * soft, a = float(i) * 2.4 + spin;
+    sum += texture(depth, vec3(q.xy + r * spread * vec2(cos(a), sin(a)), min(q.z, 1.)));
+  }
+  return sum / 16.;
+}`;
 
 const LIGHT = `
 ${LOOK}
@@ -63,6 +101,13 @@ vec3 shown(vec3 c) {
   c *= exposure;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+}
+/** For every place: how much cloud lies on it, and how much of the mist over land that is known but not seen now. */
+uniform sampler2D veil;
+/** What is only remembered is pale and dim. */
+vec3 misty(vec3 c, vec2 p) {
+  float mist = textureLod(veil, p / size + .5, 0.).g;
+  return mix(c, mix(vec3(dot(c, vec3(.3, .55, .15))), c, .42) * vec3(.5, .54, .6) + vec3(.03, .036, .046), mist);
 }`;
 
 const SWELL = `
@@ -77,30 +122,54 @@ const MAP = `
 uniform sampler2D ground, cells;
 /** Height, light, the way to the coast (more than 0 on land), the way to the nearest foam. */
 vec4 groundAt(vec2 p) { return textureLod(ground, p / size + .5, 0.); }
-/** What the cell is, how wide the foot is that stands there, its marks, how much fog lies on it. */
+/** What the cell is, how wide the foot is that stands there, its marks, how burnt it is. */
 vec4 cellAt(vec2 p) {
   return texelFetch(cells, ivec2(clamp(floor(p + size * .5), vec2(0), size - 1.)), 0);
 }`;
 
 /** Marks on a cell, for land and water. */
 const MARKS = `
-uniform vec3 walking[3];
+uniform vec3 walking[${MOST.walking}];
+/** A line around a castle: its middle, how far it runs from there, and 1 when it is shown. */
+uniform vec4 walls;
+/** A disc with a light rim. */
+vec3 disc(vec3 base, float far, float wide, float fine, vec3 tone, float bright) {
+  base = mix(base, vec3(.95, .93, .82) * bright, .8 * smoothstep(wide * 1.29 + fine, wide * 1.29 - fine, far));
+  return mix(base, tone * bright, .95 * smoothstep(wide + fine, wide - fine, far));
+}
 vec3 marked(vec3 base, vec2 p, int marks, float bright) {
   vec2 q = fract(p + size * .5) - .5;
   float far = length(q), edge = max(abs(q.x), abs(q.y)), fine = max(fwidth(p.x), fwidth(p.y)) * .8 + .002;
+  // Seen from far away the discs are larger, or nobody would see them.
+  float wide = max(.12, min(fine * 8., .2)), band = max(.03, min(fine * 2., .06));
+  if ((marks & ${MARK.foe}) != 0) base = mix(base, vec3(.62, .05, .03) * bright, .3 + .4 * smoothstep(.36, .5, edge));
+  if ((marks & ${MARK.arms}) != 0) base = mix(base, vec3(.5, .03, .22) * bright, .34 + .5 * smoothstep(.34, .5, edge));
+  if ((marks & ${MARK.spot}) != 0) base = mix(base, vec3(.95, .93, .82) * bright, .8 * smoothstep(fine, -fine, abs(edge - .455) - .018));
   if ((marks & ${MARK.last}) != 0) base = mix(base, vec3(.72, .47, .1) * bright, .16 + .5 * smoothstep(.3, .5, edge));
   if ((marks & ${MARK.chosen}) != 0) base = mix(base, vec3(.95, .62, .12) * bright, .3 + .6 * smoothstep(fine, -fine, abs(edge - .455) - .022));
-  if ((marks & ${MARK.target}) != 0) {
-    base = mix(base, vec3(.95, .93, .82) * bright, .8 * smoothstep(.155 + fine, .155 - fine, far));
-    base = mix(base, vec3(.05, .3, .09) * bright, .95 * smoothstep(.12 + fine, .12 - fine, far));
+  if ((marks & ${MARK.target}) != 0) base = disc(base, far, wide, fine, vec3(.05, .3, .09), bright);
+  if ((marks & ${MARK.use}) != 0) base = disc(base, far, wide * 1.15, fine, vec3(.9, .3, .02), bright);
+  if ((marks & ${MARK.maybe}) != 0) base = mix(base, vec3(.95, .93, .82) * bright, .9 * smoothstep(fine, -fine, abs(far - wide * 1.2) - band * .8));
+  if ((marks & ${MARK.crown}) != 0) base = disc(base, far * (1. - .24 * cos(5. * atan(q.x, -q.y))), wide * 1.35, fine, vec3(.95, .6, .1), bright);
+  if ((marks & ${MARK.prize}) != 0) base = mix(base, vec3(.85, .06, .03) * bright, .95 * smoothstep(fine, -fine, abs(far - .435) - band));
+  if ((marks & ${MARK.danger}) != 0) {
+    float lines = smoothstep(fine, -fine, min(abs(q.x), abs(q.y)) - band * .7) * smoothstep(.16, .2, far) * smoothstep(.5, .47, edge);
+    base = mix(base, vec3(.9, .05, .02) * bright, .95 * max(lines, smoothstep(fine, -fine, abs(far - .33) - band)));
   }
-  if ((marks & ${MARK.prize}) != 0) base = mix(base, vec3(.85, .06, .03) * bright, .95 * smoothstep(fine, -fine, abs(far - .435) - .03));
   return base;
+}
+/** The line in front of the walls of the enemy, where a pawn wants to go. */
+vec3 walled(vec3 base, vec2 p, float bright) {
+  if (walls.w < .5) return base;
+  vec2 q = abs(p - walls.xy);
+  float fine = max(fwidth(p.x), fwidth(p.y)) + .002, off = abs(max(q.x, q.y) - walls.z), along = q.x > q.y ? p.y : p.x;
+  float dash = smoothstep(.3, .24, abs(fract(along * 1.5) - .5));
+  return mix(base, vec3(.95, .62, .12) * bright, .9 * dash * smoothstep(fine, -fine, off - max(.045, fine)));
 }
 /** Little light reaches the ground right beside a foot. */
 float beside(vec2 p, float foot) {
   float shade = foot > 0. ? exp(-max(length(fract(p + size * .5) - .5) - foot, 0.) * 12.) : 0.;
-  for (int i = 0; i < 3; i++) if (walking[i].z > 0.) shade = max(shade, exp(-max(length(p - walking[i].xy) - walking[i].z, 0.) * 12.));
+  for (int i = 0; i < ${MOST.walking}; i++) if (walking[i].z > 0.) shade = max(shade, exp(-max(length(p - walking[i].xy) - walking[i].z, 0.) * 12.));
   return 1. - .6 * shade;
 }`;
 
@@ -112,16 +181,18 @@ in vec3 at, up;
 in float light;
 /** Where the foot is, and its size. */
 in vec4 spot;
-/** Turned by this angle; 1 for White; a number of its own; how strongly its edge glows, less than 0 in red. */
+/** Turned by this angle; 1 for White, 0 for Black, 2 for nobody's; a number of its own; how strongly its edge glows, less than 0 in red. */
 in vec4 state;
 /** Tipped over along x and z by so many radians; how much of it is gone; how much it bends in the wind. */
 in vec4 lean;
+/** How tired it looks; how much ice is on it; how much it shines by itself. */
+in vec4 more;
 uniform mat4 camera;
 uniform float time;
 out vec3 wood, place, facing, straight;
 out float open, gone;
 flat out int stuff;
-flat out vec4 own;
+flat out vec4 own, extra;
 flat out vec2 turned;
 vec3 tipped(vec3 p, vec2 by) {
   float angle = length(by);
@@ -138,10 +209,16 @@ void main() {
   stuff = int(light * .5 + .02);
   open = light - 2. * float(stuff);
   own = state;
+  extra = more;
   gone = lean.z;
   vec3 p = at * spot.w;
   float seed = state.z * 6.28 + spot.x * .9 + spot.z * .6;
-  if (lean.w > 0.) {
+  if (stuff == ${STUFF.flesh} || stuff == ${STUFF.pale}) {
+    // An arm of the kraken gropes about, its tip most of all.
+    float free_ = lean.w * p.y * p.y;
+    p.x += free_ * .16 * sin(time * 1.5 + seed + p.y * 2.4);
+    p.z += free_ * .12 * sin(time * 1.1 + seed * 1.7 + p.y * 1.9);
+  } else if (lean.w > 0.) {
     // The trunk bends a little, the leaves tremble.
     float gust = .6 + .4 * sin(time * .53 + spot.x * .5);
     p.xz += lean.w * p.y * p.y * gust * vec2(.16 + .1 * sin(time * 1.5 + seed), .07 * sin(time * 1.15 + seed * 2.));
@@ -167,7 +244,7 @@ export const THING_COLOURS = `${HEAD}
 in vec3 wood, place, facing, straight;
 in float open, gone;
 flat in int stuff;
-flat in vec4 own;
+flat in vec4 own, extra;
 flat in vec2 turned;
 ${LIGHT}
 uniform vec3 white, white2, black, black2, whiteCloth, blackCloth, whiteRoof, blackRoof, rock, snow, stone, leaf, darkLeaf, timber, grass;
@@ -175,12 +252,12 @@ out vec4 colour;
 void main() {
   if (gone > 0. && noise(wood * 14.) < gone * 1.1) discard;
   vec3 n = normalize(facing), v = normalize(eye - place);
-  bool light = own.y > .5;
+  bool light = own.y > .5 && own.y < 1.5, nobody = own.y > 1.5;
   float rough, glow = 0.;
   Surface s = Surface(vec3(.5), n, 0., 0., 0.);
   if (stuff == ${STUFF.piece}) {
     float grain = plank(wood, rough);
-    s.base = mix(light ? white : black, light ? white2 : black2, grain) * (1. - .14 * rough) * (light ? .62 : 1.);
+    s.base = nobody ? mix(vec3(.17, .013, .011), vec3(.045, .005, .005), grain) * (1. - .14 * rough) : mix(light ? white : black, light ? white2 : black2, grain) * (1. - .14 * rough) * (light ? .62 : 1.);
     s.gloss = 1. - .3 * rough;
   } else if (stuff <= ${STUFF.darkWood} || stuff == ${STUFF.bark}) {
     // Planks: fine fibres along the thing, and every one a little different.
@@ -190,10 +267,10 @@ void main() {
     if (stuff == ${STUFF.bark}) s.base = timber * vec3(.62, .66, .72) * (.55 + .8 * noise(wood * vec3(30., 9., 30.)));
     else s.gloss = .22;
   } else if (stuff == ${STUFF.cloth}) {
-    s.base = (light ? whiteCloth : blackCloth) * (.86 + .2 * noise(wood * vec3(26., 70., 26.)));
+    s.base = (light ? whiteCloth : nobody ? vec3(.021, .019, .022) : blackCloth) * (.86 + .2 * noise(wood * vec3(26., 70., 26.)));
     s.through = .8;
   } else if (stuff == ${STUFF.blackCloth}) {
-    s.base = blackCloth * (.8 + .4 * noise(wood * 50.));
+    s.base = (nobody ? vec3(.021, .019, .022) : blackCloth) * (.8 + .4 * noise(wood * 50.));
     s.through = .4;
   } else if (stuff == ${STUFF.stone}) {
     // Blocks of stone with joints, each with a tone of its own.
@@ -230,6 +307,18 @@ void main() {
     s.base = vec3(.42, .66, .82) * (.8 + .4 * noise(wood * 12.));
     s.through = .9;
     s.gloss = .9;
+  } else if (stuff == ${STUFF.flesh}) {
+    // The skin of the kraken: wet, with pale spots.
+    float spots = smoothstep(.62, .72, noise(wood * 13. + own.z * 5.));
+    s.base = mix(vec3(.105, .016, .05), vec3(.21, .04, .09), noise(wood * 5.)) * (.75 + .5 * noise(wood * 34.));
+    s.base = mix(s.base, vec3(.42, .17, .19), .55 * spots);
+    s.gloss = .95;
+    s.through = .12;
+  } else if (stuff == ${STUFF.pale}) {
+    s.base = vec3(.56, .33, .32) * (.8 + .3 * noise(wood * 40.));
+    s.gloss = .6;
+  } else if (stuff == ${STUFF.coal}) {
+    s.base = vec3(.018, .015, .013) * (.5 + 1.2 * noise(wood * 40.));
   } else {
     // Mountains: layers of rock, snow where it can lie.
     float layer = noise(vec3(place.x * 3., place.y * 17. + noise(place * 5.) * 3., place.z * 3.));
@@ -239,9 +328,20 @@ void main() {
     s.base = mix(s.base, snow, white_);
     s.gloss = .12 * white_;
   }
+  if (extra.y > 0.) {
+    // Ice has grown over it, from the foot upwards.
+    float cold = extra.y * (.62 + .38 * noise(wood * 15.));
+    s.base = mix(s.base, vec3(.42, .64, .8), cold * .8);
+    s.gloss = mix(s.gloss, 1., cold);
+    s.metal *= 1. - cold;
+    s.through = max(s.through, .5 * cold);
+  }
   float seen = dot(n, sun) > 0. || s.through > 0. ? lit(place + n * .02, .0032) : 0.;
-  vec3 c = shine(s, v, open, seen);
+  vec3 c = shine(s, v, open, seen) + vec3(1., .62, .2) * extra.z;
   c = shown(c);
+  // Who has acted in this turn is pale, and without a shine.
+  c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.66, .68, .72) + .06, extra.x);
+  c = misty(c, place.xz);
   // A piece that is chosen has a bright edge, whatever stands behind it.
   c = mix(c, own.w < 0. ? vec3(1., .12, .06) : vec3(1., .83, .35), abs(own.w) * (.12 + .75 * pow(1. - max(dot(n, v), 0.), 2.)));
   colour = vec4(c, 1);
@@ -296,14 +396,15 @@ void main() {
     base = mix(base, paved, smoothstep(.02, .06, here.z));
     bump = .1;
   } else if (kind == ${GROUND.mountain}) base = mix(base, rock * (.6 + .6 * small), .75 * smoothstep(.0, .12, here.z));
+  base = mix(base, vec3(.02, .016, .013) * (.6 + small), cell.w * smoothstep(.55, .28, length(q) + .3 * (small - .5)));
   // The lines between the cells.
   float line = smoothstep(fine + .012, .004, .5 - max(abs(q.x), abs(q.y)));
   base *= 1. - .28 * line;
-  base = marked(base, p, int(cell.z + .5), 1.);
+  base = walled(marked(base, p, int(cell.z + .5), 1.), p, 1.);
   n = normalize(n + bump * vec3(noise(vec3(p * 38., 7.)) - .5, 0, noise(vec3(p * 38., 9.)) - .5));
   float seen = lit(place + vec3(0, .012, 0), .0042);
   Surface s = Surface(base, n, 0., 0., 0.);
-  colour = vec4(shown(shine(s, normalize(eye - place), here.y * beside(p, cell.y), seen)), 1);
+  colour = vec4(misty(shown(shine(s, normalize(eye - place), here.y * beside(p, cell.y), seen)), p), 1);
 }`;
 
 /* Water */
@@ -330,7 +431,9 @@ uniform sampler2D ripple;
 uniform vec3 swallow, deep, foam, sand, rock;
 uniform float rough, glitter, lace, squares;
 /** Ships: the place, and the way they look, as long as they are. */
-uniform vec4 hulls[4];
+uniform vec4 hulls[${MOST.hulls}];
+/** The kraken under water: its place, how dark its shadow is, and how it lies. */
+uniform vec4 beast;
 out vec4 colour;
 void main() {
   vec2 p = place.xz;
@@ -363,8 +466,16 @@ void main() {
   vec2 q = fract(p + size * .5) - .5;
   float fine = max(fwidth(p.x), fwidth(p.y));
   c = mix(c, c * 1.35 + vec3(.012), .5 * smoothstep(fine + .012, .004, .5 - max(abs(q.x), abs(q.y))));
+  if (beast.z > 0.) {
+    vec2 off = p - beast.xy;
+    float r = length(off), a = atan(off.y, off.x) + beast.w;
+    float arm = .5 + .5 * cos(a * 7. + 1.1 * sin(r * 4.5 - t * 1.2));
+    float dark = max(smoothstep(.5, .28, r + .1 * sin(a * 2. + t * .7)), smoothstep(.25, .8, arm) * smoothstep(1.35, .5, r));
+    c = mix(c, vec3(.012, .004, .016), .82 * beast.z * dark);
+  }
   int marks = int(cell.z + .5);
   if (marks != 0) c = marked(c, p, marks, .9);
+  c = walled(c, p, .9);
   c *= beside(p, 0.);
   // What it mirrors: the sky, and the sun on every small wave.
   vec3 ray = reflect(-v, n);
@@ -388,7 +499,7 @@ void main() {
     white = max(white, ring * whole * smoothstep(.45, .78, net + ring * .14) * .7);
   }
   // Around the hulls, and behind those that sail.
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < ${MOST.hulls}; i++) {
     float span = length(hulls[i].zw);
     if (span < .01) continue;
     vec2 way = hulls[i].zw / span, off = p - hulls[i].xy;
@@ -404,7 +515,7 @@ void main() {
   white = clamp(white * lace, 0., 1.);
   Surface s = Surface(foam, normalize(vec3(-slope.x, 1.6, -slope.y)), 0., 0., .3);
   c = mix(c, shine(s, v, here.y, seen), white * .92);
-  colour = vec4(shown(c), 1);
+  colour = vec4(misty(shown(c), p), 1);
 }`;
 
 /* The frame and the table */
@@ -425,10 +536,11 @@ ${LIGHT}
 uniform vec3 frame, frame2, inlay;
 uniform sampler2D letters;
 out vec4 colour;
+/** The picture has eight letters and numbers in a row, and eight rows. */
 float letter(vec2 q, float number) {
   vec2 at = q / .27 + .5;
   if (min(at.x, at.y) < 0. || max(at.x, at.y) > 1.) return 0.;
-  return texture(letters, vec2((number + at.x) / 16., at.y)).r;
+  return texture(letters, (vec2(mod(number, 8.), floor(number / 8.)) + at) / 8.).r;
 }
 void main() {
   vec2 p = place.xz, side = abs(p), half_ = size * .5;
@@ -442,7 +554,7 @@ void main() {
     vec2 q = across ? vec2(p.x, fract(p.y + half_.y) - .5) : vec2(fract(p.x + half_.x) - .5, p.y);
     float ink = 0.;
     if (!across && side.x < half_.x) ink = letter(vec2(q.x, p.y - sign(p.y) * (half_.y + .23)) * sign(p.y), floor(p.x + half_.x));
-    if (across && side.y < half_.y) ink = letter(vec2(p.x + -sign(p.x) * (half_.x + .23), q.y) * -sign(p.x), 8. + size.y - 1. - floor(p.y + half_.y));
+    if (across && side.y < half_.y) ink = letter(vec2(p.x + -sign(p.x) * (half_.x + .23), q.y) * -sign(p.x), size.x + size.y - 1. - floor(p.y + half_.y));
     s.base = mix(s.base, inlay, max(band, ink * .85));
     s.metal = band * .85;
   }
@@ -464,14 +576,15 @@ export const TABLE_COLOURS = `${HEAD}
 in vec2 at;
 ${LIGHT}
 uniform vec3 table, table2, corners[3];
-uniform float edge, below;
+uniform vec2 edge;
+uniform float below;
 out vec4 colour;
 void main() {
   // Where the line of sight meets the table; the eye never looks up.
   vec3 way = corners[0] + corners[1] * at.x + corners[2] * at.y;
   vec2 p = eye.xz + way.xz * (below - eye.y) / min(way.y, -.02);
-  float far = length(p) / (edge * 2.3);
-  vec3 base = mix(table, table2, smoothstep(.25, 1.35, far + .1 * dot(normalize(sun.xz), -p) / edge));
+  float half_ = max(edge.x, edge.y), far = length(p) / (half_ * 2.3);
+  vec3 base = mix(table, table2, smoothstep(.25, 1.35, far + .1 * dot(normalize(sun.xz), -p) / half_));
   base *= .93 + .14 * noise(vec3(p * vec2(70., 70.), 1.));
   // The shadow of the board: soft right beside it, longer away from the sun.
   vec2 q = abs(p) - edge, away = abs(p + sun.xz / sun.y * .32) - edge;
@@ -485,66 +598,116 @@ void main() {
 /** How high the clouds over the hidden cells go. */
 const TOP = 1.02;
 
-export const CLOUD_POINTS = `${HEAD}
-in vec3 at;
-/** The middle of the cell. */
-in vec2 cell;
-uniform mat4 camera;
-out vec3 place;
-flat out vec2 low;
+export const SCREEN_POINTS = `${HEAD}
+in vec2 corner;
+out vec2 at;
 void main() {
-  low = cell - .5;
-  place = vec3(cell.x + at.x * .5, mix(${float(WATER - 0.02)}, ${float(TOP)}, at.y), cell.y + at.z * .5);
-  gl_Position = camera * vec4(place, 1);
+  at = corner;
+  gl_Position = vec4(corner, 0, 1);
 }`;
 
+/** How far away something is, along the axis of the eye. */
+const FAR = `
+uniform sampler2D depths;
+/** The nearest and the farthest distance that is drawn. */
+uniform vec2 range;
+float farAt(vec2 uv) {
+  float z = 2. * textureLod(depths, uv, 0.).r - 1.;
+  return 2. * range.x * range.y / (range.y + range.x - z * (range.y - range.x));
+}`;
+
+/** Clouds over all hidden cells, from the eye to what stands there. It is drawn small and laid over the picture afterwards. */
 export const CLOUD_COLOURS = `${HEAD}
-in vec3 place;
-flat in vec2 low;
+in vec2 at;
 precision highp sampler3D;
 ${LOOK}
+${FAR}
 uniform sampler3D billow;
 uniform sampler2D veil;
-uniform vec3 cloud, cloudShade;
+uniform vec3 cloud, cloudShade, corners[3];
 out vec4 colour;
 float thick(vec3 p) {
-  float hidden = texture(veil, p.xz / size + .5).r;
-  if (hidden <= .1) return 0.;
+  vec2 hidden = textureLod(veil, p.xz / size + .5, 0.).rg;
+  if (hidden.x + hidden.y <= .02) return 0.;
   vec3 drift = vec3(time * .021, time * -.004, time * .012);
-  float big = texture(billow, p * vec3(.31, .4, .31) + drift).r;
-  float cover = smoothstep(.3, .98, hidden + .5 * (big - .62));
-  if (cover <= 0.) return 0.;
-  float small = texture(billow, p * vec3(1.05, 1.2, 1.05) + drift * 2.3 + .4).r;
-  float high = cover * (.3 + 1.02 * big);
-  return clamp((high - p.y - .12) * 3.4 + (small - .55) * 1.7, 0., 1.) * smoothstep(0., .35, cover);
+  float big = textureLod(billow, p * vec3(.31, .4, .31) + drift, 0.).r;
+  float cover = smoothstep(.3, .98, hidden.x + .5 * (big - .62));
+  if (cover + hidden.y <= 0.) return 0.;
+  float small = textureLod(billow, p * vec3(1.05, 1.2, 1.05) + drift * 2.3 + .4, 0.).r;
+  // Towards the frame the clouds get lower, like a cushion.
+  float rim = min(size.x * .5 - abs(p.x), size.y * .5 - abs(p.z));
+  float high = cover * (.3 + 1.02 * big) * mix(.42, 1., smoothstep(0., .6, rim));
+  float full = clamp((high - p.y - .12) * 3.4 + (small - .55) * 1.7, 0., 1.) * smoothstep(0., .35, cover);
+  // Mist creeps over the ground that nobody sees now.
+  float creeps = .13 * hidden.y * clamp((.05 + .42 * hidden.y * big - p.y) * 6. + (small - .55) * 1.5, 0., 1.);
+  return max(full, creeps);
 }
 void main() {
-  vec3 way = normalize(place - eye);
-  // Where the line of sight leaves the box of this cell.
-  vec3 lowest = vec3(low.x, ${float(WATER - 0.02)}, low.y), highest = vec3(low.x + 1., ${float(TOP)}, low.y + 1.);
-  vec3 ends = max((lowest - place) / way, (highest - place) / way);
-  float last = min(ends.x, min(ends.y, ends.z));
-  const int STEPS = 9;
-  float stride = last / float(STEPS), left = 1.;
+  vec3 way = corners[0] + corners[1] * at.x + corners[2] * at.y;
+  way += vec3(lessThan(abs(way), vec3(1e-5))) * 1e-5;
+  vec3 low = vec3(-size.x * .5, ${float(WATER - 0.02)}, -size.y * .5), high = vec3(size.x * .5, ${float(TOP)}, size.y * .5);
+  vec3 one = (low - eye) / way, two = (high - eye) / way, near_ = min(one, two), far_ = max(one, two);
+  float first = max(max(near_.x, near_.y), near_.z), last = min(min(far_.x, far_.y), far_.z), stands = farAt(at * .5 + .5);
+  bool falls = last < stands && far_.y <= min(far_.x, far_.z);
+  last = min(last, stands);
+  colour = vec4(0);
+  if (last <= first) return;
+  const float STEPS = 26.;
+  float long_ = length(way), count = clamp(ceil((last - first) * long_ / .1), 1., STEPS), stride = (last - first) / count, left = 1.;
   float start = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
   vec3 sum = vec3(0);
-  for (int i = 0; i < STEPS; i++) {
-    vec3 p = place + way * stride * (float(i) + start);
+  for (float i = 0.; i < count; i++) {
+    vec3 p = eye + way * (first + stride * (i + start));
     float d = thick(p);
     if (d <= .01) continue;
     float lit_ = clamp(1.1 - thick(p + sun * .16) * .75 - thick(p + sun * .42) * .4, 0., 1.);
     vec3 tone = mix(cloudShade, cloud, lit_ * (.45 + .55 * smoothstep(-.1, .75, p.y)));
-    float hides = 1. - exp(-d * stride * 15.);
+    float hides = 1. - exp(-d * stride * long_ * 15.);
     sum += tone * hides * left;
     left *= 1. - hides;
     if (left < .02) break;
   }
-  if (left > .995) discard;
+  if (falls && left > 0.) {
+    // Nothing shines through where all is hidden: the land below is not known.
+    float whole = smoothstep(.8, .95, textureLod(veil, (eye + way * last).xz / size + .5, 0.).r);
+    sum += cloudShade * left * whole;
+    left *= 1. - whole;
+  }
   float all = 1. - left;
+  if (all < .004) return;
   vec3 c = sum / all * 1.02;
   c *= exposure;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
   colour = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) * all, all);
+}`;
+
+/** The picture with the clouds over it. Every point takes those clouds beside it that end at the same distance. */
+export const WHOLE_COLOURS = `${HEAD}
+in vec2 at;
+${FAR}
+uniform sampler2D colours, clouds;
+/** Points of the picture of the clouds; 0 when there are none. */
+uniform vec2 coarse;
+out vec4 colour;
+void main() {
+  vec2 uv = at * .5 + .5;
+  vec3 c = textureLod(colours, uv, 0.).rgb;
+  if (coarse.x > 0.) {
+    float here = farAt(uv), all = 0.;
+    vec2 spot = uv * coarse - .5, corner = floor(spot), part = spot - corner;
+    vec4 sum = vec4(0);
+    for (int y = -1; y <= 2; y++) {
+      for (int x = -1; x <= 2; x++) {
+        vec2 off = vec2(x, y) - part, q = (corner + vec2(x, y) + .5) / coarse;
+        float weight = exp(-dot(off, off) * .9) / (.03 + abs(farAt(q) - here));
+        sum += textureLod(clouds, q, 0.) * weight;
+        all += weight;
+      }
+    }
+    sum /= all;
+    c = c * (1. - sum.a) + sum.rgb;
+  }
+  colour = vec4(c, 1);
 }`;
 
 /* Dust and spray */

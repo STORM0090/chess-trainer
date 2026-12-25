@@ -128,6 +128,10 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   for (const cell of hidden) veil[cell] = 1;
   let veiled = true;
   const veiledDecor = decor.things.filter(({ x, z }) => hidden.has(cellAt(LAND, x, z)));
+  const settled: Thing[] = [
+    ...decor.things.filter((thing) => !veiledDecor.includes(thing)),
+    { shape: 'mountains', x: 0, y: 0, z: 0, size: 1, turn: 0, white: true, seed: 0, wide: 9 },
+  ];
 
   let playing = false;
   let step = 0;
@@ -206,10 +210,10 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   };
 
   /** Hands over what stands where at this moment. */
-  const arrange = (now: number): { things: Thing[]; feet: Float32Array; marks: Uint8Array; walking: number[]; hulls: number[] } => {
-    const things: Thing[] = [];
+  const arrange = (now: number): { things: Thing[]; feet: Float32Array; marks: Uint16Array; walking: number[]; hulls: number[] } => {
+    const things: Thing[] = [...settled];
     const feet = new Float32Array(count);
-    const marks = new Uint8Array(count);
+    const marks = new Uint16Array(count);
     const walking: number[] = [];
     const hulls: number[] = [];
     const add = (man: Man, x: number, y: number, z: number, more: Partial<Thing> = {}, sailing = 0, way?: number): void => {
@@ -227,7 +231,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         const [nod, roll] = [(at(0.4, 0) - at(-0.4, 0)) * 1.6, (at(0, 0.25) - at(0, -0.25)) * 2.2 + 0.035 * Math.sin(time * 0.9 + id)];
         const tip: [number, number] = [-bow[0] * nod - side[0] * roll, -bow[1] * nod - side[1] * roll];
         things.push({ shape: white ? 'ship' : 'pirate', x, y: WATER - 0.03 + swellAt(x, z) * 1.3 + y, z, size: 1, turn, white, seed: id / 20, tip, ...more });
-        if (hulls.length < 16) hulls.push(x, z, bow[0] * (1 + sailing), bow[1] * (1 + sailing));
+        hulls.push(x, z, bow[0] * (1 + sailing), bow[1] * (1 + sailing));
         return;
       }
       const turn = (white ? 0 : Math.PI) + (TURN[baseOf(sort)] ?? 0);
@@ -346,9 +350,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         glow: -0.5 * Math.exp(-passed / 220),
       });
     }
-    while (walking.length < 9) walking.push(0);
-    while (hulls.length < 16) hulls.push(0);
-    return { things, feet, marks, walking: walking.slice(0, 9), hulls: hulls.slice(0, 16) };
+    return { things, feet, marks, walking, hulls };
   };
   let landedAt: { id: number; at: number; way: [number, number] } | undefined;
   const dustOf = (): Vec => [0.62 * Math.sqrt(look.sand[0] * 1.6), 0.58 * Math.sqrt(look.sand[1] * 1.8), 0.5 * Math.sqrt(look.sand[2] * 2)];
@@ -595,7 +597,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
     for (const [name, shape] of shapes) picture.shape(name, shape);
     for (const [name, shape] of props) picture.shape(name, shape);
     picture.shape('mountains', mountainsOf(LAND));
-    picture.settle([...decor.things.filter((thing) => !veiledDecor.includes(thing)), { shape: 'mountains', x: 0, y: 0, z: 0, size: 1, turn: 0, white: true, seed: 0 }], decor.posts);
+    picture.ground(decor.posts);
     before = 0;
     return true;
   };

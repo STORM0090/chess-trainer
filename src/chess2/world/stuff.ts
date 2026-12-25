@@ -23,4 +23,9 @@ export const STUFF = {
   /** The mountains, which are not models but made with the land. */
   mountain: 15,
   ice: 16,
+  /** The kraken: its skin, and the suckers of its arms. */
+  flesh: 17,
+  pale: 18,
+  /** What a shell has left of a tree. */
+  coal: 19,
 } as const;
