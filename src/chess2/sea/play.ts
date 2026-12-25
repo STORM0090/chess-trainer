@@ -1,75 +1,36 @@
 // What an order does, and what happens between two turns. `play` is the only way from one state of a
 // battle to the next; the same start and the same orders always give the same battle.
 
+import { BUSH, ISLAND, LAND, NEAR, ROCK, cellNamed, distance, kingCell, nameOf, next, xOf, yOf } from './map.ts';
 import {
-  BUSH,
-  DAM,
-  DX,
-  DY,
-  ICE_FLOE,
-  ICE_WALL,
-  ISLAND,
-  LAND,
-  NEAR,
-  ROCK,
-  SHALLOW,
-  distance,
-  next,
-  xOf,
-  yOf,
-  cellNamed,
-  nameOf,
-} from './map.ts';
-import {
-  BEAVER,
-  BLIZZARD,
-  CATAPULT,
-  CONJURER,
-  DRUMMER,
-  FIRESHIP,
-  FOR_HIRE,
+  BASTION,
   FRIGATE,
+  FROST,
   HEAD_PRICE,
-  HEDGEHOG,
-  JOKER,
   KING,
   KRAKEN,
-  LAMPLIGHTER,
-  MAGNET,
-  MINER,
-  MORTAR,
-  PIRATE,
-  PIRATE_SHIP,
-  RHINO,
-  SOLDIER,
+  KRAKEN_LIVES,
+  PAWN,
+  PETREL,
+  PROMOTIONS,
+  QUEEN,
+  SIREN,
+  THUNDERER,
   isFighter,
   kindOf,
   priceOf,
 } from './kinds.ts';
 import { isSeen, look, viewFor } from './fog.ts';
-import {
-  attacks,
-  canHit,
-  canStand,
-  carriersFor,
-  flightOf,
-  isInCheck,
-  kingFoes,
-  landings,
-  marchEnd,
-  marchers,
-  reach,
-  uses,
-  wayTo,
-} from './moves.ts';
+import { canHit, canStand, carriersFor, isFarLeap, isInCheck, isShielded, kingFoes, landings, reach, uses, wayTo } from './moves.ts';
 import { actBeast } from './beast.ts';
-import { actPirates, bribeOf, nextRaid, ransomOf, sendAway, turnAround } from './pirates.ts';
+import { actPirates, nextRaid } from './pirates.ts';
 import {
   DAWN,
   LAST_ROUND,
   ORDERS,
   SIEGE,
   addPiece,
+  atCastle,
   clone,
   hasShip,
   inCastle,
@@ -80,7 +41,6 @@ import {
   rivalOf,
   type End,
   type Happening,
-  type Mark,
   type Owner,
   type Piece,
   type Side,
@@ -88,11 +48,11 @@ import {
   type State,
 } from './state.ts';
 
-export type Do = 'go' | 'use' | 'land' | 'hire' | 'pay' | 'set' | 'end';
+export type Do = 'go' | 'use' | 'land' | 'end';
 
 /**
- * One order. `from` and `to` are cells. `n` is the passenger for `land`, the kind for `hire`, and for
- * a catapult the cell of the piece it throws.
+ * One order. `from` and `to` are cells. `n` is the passenger for `land`, for `use` the variation whose
+ * ability it is, and for the last step of a pawn what it becomes.
  */
 export interface Order {
   do: Do;
@@ -104,15 +64,13 @@ export interface Order {
 export const order = (what: Do, from = 0, to = 0, n = 0): Order => ({ do: what, from, to, n });
 export const END: Order = order('end');
 
-/** The way orders are saved: "go:j6-j9", "hire:j6-j6:3", "end". */
-export function orderText({ do: what, from, to, n }: Order): string {
-  if (what === 'end' || what === 'pay' || what === 'set') return what;
-  return `${what}:${nameOf(from)}-${nameOf(to)}${n ? `:${n}` : ''}`;
-}
+/** The way orders are saved: "go:j6-j9", "use:g7-h9:33", "end". */
+export const orderText = ({ do: what, from, to, n }: Order): string =>
+  what === 'end' ? what : `${what}:${nameOf(from)}-${nameOf(to)}${n ? `:${n}` : ''}`;
 
 export function parseOrder(text: string): Order | undefined {
-  if (text === 'end' || text === 'pay' || text === 'set') return order(text);
-  const found = /^(go|use|land|hire):([a-t]\d{1,2})-([a-t]\d{1,2})(?::(\d+))?$/.exec(text);
+  if (text === 'end') return END;
+  const found = /^(go|use|land):([a-t]\d{1,2})-([a-t]\d{1,2})(?::(\d+))?$/.exec(text);
   if (!found) return undefined;
   const [from, to] = [cellNamed(found[2] as string), cellNamed(found[3] as string)];
   if ([from, to].some((cell) => cell < 0 || cell >= 500)) return undefined;
@@ -121,20 +79,17 @@ export function parseOrder(text: string): Order | undefined {
 
 const isSame = (a: Order, b: Order): boolean => a.do === b.do && a.from === b.from && a.to === b.to && a.n === b.n;
 
-/** Coins for a new piece. */
-export const hirePrice = (kind: number): number => 2 * priceOf(kind);
-/** How many ships of its own a side may have. */
-export const MOST_SHIPS = 3;
-
 /** Every order for one piece of the side to move, without a look at the king. */
 export function ordersOf(state: State, piece: Piece): Order[] {
-  if (piece.done || piece.frozen > 0) return [];
+  if (piece.done || piece.frozen > 0 || piece.ship !== 0) return [];
   const orders: Order[] = [];
-  if (piece.ship === 0) {
-    reach(state, piece, (to) => orders.push(order('go', piece.at, to)));
-    for (const ship of carriersFor(state, piece)) orders.push(order('go', piece.at, ship.at));
-    uses(state, piece, (to, n) => orders.push(order('use', piece.at, to, n)));
-  }
+  const { at, kind, owner } = piece;
+  reach(state, piece, (to) => {
+    if (kind === PAWN && atCastle(state, rivalOf(owner as Side), to)) for (const officer of PROMOTIONS) orders.push(order('go', at, to, officer));
+    else orders.push(order('go', at, to));
+  });
+  for (const ship of carriersFor(state, piece)) orders.push(order('go', at, ship.at));
+  uses(state, piece, (to, ability) => orders.push(order('use', at, to, ability)));
   return orders;
 }
 
@@ -144,45 +99,12 @@ export function landingsOf(state: State, ship: Piece): Order[] {
   return orders;
 }
 
-/** Where a new piece of this kind may stand: in the own castle, or on the water by an own dock. */
-export function placesFor(state: State, side: Side, kind: number): number[] {
-  if (state.coins[side] < hirePrice(kind) || !FOR_HIRE.includes(kind)) return [];
-  const own = state.pieces.filter((piece) => piece?.owner === side);
-  const { home, most } = kindOf(kind);
-  if (most === 1 && own.some((piece) => piece?.kind === kind)) return [];
-  if (home !== 'water') return state.map.castles[side].filter((cell) => state.board[cell] === 0);
-  if (own.filter((piece) => piece && piece.kind !== KRAKEN && kindOf(piece.kind).home === 'water').length >= MOST_SHIPS) return [];
-  return dockWater(state, side);
-}
-
-function dockWater(state: State, side: Side): number[] {
-  return state.map.docks[side].flatMap((dock) => {
-    const guard = pieceAt(state, dock);
-    if (guard && guard.owner !== side) return [];
-    return (NEAR[dock] as readonly number[]).filter(
-      (cell) => cell >= 0 && isWater(state.terrain[cell] as number) && state.board[cell] === 0,
-    );
-  });
-}
-
-/** Orders that belong to no piece: hiring, and the talk with the pirates. */
-export function campOrders(state: State): Order[] {
-  const { side } = state;
-  if (isInCheck(state, side)) return [];
-  const purse = state.coins[side];
-  return [
-    ...FOR_HIRE.flatMap((kind) => placesFor(state, side, kind).map((cell) => order('hire', cell, cell, kind))),
-    ...(ransomOf(state, side) <= purse ? [order('pay')] : []),
-    ...(bribeOf(state, side) <= purse ? [order('set')] : []),
-  ];
-}
-
 /** Every order of the side to move that leaves its king in peace, as far as this state knows. */
 export function legalOrders(state: State): Order[] {
   const all = state.pieces.flatMap((piece) =>
     piece && piece.owner === state.side && piece.ship === 0 ? [...ordersOf(state, piece), ...landingsOf(state, piece)] : [],
   );
-  const orders = [...all.filter((one) => isSafe(state, one)), ...campOrders(state)];
+  const orders = all.filter((one) => isSafe(state, one));
   return isInCheck(state, state.side) ? orders : [...orders, END];
 }
 
@@ -196,7 +118,6 @@ export function isSafe(state: State, one: Order, view: State = state): boolean {
 /** Is it an order this side may give, by what it sees itself? */
 function isOrder(view: State, one: Order): boolean {
   if (one.do === 'end') return !isInCheck(view, view.side);
-  if (one.do === 'hire' || one.do === 'pay' || one.do === 'set') return campOrders(view).some((other) => isSame(other, one));
   const piece = pieceAt(view, one.from);
   if (!piece || piece.owner !== view.side) return false;
   return (one.do === 'land' ? landingsOf(view, piece) : ordersOf(view, piece)).some((other) => isSame(other, one));
@@ -211,23 +132,22 @@ const tell = (state: State, what: Happening['what'], at: number, more: Omit<Happ
 /** Takes a piece off the board, with everybody it carries. The spoils go to `by`, if it is somebody else. */
 export function takeOff(state: State, victim: Piece, by: Owner | undefined, what: Happening['what'] = 'hit'): void {
   for (const passenger of passengersOf(state, victim)) takeOff(state, passenger, by, 'sink');
-  if (state.board[victim.at] === victim.id) state.board[victim.at] = 0;
-  state.pieces[victim.id] = undefined;
-  tell(state, what, victim.at, { id: victim.id, kind: victim.kind, owner: victim.owner });
-  if (by === undefined || by === 2 || by === victim.owner) return;
-  const price = priceOf(victim.kind);
-  if (victim.owner !== 2) state.spoils[by] += price;
-  if (state.trade) state.coins[by] += price;
+  const { id, kind, owner, at } = victim;
+  if (state.board[at] === id) state.board[at] = 0;
+  state.pieces[id] = undefined;
+  tell(state, what, at, { id, kind, owner });
+  if (owner !== 2 && kindOf(kind).home === 'land') state.lost[owner].push(kind);
+  if (by !== undefined && by !== 2 && by !== owner) state.spoils[by] += priceOf(kind);
 }
 
-/** One blow. True when the victim is gone. */
-export function strike(state: State, victim: Piece, by: Owner | undefined, heavy: boolean, king = false): boolean {
+/** One blow. True when the victim is gone. A king breaks through a shield, or a shield beside him would be mate. */
+export function strike(state: State, victim: Piece, by: Owner | undefined, king = false): boolean {
   if (victim.kind === KRAKEN) {
     hurtBeast(state, victim, by);
     return true;
   }
-  if (victim.shield > 0 && !heavy && !king) {
-    victim.shield--;
+  if (!king && isShielded(state, victim)) {
+    victim.rest = kindOf(BASTION).rest;
     tell(state, 'block', victim.at, { id: victim.id, kind: victim.kind, owner: victim.owner });
     return false;
   }
@@ -242,11 +162,9 @@ function hurtBeast(state: State, head: Piece, by: Owner | undefined): void {
   const hits = beast.hits + 1;
   state.board[head.at] = 0;
   state.pieces[head.id] = undefined;
-  state.beast = hits < kindOf(KRAKEN).shield ? { ...beast, hits, marks: [], rest: 5, id: 0 } : undefined;
+  state.beast = hits < KRAKEN_LIVES ? { ...beast, hits, marks: [], rest: 5, id: 0 } : undefined;
   tell(state, 'dive', head.at, { kind: KRAKEN, owner: 1, n: hits });
-  if (by !== 0) return;
-  state.spoils[0] += HEAD_PRICE;
-  if (state.trade) state.coins[0] += HEAD_PRICE;
+  if (by === 0) state.spoils[0] += HEAD_PRICE;
 }
 
 /** Who has taken a piece is seen by the one who lost it. */
@@ -256,96 +174,72 @@ const showTo = (state: State, side: Owner, piece: Piece): void => {
 
 // --- Movement --------------------------------------------------------------------------------------
 
-/** Puts a piece on a cell and does what comes with it: lamps go out, flags change, chests open. */
+/** Puts a piece on a cell. Whoever is on board goes along, and a chest is opened. */
 function put(state: State, piece: Piece, to: number): void {
   if (piece.ship === 0 && state.board[piece.at] === piece.id) state.board[piece.at] = 0;
   piece.ship = 0;
   piece.at = to;
   state.board[to] = piece.id;
-  // Whoever is on board goes along.
   if (kindOf(piece.kind).room > 0) for (const passenger of passengersOf(state, piece)) passenger.at = to;
-  const { owner } = piece;
-  if (owner === 2) return;
-  const lamp = state.lamps.findIndex((one) => one.at === to && one.owner !== owner);
-  if (lamp >= 0) {
-    state.lamps.splice(lamp, 1);
-    tell(state, 'lamp', to, { n: 0 });
-  }
-  if (state.terrain[to] === ISLAND) {
-    state.terrain[to] = ROCK;
-    const n = state.chests[to] ?? 0;
-    if (state.trade) state.coins[owner] += n;
-    tell(state, 'coins', to, { owner, n });
-  }
+  if (piece.owner !== 2 && state.terrain[to] === ISLAND) openChest(state, piece.owner, to);
 }
 
-/** Mills change their flag when somebody has stopped there. */
-function raiseFlag(state: State, piece: Piece): void {
-  const { owner } = piece;
-  const mill = state.mills.find(({ at }) => at === piece.at);
-  if (!mill || owner === 2 || mill.owner === owner || piece.kind === KING) return;
-  mill.owner = owner;
-  tell(state, 'mill', piece.at, { owner });
+/** What a chest gives this side: the dearest piece it has lost. A queen does not fit into a chest; for whoever has lost nobody there is a pawn. */
+export function chestFor(state: State, side: Side): number {
+  // Of two that cost the same it is the one lost last.
+  return state.lost[side].reduce((best, kind) => (kind !== QUEEN && priceOf(kind) >= priceOf(best) ? kind : best), PAWN);
 }
 
-/** A mine of somebody else under the feet. True when the walk ends here. */
-function treadOn(state: State, piece: Piece): boolean {
-  const mine = state.mines.findIndex(({ at, owner }) => at === piece.at && owner !== piece.owner);
-  if (mine < 0) return false;
-  const [{ owner }] = state.mines.splice(mine, 1) as [Mark];
-  tell(state, 'boom', piece.at);
-  if (piece.kind !== KING) strike(state, piece, owner, false);
-  return true;
+/** The piece from a chest stands in the own castle, as close to the king as there is room. */
+function openChest(state: State, side: Side, at: number): void {
+  state.terrain[at] = ROCK;
+  const kind = chestFor(state, side);
+  const lost = state.lost[side].lastIndexOf(kind);
+  if (lost >= 0) state.lost[side].splice(lost, 1);
+  tell(state, 'chest', at, { owner: side, kind });
+  const home = kingCell(state.map, side);
+  const [cell] = state.board.reduce<number[]>((free, id, to) => (id === 0 && canStand('land', state.terrain[to] as number) ? [...free, to] : free), [])
+    .sort((a, b) => distance(a, home) - distance(b, home) || a - b);
+  if (cell === undefined) return;
+  const piece = addPiece(state, side, kind, cell);
+  piece.done = true;
+  tell(state, 'back', cell, { owner: side, kind, id: piece.id });
 }
 
 /** Goes along the way as far as it is open, and strikes the first stranger on it. */
-export function goAlong(state: State, piece: Piece, path: readonly number[], heavy: boolean, jumps: boolean): void {
+export function goAlong(state: State, piece: Piece, path: readonly number[], jumps = false): void {
   const start = piece.at;
   const { home } = kindOf(piece.kind);
-  const tramples = piece.kind === RHINO || (piece.kind === JOKER && path.length > 1 && heavy);
-  tell(state, 'go', path.at(-1) as number, { from: start, id: piece.id, kind: piece.kind, owner: piece.owner });
-  const { happened } = state;
-  const event = happened[happened.length - 1] as Happening;
-  event.at = start;
+  tell(state, 'go', start, { from: start, id: piece.id, kind: piece.kind, owner: piece.owner });
+  const event = state.happened.at(-1) as Happening;
   for (const cell of path) {
     const other = pieceAt(state, cell);
     if (other) {
-      // A soldier strikes slantwise only: straight ahead he stops in front of a stranger.
-      const straight = distance(piece.at, cell) === 1 && (xOf(piece.at) === xOf(cell) || yOf(piece.at) === yOf(cell));
-      if (canHit(piece, other) && kindOf(piece.kind).bites && !(piece.kind === SOLDIER && straight)) {
-        const spines = other.kind === HEDGEHOG && piece.kind !== KING;
+      // A pawn strikes slantwise only: straight ahead it stops in front of a stranger.
+      if (canHit(piece, other) && !(piece.kind === PAWN && xOf(piece.at) === xOf(cell))) {
         const { owner } = other;
-        if (!strike(state, other, piece.owner, heavy, piece.kind === KING)) {
+        if (!strike(state, other, piece.owner, piece.kind === KING)) {
           // The shield has held: back to where it came from.
           if (piece.at !== start) put(state, piece, start);
           event.at = start;
           showTo(state, owner, piece);
           return;
         }
-        if (canStand(home, state.terrain[cell] as number) && state.board[cell] === 0) {
-          put(state, piece, cell);
-          event.at = cell;
-          if (spines && strike(state, piece, owner, false)) return;
-          treadOn(state, piece);
-        } else event.at = piece.at;
-        if (state.pieces[piece.id]) showTo(state, owner, piece);
+        if (canStand(home, state.terrain[cell] as number) && state.board[cell] === 0) put(state, piece, cell);
+        event.at = piece.at;
+        showTo(state, owner, piece);
       }
-      break;
+      return;
     }
     const ground = state.terrain[cell] as number;
-    if (!canStand(home, ground)) break;
+    if (!canStand(home, ground)) return;
     put(state, piece, cell);
     event.at = cell;
-    if (treadOn(state, piece)) break;
-    if (ground === BUSH && !jumps) {
-      if (!tramples) break;
-      state.terrain[cell] = LAND;
-    }
+    if (ground === BUSH && !jumps) return;
   }
-  if (state.pieces[piece.id]) raiseFlag(state, piece);
 }
 
-function goTo(state: State, piece: Piece, to: number, view: State): void {
+function goTo(state: State, piece: Piece, { to, n }: Order, view: State): void {
   const ship = pieceAt(state, to);
   if (ship && ship.owner === piece.owner) {
     tell(state, 'board', to, { from: piece.at, id: piece.id, kind: piece.kind, owner: piece.owner });
@@ -354,146 +248,50 @@ function goTo(state: State, piece: Piece, to: number, view: State): void {
     piece.at = to;
     return;
   }
-  const way = wayTo(view, view.pieces[piece.id] ?? piece, to);
-  if (way) goAlong(state, piece, way.path, way.heavy, way.path.length === 1 && distance(piece.at, to) > 1);
+  const from = piece.at;
+  const path = wayTo(view, view.pieces[piece.id] ?? piece, to);
+  if (!path) return;
+  const isFar = isFarLeap(from, to);
+  goAlong(state, piece, path, path.length === 1 && distance(from, to) > 1);
+  // Nobody else goes four cells one way and two the other, so it was the ability.
+  if (isFar && path.length === 1) piece.rest = kindOf(PETREL).rest;
+  if (piece.kind === PAWN && piece.at !== from && atCastle(state, rivalOf(piece.owner as Side), piece.at)) {
+    piece.kind = PROMOTIONS.includes(n) ? n : QUEEN;
+    tell(state, 'promote', piece.at, { id: piece.id, kind: piece.kind, owner: piece.owner });
+  }
 }
 
 // --- Abilities ------------------------------------------------------------------------------------
 
-function burn(state: State, cell: number): void {
-  if (state.terrain[cell] === BUSH) state.terrain[cell] = LAND;
-}
-
-const removeMarks = (marks: Mark[], cell: number): Mark[] => marks.filter(({ at }) => at !== cell);
-
-/** A shell comes down: whoever stands there is gone, splinters break the shields next to it. */
+/** A shell comes down: whoever stands there is gone. A shield holds it, the ice breaks and saves, a king is not hurt. */
 function fall(state: State, at: number, by: Side): void {
   tell(state, 'fall', at);
+  if (state.terrain[at] === BUSH) state.terrain[at] = LAND;
   const victim = pieceAt(state, at);
-  if (victim && victim.kind !== KING) {
-    // The ice breaks and saves whoever was in it.
-    if (victim.frozen > 0) victim.frozen = 0;
-    else if (victim.kind === KRAKEN) strike(state, victim, by, true);
-    else takeOff(state, victim, by);
-  }
-  burn(state, at);
-  if (state.terrain[at] === DAM) state.terrain[at] = SHALLOW;
-  state.mines = removeMarks(state.mines, at);
-  state.lamps = removeMarks(state.lamps, at);
-  for (const cell of (NEAR[at] as readonly number[]).slice(0, 4)) {
-    if (cell < 0) continue;
-    burn(state, cell);
-    const beside = pieceAt(state, cell);
-    if (beside && beside.kind !== KRAKEN) beside.shield = 0;
-  }
-}
-
-/** The fire ship blows up with everything next to it, friends too. Only kings stay. */
-function blowUp(state: State, piece: Piece): void {
-  tell(state, 'boom', piece.at, { kind: FIRESHIP });
-  const by = piece.owner;
-  for (const cell of [piece.at, ...(NEAR[piece.at] as readonly number[])]) {
-    if (cell < 0) continue;
-    const victim = pieceAt(state, cell);
-    if (victim && victim.kind !== KING && victim.frozen === 0) strike(state, victim, victim.owner === by ? undefined : by, true);
-    burn(state, cell);
-  }
+  if (!victim || victim.kind === KING) return;
+  if (victim.frozen > 0) victim.frozen = 0;
+  else strike(state, victim, by);
 }
 
 function useAbility(state: State, piece: Piece, { to, n }: Order): void {
   const owner = piece.owner as Side;
-  const { rest } = kindOf(piece.kind);
-  // It counts down at the start of every own turn, the next one too.
-  piece.rest = rest;
-  switch (piece.kind) {
-    case MORTAR:
-      state.shells.push({ at: to, owner, left: flightOf(distance(piece.at, to)) });
-      tell(state, 'shoot', to, { from: piece.at, owner });
-      return;
-    case BLIZZARD: {
-      const victim = pieceAt(state, to);
-      if (victim) {
-        victim.frozen = 2;
-        showTo(state, victim.owner, piece);
-      } else {
-        const under = state.terrain[to] as number;
-        state.ice.push({ at: to, owner, left: 2, under });
-        state.terrain[to] = isWater(under) ? ICE_FLOE : ICE_WALL;
-      }
-      tell(state, 'freeze', to, { from: piece.at, ...(victim ? { id: victim.id, kind: victim.kind } : {}) });
-      return;
-    }
-    case MAGNET: {
-      const who = pieceAt(state, to);
-      if (!who) return;
-      const beside = next(piece.at, Math.sign(xOf(to) - xOf(piece.at)), Math.sign(yOf(to) - yOf(piece.at)));
-      put(state, who, beside);
-      if (who.owner === owner) who.done = true;
-      else {
-        who.held = true;
-        showTo(state, who.owner, piece);
-      }
-      tell(state, 'pull', beside, { from: to, id: who.id, kind: who.kind, owner: who.owner });
-      if (!treadOn(state, who)) raiseFlag(state, who);
-      return;
-    }
-    case CONJURER: {
-      const other = pieceAt(state, to);
-      if (!other) return;
-      const here = piece.at;
-      state.board[here] = 0;
-      state.board[to] = 0;
-      put(state, other, here);
-      put(state, piece, to);
-      other.done = true;
-      tell(state, 'swap', to, { from: here, id: piece.id, kind: piece.kind, owner });
-      raiseFlag(state, piece);
-      raiseFlag(state, other);
-      return;
-    }
-    case DRUMMER: {
-      const direction = (NEAR[piece.at] as readonly number[]).indexOf(to);
-      const [dx, dy] = [DX[direction] as number, DY[direction] as number];
-      tell(state, 'march', piece.at, { owner });
-      // Those in front go first, so nobody stands in the way of the next one.
-      const soldiers = marchers(state, piece).sort((a, b) => (xOf(b.at) - xOf(a.at)) * dx + (yOf(b.at) - yOf(a.at)) * dy);
-      for (const soldier of soldiers) {
-        const end = marchEnd(state, soldier, direction);
-        soldier.done = true;
-        if (end === soldier.at) continue;
-        const path = distance(soldier.at, end) === 2 ? [next(soldier.at, dx, dy), end] : [end];
-        goAlong(state, soldier, path, false, false);
-      }
-      return;
-    }
-    case BEAVER:
-      if (state.terrain[to] === BUSH) {
-        state.terrain[to] = LAND;
-        tell(state, 'gnaw', to);
-      } else {
-        state.terrain[to] = DAM;
-        tell(state, 'build', to);
-      }
-      return;
-    case CATAPULT: {
-      const load = pieceAt(state, n);
-      if (!load) return;
-      load.done = true;
-      tell(state, 'throw', to, { from: n, id: load.id, kind: load.kind, owner });
-      goAlong(state, load, [to], false, true);
-      return;
-    }
-    case MINER:
-      state.mines.push({ at: to, owner });
-      tell(state, 'mine', to, { owner });
-      return;
-    case LAMPLIGHTER:
-      state.lamps.push({ at: to, owner });
-      tell(state, 'lamp', to, { owner, n: 1 });
-      return;
-    case FIRESHIP:
-      blowUp(state, piece);
-      return;
+  piece.rest = kindOf(n).rest;
+  if (n === THUNDERER) {
+    state.shells.push({ at: to, owner });
+    tell(state, 'shoot', to, { from: piece.at, owner });
+    return;
+  }
+  const who = pieceAt(state, to);
+  if (!who) return;
+  showTo(state, who.owner, piece);
+  if (n === FROST) {
+    who.frozen = 1;
+    tell(state, 'freeze', to, { from: piece.at, id: who.id, kind: who.kind, owner: who.owner });
+  } else if (n === SIREN) {
+    const beside = next(piece.at, Math.sign(xOf(to) - xOf(piece.at)), Math.sign(yOf(to) - yOf(piece.at)));
+    put(state, who, beside);
+    who.held = true;
+    tell(state, 'pull', beside, { from: to, id: who.id, kind: who.kind, owner: who.owner });
   }
 }
 
@@ -503,52 +301,26 @@ function useAbility(state: State, piece: Piece, { to, n }: Order): void {
  * in truth is found out by going.
  */
 export function carryOut(state: State, one: Order, view: State = state): void {
-  const { side } = state;
-  switch (one.do) {
-    case 'go':
-    case 'use': {
-      const piece = pieceAt(state, one.from);
-      if (!piece) return;
-      piece.done = true;
-      if (one.do === 'go') goTo(state, piece, one.to, view);
-      else useAbility(state, piece, one);
-      return;
-    }
-    case 'land': {
-      const passenger = state.pieces[one.n];
-      if (!passenger) return;
-      passenger.done = true;
-      tell(state, 'land', one.to, { from: one.from, id: passenger.id, kind: passenger.kind, owner: side });
-      put(state, passenger, one.to);
-      if (!treadOn(state, passenger)) raiseFlag(state, passenger);
-      return;
-    }
-    case 'hire': {
-      state.coins[side] -= hirePrice(one.n);
-      addPiece(state, side, one.n, one.to).done = true;
-      tell(state, 'hire', one.to, { kind: one.n, owner: side });
-      return;
-    }
-    case 'pay':
-      state.coins[side] -= ransomOf(state, side);
-      sendAway(state, side);
-      tell(state, 'paid', 0, { owner: side });
-      return;
-    case 'set':
-      state.coins[side] -= bribeOf(state, side);
-      turnAround(state, side);
-      tell(state, 'paid', 0, { owner: side, n: 1 });
-      return;
-    case 'end':
-      return;
+  if (one.do === 'end') return;
+  if (one.do === 'land') {
+    const passenger = state.pieces[one.n];
+    if (!passenger) return;
+    passenger.done = true;
+    tell(state, 'land', one.to, { from: one.from, id: passenger.id, kind: passenger.kind, owner: passenger.owner });
+    put(state, passenger, one.to);
+    return;
   }
+  const piece = pieceAt(state, one.from);
+  if (!piece) return;
+  piece.done = true;
+  if (one.do === 'go') goTo(state, piece, one, view);
+  else useAbility(state, piece, one);
 }
 
 // --- Turns ----------------------------------------------------------------------------------------
 
-/** Nobody left who can take, and no coins for a soldier. */
-const isBare = (state: State, side: Side): boolean =>
-  state.coins[side] < hirePrice(2) && !state.pieces.some((piece) => piece?.owner === side && isFighter(piece.kind));
+/** Nobody left who can take. */
+const isBare = (state: State, side: Side): boolean => !state.pieces.some((piece) => piece?.owner === side && isFighter(piece.kind));
 
 /** At equal spoils the one who went second wins: the first order was worth something. */
 export const countWinner = ({ spoils }: Pick<State, 'spoils'>): Side => (spoils[0] > spoils[1] ? 0 : 1);
@@ -569,8 +341,10 @@ function finishTurn(state: State): void {
   if (isBare(state, side)) return over(state, 'bare', rival);
   for (const piece of state.pieces) {
     if (!piece) continue;
-    if (piece.owner === side && piece.frozen > 0) piece.frozen--;
-    piece.done = false;
+    if (piece.owner === side) {
+      if (piece.frozen > 0) piece.frozen--;
+      if (piece.rest > 0) piece.rest--;
+    } else piece.done = false;
     piece.held = false;
   }
   state.open[side] = [];
@@ -589,41 +363,34 @@ function finishTurn(state: State): void {
 /** Rounds without a frigate after which a new one comes to the dock. */
 const NEW_SHIP = 6;
 
+/** Free water by an own dock, when no enemy stands on it. */
+function dockWater(state: State, side: Side): number | undefined {
+  for (const dock of state.map.docks[side]) {
+    const guard = pieceAt(state, dock);
+    if (guard && guard.owner !== side) continue;
+    const water = (NEAR[dock] as readonly number[]).find((cell) => cell >= 0 && isWater(state.terrain[cell] as number) && state.board[cell] === 0);
+    if (water !== undefined) return water;
+  }
+  return undefined;
+}
+
 function startTurn(state: State): void {
   const { side } = state;
-  for (const shell of state.shells) if (shell.owner === side) shell.left--;
-  const down = state.shells.filter(({ left }) => left <= 0);
-  state.shells = state.shells.filter(({ left }) => left > 0);
+  const down = state.shells.filter(({ owner }) => owner === side);
+  state.shells = state.shells.filter(({ owner }) => owner !== side);
   for (const { at, owner } of down) fall(state, at, owner);
 
-  for (const ice of state.ice) if (ice.owner === side) ice.left--;
-  for (const { at, under } of state.ice.filter(({ left }) => left <= 0)) {
-    state.terrain[at] = under;
-    tell(state, 'melt', at);
-    const who = pieceAt(state, at);
-    if (who && !canStand(kindOf(who.kind).home, under)) takeOff(state, who, who.owner === side ? undefined : side, 'sink');
-  }
-  state.ice = state.ice.filter(({ left }) => left > 0);
-
-  for (const piece of state.pieces) if (piece?.owner === side && piece.rest > 0) piece.rest--;
-  for (const mill of state.mills) {
-    if (mill.owner !== side || mill.left === 0) continue;
-    mill.left--;
-    state.coins[side]++;
-  }
-  if (state.trade) {
-    state.shipless[side] = hasShip(state, side) ? 0 : state.shipless[side] + 1;
-    const [water] = state.shipless[side] >= NEW_SHIP ? dockWater(state, side) : [];
-    if (water !== undefined) {
-      addPiece(state, side, FRIGATE, water);
-      state.shipless[side] = 0;
-      tell(state, 'hire', water, { kind: FRIGATE, owner: side });
-    }
+  state.shipless[side] = hasShip(state, side) ? 0 : state.shipless[side] + 1;
+  const water = state.shipless[side] >= NEW_SHIP ? dockWater(state, side) : undefined;
+  if (water !== undefined) {
+    addPiece(state, side, FRIGATE, water);
+    state.shipless[side] = 0;
+    tell(state, 'ship', water, { kind: FRIGATE, owner: side });
   }
   look(state);
   const foes = kingFoes(state, side);
   for (const foe of foes) showTo(state, side, foe);
-  if (isInCheck(state, side) && !hasEscape(state)) over(state, 'mate', rivalOf(side));
+  if (foes.length > 0 && !hasEscape(state)) over(state, 'mate', rivalOf(side));
 }
 
 /** Is there an order that saves the king? By what the side sees, but tried on the real board. */
@@ -668,10 +435,8 @@ export function play(before: State, one: Order): State {
   }
   look(state);
   state.left--;
-  const rival = rivalOf(side);
-  const foes = kingFoes(state, rival);
   // Whoever attacks the king has to wait for the answer.
-  if (foes.length > 0 || isInCheck(state, rival)) state.left = 0;
+  if (isInCheck(state, rivalOf(side))) state.left = 0;
   if (state.left === 0) finishTurn(state);
   return state;
 }
@@ -682,7 +447,3 @@ export const giveUp = (state: State, side: Side): State => ({
   happened: [],
   end: { kind: 'resign', winner: rivalOf(side), round: state.round },
 });
-
-/** Pieces of the pirates that take part in the blows above. */
-export const isPirate = ({ kind }: Pick<Piece, 'kind'>): boolean => kind === PIRATE || kind === PIRATE_SHIP;
-export { attacks };

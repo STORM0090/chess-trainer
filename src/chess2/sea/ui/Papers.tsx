@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { fmt } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
-import { FOR_HIRE, KING, PIRATE, PIRATE_SHIP, priceOf } from '../kinds';
+import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, MOCKINGBIRD, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, SIREN, THUNDERER, baseOf, isVariation, priceOf } from '../kinds';
 import type { SeaEntry } from '../record';
 import { signUrl } from './signs';
 import { journalText, lineText, pieceName, totalText } from './words';
@@ -20,6 +20,9 @@ const List = ({ title, lines }: { title: string; lines: readonly string[] }) => 
   </>
 );
 
+/** Every variation right after the officer it moves like. */
+const PIECES = [KING, QUEEN, ROOK, BASTION, THUNDERER, BISHOP, MOCKINGBIRD, FROST, KNIGHT, PETREL, SIREN, PAWN, FRIGATE, PIRATE, PIRATE_SHIP];
+
 export function Rules() {
   const text = sea.rules;
   return (
@@ -28,18 +31,20 @@ export function Rules() {
       <List title={text.ends} lines={text.endList} />
       <List title={text.army} lines={text.armyList} />
       <List title={text.turn} lines={text.turnList} />
+      <List title={text.pawns} lines={text.pawnList} />
       <List title={text.fog} lines={text.fogList} />
       <List title={text.sea} lines={text.seaList} />
-      <List title={text.coins} lines={text.coinList} />
+      <List title={text.pirates} lines={text.pirateList} />
       <List title={text.trump} lines={text.trumpList} />
       <h3>{text.pieces}</h3>
       <div class="duel-pieces">
-        {[KING, ...FOR_HIRE, PIRATE, PIRATE_SHIP].map((kind) => (
+        {PIECES.map((kind) => (
           <p key={kind}>
             <img class="sea-sign" src={signUrl(kind, kind === PIRATE || kind === PIRATE_SHIP ? 2 : 0)} alt="" width={44} height={44} loading="lazy" />
             <span>
               <strong>
                 {pieceName(kind)}
+                {isVariation(kind) ? `, ${text.instead[baseOf(kind)]}` : ''}
                 {priceOf(kind) ? `, ${fmt(sea.price, { n: priceOf(kind) })}` : ''}.
               </strong>{' '}
               {sea.help[kind]}

@@ -4,15 +4,14 @@ import { sea } from '../../../i18n/chess2-sea.ru';
 import { routeHref } from '../../../router';
 import { Choice } from '../../../ui/Choice';
 import { endFeedback, pickFeedback } from '../../../ui/feedback';
-import { READY, isArmy } from '../army';
+import { CLASSIC, isArmy, type Army } from '../army';
 import { SeaBot } from '../ask';
 import { SKILLS, type Skill } from '../bot';
 import { shown, viewFor } from '../fog';
-import { CATAPULT, KNIGHT, KRAKEN, kindOf } from '../kinds';
-import { nameOf } from '../map';
-import { attacks, isInCheck, reach } from '../moves';
-import { END, campOrders, countWinner, giveUp, isSafe, landingsOf, ordersOf, play, type Order } from '../play';
-import { bribeOf, ransomOf } from '../pirates';
+import { KNIGHT, KRAKEN, PAWN, PROMOTIONS, kindOf } from '../kinds';
+import { kingCell, nameOf } from '../map';
+import { attacks, isFarLeap, isInCheck, reach } from '../moves';
+import { END, countWinner, giveUp, isSafe, landingsOf, ordersOf, play, type Order } from '../play';
 import { entryOf, newRecord, readRecord, startOf, withOrders, type SeaChoices, type SeaEntry, type SeaRecord } from '../record';
 import { DAWN, LAST_ROUND, ORDERS, SIEGE, passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
 import { loadSea, saveArmy, saveSea } from '../store';
@@ -20,10 +19,10 @@ import { ArmyCount, ArmyPick } from './ArmyPick';
 import { Journal, Rules } from './Papers';
 import { Omen } from './Omen';
 import { SeaBoard } from './SeaBoard';
-import { Shop } from './Shop';
-import type { Marked } from './scene';
+import type { MarkKind, Marked } from './scene';
+import { signUrl } from './signs';
 import { heard } from './sounds';
-import { cardOf, coinsText, groundText, newsOf, pieceName, raidText, sightedText } from './words';
+import { cardOf, groundText, newsOf, pieceName, raidText, sightedText } from './words';
 import './sea.css';
 
 /** How long an order of the bot stays before the next one, when the player can see it. */
@@ -43,7 +42,7 @@ interface Game {
 }
 
 /** What the next touch of the map is for, apart from choosing a piece. */
-type Aim = { kind: 'use'; load?: number } | { kind: 'land'; passenger: number } | { kind: 'hire'; hired: number };
+type Aim = { kind: 'use'; ability: number } | { kind: 'land'; passenger: number } | { kind: 'promote'; to: number };
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const names = SKILLS.map(String) as string[];
@@ -62,6 +61,15 @@ function threatsOf(view: State, piece: Piece): number[] {
   return cells.filter((cell) => attacks(view, piece, cell) || kindOf(piece.kind).bites);
 }
 
+/** An own ship: the piece goes on board. A leap that takes the ability is marked like an ability. */
+function markOf(view: State, piece: Piece | undefined, { to, n }: Order): MarkKind {
+  const other = pieceAt(view, to);
+  if (n !== 0) return 'crown';
+  if (other) return other.owner === 0 ? 'use' : 'hit';
+  if (piece && kindOf(piece.kind).home === 'land' && isFarLeap(piece.at, to)) return 'use';
+  return view.seen[0][to] ? 'go' : 'maybe';
+}
+
 interface BattleProps {
   game: Game;
   give: (one: Order) => void;
@@ -77,7 +85,6 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   const [touched, setTouched] = useState<number>();
   const [aim, setAim] = useState<Aim>();
   const [asking, setAsking] = useState(false);
-  const [shopping, setShopping] = useState(false);
   // The kraken is out of the water: the big card, also after the app was opened again.
   const [omen, setOmen] = useState(() => Boolean(view.beast?.marks.length));
   const looks = useRef(0);
@@ -96,37 +103,27 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   useEffect(() => {
     setAim(undefined);
     if (state.side === 0 && happened.some(({ what, owner }) => what !== 'refused' && owner === 0)) setTouched(undefined);
-    const loud = happened.find(({ what, owner }) => ['hit', 'sink', 'raid', 'surface', 'strike', 'boom'].includes(what) && (owner === 0 || what !== 'hit'));
+    const loud = happened.find(({ what, owner }) => ['hit', 'sink', 'raid', 'surface', 'strike', 'fall', 'freeze', 'pull'].includes(what) && (owner === 0 || what !== 'hit'));
     if (loud) setAttention({ cell: loud.at, n: ++looks.current });
     if (happened.some(({ what }) => what === 'surface')) setOmen(true);
   }, [state]);
 
-  const camp = useMemo(() => (ownTurn ? campOrders(view) : []), [view, ownTurn]);
-
   const targets = useMemo((): { one: Order; mark: Marked }[] => {
     const mark = (one: Order, cell: number, kind: Marked['kind']) => ({ one, mark: { cell, kind } });
-    if (aim?.kind === 'use') {
-      const uses = orders.filter((one) => one.do === 'use');
-      // A catapult is told first whom to throw, then where.
-      if (piece?.kind === CATAPULT && aim.load === undefined) return uses.filter((one, i) => uses.findIndex(({ n }) => n === one.n) === i).map((one) => mark(one, one.n, 'use'));
-      return uses.filter(({ n }) => aim.load === undefined || n === aim.load).map((one) => mark(one, one.to, 'use'));
-    }
+    if (aim?.kind === 'use') return orders.filter((one) => one.do === 'use' && one.n === aim.ability).map((one) => mark(one, one.to, 'use'));
     if (aim?.kind === 'land') return orders.filter((one) => one.do === 'land' && one.n === aim.passenger).map((one) => mark(one, one.to, 'use'));
-    if (aim?.kind === 'hire') return camp.filter((one) => one.do === 'hire' && one.n === aim.hired).map((one) => mark(one, one.to, 'use'));
+    if (aim?.kind === 'promote') return [];
     return orders
-      .filter((one) => one.do === 'go')
-      .map((one) => {
-        const other = pieceAt(view, one.to);
-        // An own ship next to it: the piece goes on board.
-        return mark(one, one.to, other ? (other.owner === 0 ? 'use' : 'hit') : view.seen[0][one.to] ? 'go' : 'maybe');
-      });
-  }, [view, orders, aim, piece, camp]);
+      .filter((one, i) => one.do === 'go' && one.to !== orders[i - 1]?.to)
+      .map((one) => mark(one, one.to, markOf(view, piece, one)));
+  }, [view, orders, aim, piece]);
 
   const marks = useMemo((): Marked[] => {
     const last = happened.find(({ what, owner }) => what === 'go' && owner !== 0);
     return [
       ...(last ? [{ cell: last.at, kind: 'last' as const }] : []),
       ...(touched !== undefined && piece ? [{ cell: touched, kind: 'chosen' as const }] : []),
+      ...(piece?.owner === 0 && piece.kind === PAWN ? [{ cell: kingCell(view.map, 1), kind: 'walls' as const }] : []),
       ...(piece && piece.owner !== 0 ? threatsOf(view, piece).map((cell) => ({ cell, kind: 'foe' as const })) : []),
       ...targets.map(({ mark }) => mark),
     ];
@@ -135,7 +132,8 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   const onTap = (cell: number) => {
     const target = targets.find(({ mark }) => mark.cell === cell);
     if (target && ownTurn) {
-      if (aim?.kind === 'use' && piece?.kind === CATAPULT && aim.load === undefined) return setAim({ kind: 'use', load: target.one.n });
+      // The last step of a pawn: first it is asked who it becomes.
+      if (target.mark.kind === 'crown') return setAim({ kind: 'promote', to: cell });
       return give(target.one);
     }
     setAim(undefined);
@@ -149,33 +147,21 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   };
 
   const card = piece && cardOf(view, piece);
-  const canUse = orders.some((one) => one.do === 'use');
+  const abilities = [...new Set(orders.filter((one) => one.do === 'use').map(({ n }) => n))];
   const landing = piece ? passengersOf(view, piece).filter(({ id }) => orders.some((one) => one.do === 'land' && one.n === id)) : [];
   const hint = !aim
     ? undefined
     : aim.kind === 'use'
-      ? piece?.kind === CATAPULT && aim.load !== undefined
-        ? sea.throwHint
-        : sea.useHint[piece?.kind ?? 0]
-      : aim.kind === 'land'
-        ? fmt(sea.landHint, { name: pieceName(view.pieces[aim.passenger]?.kind ?? KNIGHT).toLowerCase() })
-        : fmt(sea.shop.where, { name: pieceName(aim.hired).toLowerCase() });
+      ? sea.useHint[aim.ability]
+      : aim.kind === 'promote'
+        ? sea.promoteHint
+        : fmt(sea.landHint, { name: pieceName(view.pieces[aim.passenger]?.kind ?? KNIGHT).toLowerCase() });
 
-  const hire = (kind: number) => {
-    const place = camp.find((one) => one.do === 'hire' && one.n === kind);
-    if (!place) return;
-    setShopping(false);
-    setTouched(undefined);
-    setAim({ kind: 'hire', hired: kind });
-    setAttention({ cell: place.to, n: ++looks.current });
-  };
   const closeOmen = () => {
     setOmen(false);
     // Straight to the place: the answer is given there.
     if (view.beast) setAttention({ cell: view.beast.at, n: ++looks.current });
   };
-  const deals = camp.filter((one) => one.do === 'pay' || one.do === 'set');
-
   const warnings: string[] = [];
   if (!end) {
     if (view.beast?.marks.length) warnings.push(fmt(sea.kraken.soon, { cell: nameOf(view.beast.at) }));
@@ -204,11 +190,7 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
         <span class="sea-count">{fmt(sea.round, { n: view.round, last: LAST_ROUND })}</span>
         <span class="sea-count">{fmt(sea.spoils, { own: view.spoils[0], theirs: view.spoils[1] })}</span>
       </div>
-      <SeaBoard view={view} marks={marks} happened={happened} attention={attention} onTap={onTap}>
-        <span class="sea-coins" role="img" aria-label={coinsText(view.coins[0])}>
-          <i /> {view.coins[0]}
-        </span>
-      </SeaBoard>
+      <SeaBoard view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} />
       {omen && !end && <Omen view={view} close={closeOmen} />}
       <div class="sea-panel">
         <p class="sea-words" aria-live="polite">
@@ -249,38 +231,35 @@ function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
               </button>
             </div>
           </div>
-        ) : shopping ? (
-          <Shop view={view} camp={camp} hire={hire} close={() => setShopping(false)} />
         ) : (
           <div class="sea-buttons">
+            {aim?.kind === 'promote' &&
+              PROMOTIONS.map((kind) => {
+                const one = orders.find(({ to, n }) => to === aim.to && n === kind);
+                return (
+                  <button key={kind} type="button" class="button sea-crown" disabled={!one} onClick={() => one && give(one)}>
+                    <img src={signUrl(kind, 0)} alt="" width={36} height={36} />
+                    {pieceName(kind)}
+                  </button>
+                );
+              })}
             {aim ? (
               <button type="button" class="button" onClick={() => setAim(undefined)}>
                 {sea.cancel}
               </button>
             ) : (
               <>
-                {canUse && piece && (
-                  <button type="button" class="button button-primary" onClick={() => setAim({ kind: 'use' })}>
-                    {sea.use[piece.kind]}
+                {abilities.map((ability) => (
+                  <button key={ability} type="button" class="button button-primary" onClick={() => setAim({ kind: 'use', ability })}>
+                    {sea.use[ability]}
                   </button>
-                )}
+                ))}
                 {landing.map(({ id, kind }) => (
                   <button key={id} type="button" class="button button-primary" onClick={() => setAim({ kind: 'land', passenger: id })}>
                     {fmt(sea.land, { name: pieceName(kind).toLowerCase() })}
                   </button>
                 ))}
               </>
-            )}
-            {!aim &&
-              deals.map((one) => (
-                <button key={one.do} type="button" class="button" onClick={() => give(one)}>
-                  {fmt(sea.raid[one.do as 'pay' | 'set'], { coins: coinsText((one.do === 'pay' ? ransomOf : bribeOf)(view, 0)) })}
-                </button>
-              ))}
-            {!aim && ownTurn && !check && view.trade && (
-              <button type="button" class="button" onClick={() => setShopping(true)}>
-                {sea.shop.open}
-              </button>
             )}
             <button type="button" class="button sea-end" disabled={!ownTurn || check} onClick={endTurn}>
               {sea.endTurn}
@@ -304,7 +283,7 @@ export function Chess2Sea() {
   const [unreadable, setUnreadable] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  const [choices, setChoices] = useState<SeaChoices>({ skill: 2, beast: false, army: [...READY.even] });
+  const [choices, setChoices] = useState<SeaChoices>({ skill: 2, beast: false, army: CLASSIC });
   /** The state that was put last: an order given to an older one comes too late. */
   const latest = useRef<Game>(undefined);
   const bot = useRef<SeaBot>(undefined);
@@ -320,7 +299,7 @@ export function Chess2Sea() {
           latest.current = { ...read, happened: [], news: [] };
           setGame(latest.current);
           setChoices({ skill: read.record.skill, beast: read.record.beast, army: read.record.army });
-        } else if (found.army && isArmy(found.army)) setChoices((now) => ({ ...now, army: found.army as number[] }));
+        } else if (isArmy(found.army)) setChoices((now) => ({ ...now, army: found.army as Army }));
         setUnreadable(found.game !== undefined && !read);
         setJournal(found.journal);
         setLoaded(true);
@@ -356,7 +335,7 @@ export function Chess2Sea() {
     const happened = shown(state, after, 0);
     const view = viewFor(after, 0);
     const own = state.side === 0;
-    const words = newsOf(happened, view, own);
+    const words = newsOf(happened, view);
     const sighted = sightedText(viewFor(state, 0), view);
     // The news of the bot's turn stay until the player's next order.
     const fresh = own || state.left === ORDERS;
@@ -406,7 +385,7 @@ export function Chess2Sea() {
     since.current = Date.now();
     const fresh = newRecord(choices, Date.now(), Math.random);
     // For the next visit; without it the battle goes on all the same.
-    saveArmy(fresh.army).catch(() => undefined);
+    saveArmy([...fresh.army]).catch(() => undefined);
     put({ record: fresh, state: startOf(fresh), happened: [], news: [] });
   };
   const give = (one: Order) => {

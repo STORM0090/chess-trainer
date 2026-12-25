@@ -1,5 +1,5 @@
-// The pirates: nobody's friends. They come on a ship of their own, everybody hears of it two rounds
-// before, and whoever they are after can pay them off or send them to the other shore.
+// The pirates: nobody's friends. They come seldom, on a ship of their own, and everybody hears of it two
+// rounds before.
 
 import { CELLS, HEIGHT, NEAR, cellOf, distance } from './map.ts';
 import { KING, PIRATE, PIRATE_SHIP, kindOf } from './kinds.ts';
@@ -7,62 +7,33 @@ import { canHit, canStand, reach } from './moves.ts';
 import { goAlong } from './play.ts';
 import { addPiece, isWater, lot, pieceAt, rivalOf, type Piece, type Side, type State } from './state.ts';
 
-/** The round at the end of which the first ship appears, and how long until the next one. */
-const FIRST_RAID = 8;
-const BETWEEN_RAIDS = 10;
+/** The first ship appears at the end of one of these rounds, and the next one not sooner than so many rounds after it. */
+const FIRST_RAID = { from: 12, to: 18 };
+const BETWEEN_RAIDS = 20;
 /** Rounds before that in which everybody hears their drums. */
 export const RAID_NEWS = 2;
+const CREW = 2;
+/** Rounds a pirate stays on land. */
+const STAYS = 8;
 
 /** Decides when, where and against whom the pirates come next. */
 export function nextRaid(state: State): void {
-  const number = (state.raid?.number ?? 0) + 1;
+  const { raid } = state;
   const right = lot(state) < 0.5;
   const first: Side = lot(state) < 0.5 ? 0 : 1;
+  const later = Math.floor(lot(state) * (FIRST_RAID.to - FIRST_RAID.from + 1));
   state.raid = {
-    number,
-    // Never without the news before it, however long the last visit was.
-    round: Math.max(FIRST_RAID + (number - 1) * BETWEEN_RAIDS, state.round + RAID_NEWS + 1),
+    number: (raid?.number ?? 0) + 1,
+    round: raid ? raid.round + BETWEEN_RAIDS : FIRST_RAID.from + later,
     // The lot decides about the first visit, then they take turns.
-    target: state.raid ? rivalOf(state.raid.target) : first,
+    target: raid ? rivalOf(raid.target) : first,
     at: cellOf(right ? 19 : 0, (HEIGHT - 1) / 2),
-    crew: number >= 3 ? 3 : 2,
+    crew: CREW,
     out: false,
   };
 }
 
 const shipOf = (state: State): Piece | undefined => state.pieces.find((piece) => piece?.kind === PIRATE_SHIP);
-
-/** They can still be talked to: heard of, or at sea with somebody on board. */
-export function isRaidOpen(state: State): boolean {
-  const { raid, round } = state;
-  if (!raid) return false;
-  const ship = shipOf(state);
-  return ship ? ship.rest > 0 : !raid.out && round >= raid.round - RAID_NEWS;
-}
-
-/** Coins that send them away; more than anybody has when there is nobody to pay. */
-export function ransomOf(state: State, side: Side): number {
-  const { raid } = state;
-  return raid && raid.target === side && isRaidOpen(state) ? raid.crew + state.paid[side] : Infinity;
-}
-
-/** For three times as much they go to the other side. */
-export const bribeOf = (state: State, side: Side): number => 3 * ransomOf(state, side);
-
-export function sendAway(state: State, side: Side): void {
-  state.paid[side]++;
-  const ship = shipOf(state);
-  if (ship) {
-    state.board[ship.at] = 0;
-    state.pieces[ship.id] = undefined;
-  }
-  nextRaid(state);
-}
-
-export function turnAround(state: State, side: Side): void {
-  state.paid[side]++;
-  if (state.raid) state.raid.target = rivalOf(side);
-}
 
 /**
  * Between two rounds. `rest` of the ship is its crew on board; `rest` of a pirate on land is how many
@@ -141,7 +112,7 @@ function sail(state: State, ship: Piece, target: Side): void {
     if (here >= 0 && (steps[best] === -1 || here < (steps[best] as number))) best = to;
   });
   const goal = prey ?? best;
-  if (goal !== ship.at) goAlong(state, ship, straightWay(state, ship, goal), true, false);
+  if (goal !== ship.at) goAlong(state, ship, straightWay(state, ship, goal));
   if (prey === undefined && steps[ship.at] === 0) climb(state, ship);
 }
 
@@ -169,13 +140,13 @@ function climb(state: State, ship: Piece): void {
     if (ship.rest === 0) return;
     if (cell < 0 || !isLandingPlace(state, cell)) continue;
     const pirate = addPiece(state, 2, PIRATE, cell);
-    pirate.rest = 8;
+    pirate.rest = STAYS;
     ship.rest--;
     state.happened.push({ what: 'land', at: cell, from: ship.at, id: pirate.id, kind: PIRATE, owner: 2 });
   }
 }
 
-/** One step to the nearest piece of anybody, or a blow. They leave after eight rounds. */
+/** One step to the nearest piece of anybody, or a blow. */
 function plunder(state: State, pirate: Piece): void {
   if (pirate.frozen > 0) {
     pirate.frozen--;
@@ -187,7 +158,7 @@ function plunder(state: State, pirate: Piece): void {
     return;
   }
   const target = state.pieces
-    .filter((piece): piece is Piece => piece !== undefined && piece.ship === 0 && canHit(pirate, piece) && kindOf(piece.kind).home !== 'water')
+    .filter((piece): piece is Piece => piece !== undefined && piece.ship === 0 && canHit(pirate, piece) && kindOf(piece.kind).home === 'land')
     .sort((a, b) => distance(a.at, pirate.at) - distance(b.at, pirate.at) || a.id - b.id)[0];
   if (!target || target.kind === KING) return;
   let best = pirate.at;
@@ -199,5 +170,5 @@ function plunder(state: State, pirate: Piece): void {
       if (prey) best = to;
     } else if (distance(to, target.at) < distance(best, target.at)) best = to;
   });
-  if (best !== pirate.at) goAlong(state, pirate, [best], false, false);
+  if (best !== pirate.at) goAlong(state, pirate, [best]);
 }

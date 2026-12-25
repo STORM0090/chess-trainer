@@ -1,13 +1,12 @@
 // What is said about the battle: the news of a turn, the card of a piece, the lines of the journal.
 
-import { fmt, plural } from '../../../i18n';
+import { fmt } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
-import { CASTLE, UNKNOWN, nameOf, xOf } from '../map';
-import { isWatching } from '../fog';
-import { JOKER, KING, KRAKEN, kindOf, priceOf } from '../kinds';
-import { isCalm, jokerModels } from '../moves';
+import { CASTLE, UNKNOWN, nameOf, xOf, yOf } from '../map';
+import { BASTION, KING, KRAKEN, KRAKEN_LIVES, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
+import { canDo, isShielded, marchFrom, modelsOf } from '../moves';
 import { RAID_NEWS } from '../pirates';
-import { DAWN, passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
+import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
 import type { SeaEntry } from '../record';
 
 const news = sea.news;
@@ -15,10 +14,9 @@ export const pieceName = (kind: number): string => sea.pieces[kind] ?? '';
 const small = (kind: number): string => pieceName(kind).toLowerCase();
 /** Whose it is, when the name alone does not say it. */
 const ofWhom = ({ kind, owner }: Piece): string => (owner === 1 && kind !== KRAKEN ? sea.ofBot : '');
-export const coinsText = (n: number): string => fmt(plural(n, sea.coins as [string, string, string]), { n });
 
 /** The news of one order, for the eyes of the player. `view` is what is seen after it. */
-export function newsOf(happened: readonly Happening[], view: State, own: boolean): string[] {
+export function newsOf(happened: readonly Happening[], view: State): string[] {
   const words: string[] = [];
   const add = (template: string, values: Record<string, string | number> = {}) => words.push(fmt(template, values));
   const go = happened.find(({ what }) => what === 'go');
@@ -46,9 +44,6 @@ export function newsOf(happened: readonly Happening[], view: State, own: boolean
         else add(news.refusedPlain);
         break;
       }
-      case 'boom':
-        add(news.boom, { cell });
-        break;
       case 'fall':
         add(news.fall, { cell });
         break;
@@ -56,16 +51,16 @@ export function newsOf(happened: readonly Happening[], view: State, own: boolean
         if (owner === 1) add(news.shoot, { cell });
         break;
       case 'freeze':
-        if (id !== undefined && view.pieces[id]?.owner === 0) add(news.frozen, { name });
+        if (id !== undefined && view.pieces[id]?.owner === 0) add(news.frozen, { name, cell });
         break;
       case 'pull':
-        if (owner === 0 && view.pieces[id ?? 0]?.held) add(news.pulled, { name });
+        if (owner === 0) add(news.pulled, { name, cell });
         break;
-      case 'mill':
-        add(news.mill[owner === 0 ? 0 : 1] as string, { cell });
+      case 'promote':
+        add(owner === 0 ? news.promoted : news.promotedFoe, { name, cell });
         break;
-      case 'coins':
-        add(owner === 0 ? news.chest : news.chestFoe, { n, cell });
+      case 'chest':
+        add(owner === 0 ? news.chest : news.chestFoe, { name, cell });
         break;
       case 'raid':
         add(news.raid, { cell });
@@ -73,12 +68,8 @@ export function newsOf(happened: readonly Happening[], view: State, own: boolean
       case 'land':
         if (owner === 2) add(news.ashore, { cell });
         break;
-      case 'paid':
-        add((n === 1 ? news.set : news.paid)[owner === 0 ? 0 : 1] as string);
-        break;
-      case 'hire':
-        // One that was not ordered: the free ship.
-        if (owner === 0 && !own) add(news.ship, { cell });
+      case 'ship':
+        if (owner === 0) add(news.ship, { cell });
         break;
       case 'surface':
         add(news.surface, { cell });
@@ -87,7 +78,7 @@ export function newsOf(happened: readonly Happening[], view: State, own: boolean
         add(news.strike, { cell });
         break;
       case 'dive':
-        add(n < kindOf(KRAKEN).shield ? news.dive : news.dead, { n: kindOf(KRAKEN).shield - n });
+        add(n < KRAKEN_LIVES ? news.dive : news.dead, { n: KRAKEN_LIVES - n });
         break;
       case 'dawn':
         add(sea.dawn);
@@ -115,7 +106,7 @@ export function raidText({ raid, round }: State): string | undefined {
 }
 
 /** Blows on its head the kraken still survives, and one more. */
-export const livesOf = ({ beast }: State): number => kindOf(KRAKEN).shield - (beast?.hits ?? 0);
+export const livesOf = ({ beast }: State): number => KRAKEN_LIVES - (beast?.hits ?? 0);
 
 /** The player's pieces in its arms, by name. */
 export function caughtText(view: State): string {
@@ -133,22 +124,23 @@ export interface Card {
 
 /** What is known about a piece the player has touched. */
 export function cardOf(view: State, piece: Piece): Card {
-  const { kind, owner, shield, frozen, rest, done } = piece;
+  const { kind, owner, frozen, rest, done } = piece;
   if (kind === KRAKEN) return { title: `${pieceName(kind)}.`, words: fmt(sea.kraken.card, { n: livesOf(view) }) };
   const price = priceOf(kind);
   const words = [sea.help[kind] ?? ''];
   if (owner === 0 && done && view.side === 0) words.push(sea.acted);
   if (frozen > 0) words.push(fmt(sea.iced, { n: frozen }));
-  if (rest > 0 && owner !== 2) words.push(fmt(sea.resting, { n: rest }));
-  if (kindOf(kind).shield > 0) words.push(fmt(sea.shieldLeft, { n: shield }));
+  const hasShield = kind === BASTION;
+  if (rest > 0 && owner !== 2) words.push(fmt(hasShield ? sea.shieldBack : sea.resting, { n: rest }));
+  else if (hasShield || isShielded(view, piece)) words.push(isShielded(view, piece) ? sea.shieldWhole : sea.shieldDown);
+  else if (isVariation(kind) && canDo(view, piece, kind) && kind !== MOCKINGBIRD) words.push(sea.ready);
   const load = passengersOf(view, piece);
   if (load.length > 0) words.push(fmt(sea.onBoard, { names: load.map((one) => small(one.kind)).join(', ') }));
-  if (kind === JOKER) {
-    const models = jokerModels(view, piece).map((model) => `${small(model.kind)} ${nameOf(model.at)}`);
+  if (kind === MOCKINGBIRD) {
+    const models = modelsOf(view, piece).map((model) => `${small(model.kind)} ${nameOf(model.at)}`);
     words.push(models.length > 0 ? fmt(sea.copies, { names: models.join(', ') }) : sea.copiesNobody);
   }
-  if (owner === 0 && view.round < DAWN && isWatching(view, piece)) words.push(sea.watching);
-  if (owner === 0 && kindOf(kind).marches && frozen === 0 && !done && isCalm(view, piece)) words.push(sea.marches);
+  if (kind === PAWN && owner !== 2 && marchFrom(view.terrain, piece.at, owner).some((to) => yOf(to) === yOf(piece.at))) words.push(sea.stuck);
   return { title: `${pieceName(kind)}${ofWhom(piece)}${price > 0 ? `, ${fmt(sea.price, { n: price })}` : ''}.`, words: words.join(' ') };
 }
 
@@ -157,8 +149,6 @@ export function groundText(view: State, cell: number): string {
   const ground = view.terrain[cell] as number;
   if (ground === UNKNOWN) return sea.fog;
   if (view.beast?.at === cell) return sea.kraken.shadow;
-  const mill = view.mills.find(({ at }) => at === cell);
-  if (mill) return fmt(sea.mill, { n: mill.left });
   for (const side of [0, 1] as const) if (view.map.docks[side].includes(cell)) return sea.dock[side] as string;
   if (ground === CASTLE || pieceAt(view, cell)) return '';
   return sea.grounds[ground] ?? '';
@@ -171,7 +161,7 @@ const journal = sea.journal;
 const dateText = (at: number) =>
   new Date(at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
 
-/** "солдат 6, ладья, орёл 2" */
+/** "бастион, сирена 2" */
 export function armyText(army: readonly number[]): string {
   return [...new Set(army)]
     .sort((a, b) => a - b)
@@ -182,8 +172,12 @@ export function armyText(army: readonly number[]): string {
     .join(', ');
 }
 
+/** Of a chess set only the variations are named. Battles of the older rules had armies of all kinds. */
+const partyText = (army: readonly number[], isOld: boolean): string => armyText(isOld ? army : army.filter(isVariation)) || journal.plain;
+
 export function lineText(entry: SeaEntry, n: number): string {
-  return fmt(journal.line, {
+  const isOld = entry.rules === undefined;
+  return fmt(isOld ? journal.oldLine : journal.line, {
     n,
     date: dateText(entry.at),
     bot: sea.setup.skills[entry.skill],
@@ -194,8 +188,8 @@ export function lineText(entry: SeaEntry, n: number): string {
     own: entry.spoils[0],
     theirs: entry.spoils[1],
     minutes: Math.max(1, Math.round(entry.spent / 60_000)),
-    army: armyText(entry.army),
-    foe: armyText(entry.foe),
+    army: partyText(entry.army, isOld),
+    foe: partyText(entry.foe, isOld),
   });
 }
 

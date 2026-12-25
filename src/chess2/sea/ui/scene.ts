@@ -3,15 +3,19 @@
 
 import { CELLS, HEIGHT, UNKNOWN, WIDTH, xOf, yOf } from '../map';
 import { armsAt } from '../beast';
-import { KING, KRAKEN, PIRATE_SHIP, SHIELD, kindOf } from '../kinds';
+import { KING, KRAKEN, PIRATE_SHIP, kindOf } from '../kinds';
+import { isShielded } from '../moves';
 import { RAID_NEWS } from '../pirates';
 import { DAWN, isWater, passengersOf, type Happening, type Owner, type State } from '../state';
 import type { Camera, Room } from './camera';
 import { Ground, shoalPicture } from './ground';
 import { signPicture } from './signs';
 
-/** What a cell is marked with: where a piece can go, whom it hits, where an ability works, where the enemy reaches. */
-export type MarkKind = 'go' | 'maybe' | 'hit' | 'use' | 'foe' | 'chosen' | 'last';
+/**
+ * What a cell is marked with: where a piece can go, whom it hits, where an ability works, where a pawn becomes
+ * somebody else, where the enemy reaches. `walls` is a frame around the castle in whose middle the cell is.
+ */
+export type MarkKind = 'go' | 'maybe' | 'hit' | 'use' | 'crown' | 'walls' | 'foe' | 'chosen' | 'last';
 export interface Marked {
   cell: number;
   kind: MarkKind;
@@ -27,11 +31,10 @@ interface Flight {
   start: number;
 }
 interface Spark {
-  what: 'splash' | 'burst' | 'boom' | 'smoke' | 'frost' | 'words';
+  what: 'splash' | 'burst' | 'boom' | 'smoke' | 'frost' | 'glow';
   at: number;
   start: number;
   lasts: number;
-  words?: string;
 }
 
 const FLIGHT_MS = 230;
@@ -151,21 +154,17 @@ export class Stage {
   }
 
   private play(event: Happening, now: number): void {
-    const { what, at, from, id, n } = event;
-    const spark = (kind: Spark['what'], lasts: number, words?: string) =>
-      this.sparks.push({ what: kind, at, start: now, lasts, ...(words ? { words } : {}) });
+    const { what, at, from, id } = event;
+    const spark = (kind: Spark['what'], lasts: number) => this.sparks.push({ what: kind, at, start: now, lasts });
     switch (what) {
       case 'go':
       case 'board':
       case 'land':
       case 'pull':
-      case 'throw':
         if (id !== undefined && from !== undefined && !this.still.matches) this.flights.set(id, { from, start: now });
         if (what === 'board' || (what === 'go' && isWater(this.scene?.view.terrain[at] ?? 0))) spark('splash', 500);
         return;
       case 'sink':
-      case 'build':
-      case 'melt':
       case 'dive':
       case 'raid':
         spark('splash', 900);
@@ -179,20 +178,20 @@ export class Stage {
       case 'block':
         spark('burst', 420);
         return;
-      case 'boom':
       case 'fall':
         spark('boom', 650);
         return;
       case 'shoot':
-      case 'hire':
-      case 'swap':
         spark('smoke', 500);
         return;
       case 'freeze':
         spark('frost', 700);
         return;
-      case 'coins':
-        spark('words', 1300, `+${n ?? 0}`);
+      case 'chest':
+      case 'back':
+      case 'ship':
+      case 'promote':
+        spark('glow', 1100);
         return;
       default:
     }
@@ -278,7 +277,7 @@ export class Stage {
     pen.save();
     pen.translate(left, top);
     pen.scale(size, size);
-    this.things(view, drift);
+    this.docks(view);
     // It never comes up far from the player's pieces, so the fog does not hide it.
     this.beast(view, drift);
     this.drawMarks(scene, true);
@@ -306,8 +305,7 @@ export class Stage {
     pen.restore();
   }
 
-  /** Docks, mills, lamps and mines. */
-  private things(view: State, drift: number): void {
+  private docks(view: State): void {
     const { pen } = this;
     for (const side of [0, 1] as const) {
       for (const dock of view.map.docks[side]) {
@@ -323,65 +321,6 @@ export class Stage {
         pen.fillRect(0.8, 0.2, 0.12, 0.6);
         pen.restore();
       }
-    }
-    for (const { at, owner, left } of view.mills) {
-      pen.save();
-      pen.translate(xOf(at) + 0.5, yOf(at) + 0.5);
-      pen.fillStyle = '#f3ead6';
-      pen.strokeStyle = '#5c452c';
-      pen.lineWidth = 0.04;
-      pen.beginPath();
-      pen.moveTo(-0.2, 0.42);
-      pen.lineTo(-0.13, -0.14);
-      pen.lineTo(0.13, -0.14);
-      pen.lineTo(0.2, 0.42);
-      pen.closePath();
-      pen.fill();
-      pen.stroke();
-      pen.fillStyle = owner === -1 ? '#9a9a9a' : TEAM[owner];
-      pen.beginPath();
-      pen.moveTo(-0.19, -0.12);
-      pen.lineTo(0, -0.34);
-      pen.lineTo(0.19, -0.12);
-      pen.closePath();
-      pen.fill();
-      pen.stroke();
-      // Its sails turn only while it has coins for somebody.
-      pen.translate(0, -0.12);
-      pen.rotate(owner !== -1 && left > 0 ? drift * 0.6 : 0.4);
-      pen.fillStyle = 'rgb(255 255 255 / 0.9)';
-      for (let sail = 0; sail < 4; sail++) {
-        pen.rotate(Math.PI / 2);
-        pen.fillRect(0.03, -0.05, 0.38, 0.12);
-        pen.strokeRect(0.03, -0.05, 0.38, 0.12);
-      }
-      pen.restore();
-    }
-    for (const { at, owner } of view.lamps) {
-      const [x, y] = [xOf(at) + 0.5, yOf(at) + 0.5];
-      const glow = pen.createRadialGradient(x, y, 0.05, x, y, 0.5);
-      glow.addColorStop(0, 'rgb(255 226 120 / 0.95)');
-      glow.addColorStop(1, 'rgb(255 200 60 / 0)');
-      pen.fillStyle = glow;
-      pen.fillRect(x - 0.5, y - 0.5, 1, 1);
-      pen.fillStyle = TEAM[owner];
-      pen.fillRect(x - 0.05, y - 0.05, 0.1, 0.45);
-      pen.fillStyle = '#ffe07a';
-      pen.beginPath();
-      pen.arc(x, y - 0.12, 0.13, 0, 7);
-      pen.fill();
-    }
-    for (const { at, owner } of view.mines) {
-      const [x, y] = [xOf(at) + 0.5, yOf(at) + 0.5];
-      pen.fillStyle = '#2b2430';
-      pen.strokeStyle = TEAM[owner];
-      pen.lineWidth = 0.06;
-      pen.beginPath();
-      pen.arc(x, y + 0.05, 0.2, 0, 7);
-      pen.fill();
-      pen.stroke();
-      pen.fillStyle = '#ffb52e';
-      pen.fillRect(x - 0.03, y - 0.28, 0.06, 0.12);
     }
   }
 
@@ -417,7 +356,7 @@ export class Stage {
     const { pen } = this;
     const piece = view.pieces[id];
     if (!piece) return;
-    const { kind, owner, shield, frozen, rest } = piece;
+    const { kind, owner, frozen, rest } = piece;
     const afloat = isWater(view.terrain[piece.at] as number);
     pen.globalAlpha = done ? 0.62 : 1;
     pen.fillStyle = 'rgb(0 0 0 / 0.25)';
@@ -435,12 +374,12 @@ export class Stage {
     if (picture && kind === KRAKEN) pen.drawImage(picture, x - 0.22, y - 0.32, 1.44, 1.44);
     else if (picture) pen.drawImage(picture, x + 0.13, y + (afloat ? 0.1 : 0.11), 0.74, 0.74);
     pen.globalAlpha = 1;
-    for (let mark = 0; mark < shield && kind !== KRAKEN; mark++) {
+    if (isShielded(view, piece)) {
       pen.fillStyle = '#ffd84a';
       pen.strokeStyle = '#3a2c00';
       pen.lineWidth = 0.03;
       pen.beginPath();
-      pen.roundRect(x + 0.68 - mark * 0.22, y + 0.74, 0.18, 0.2, [0.02, 0.02, 0.09, 0.09]);
+      pen.roundRect(x + 0.7, y + 0.68, 0.24, 0.26, [0.02, 0.02, 0.12, 0.12]);
       pen.fill();
       pen.stroke();
     }
@@ -471,14 +410,13 @@ export class Stage {
       pen.arc(x + 0.5, y + 0.5, 0.45, 0, 7);
       pen.stroke();
     }
-    if (kind === SHIELD && shield === 0) badge(pen, x + 0.84, y + 0.84, '0', '#6b6b6b');
   }
 
   private drawMarks({ marks }: Scene, below: boolean): void {
     const { pen } = this;
     for (const { cell, kind } of marks) {
       const [x, y] = [xOf(cell), yOf(cell)];
-      if ((kind === 'last' || kind === 'foe' || kind === 'chosen') !== below) continue;
+      if (['last', 'foe', 'chosen', 'walls'].includes(kind) !== below) continue;
       switch (kind) {
         case 'last':
           pen.fillStyle = 'rgb(255 214 0 / 0.36)';
@@ -494,6 +432,25 @@ export class Stage {
           pen.strokeStyle = '#ffd23d';
           pen.lineWidth = 0.08;
           pen.strokeRect(x + 0.04, y + 0.04, 0.92, 0.92);
+          break;
+        case 'walls':
+          pen.strokeStyle = '#ffd23d';
+          pen.lineWidth = 0.09;
+          pen.setLineDash([0.3, 0.2]);
+          pen.strokeRect(x - 1.95, y - 1.95, 4.9, 4.9);
+          pen.setLineDash([]);
+          break;
+        case 'crown':
+          pen.fillStyle = '#ffd23d';
+          pen.strokeStyle = '#4a3200';
+          pen.lineWidth = 0.05;
+          pen.beginPath();
+          for (const [i, [dx, dy]] of [[-0.24, 0.2], [-0.28, -0.14], [-0.11, 0.02], [0, -0.24], [0.11, 0.02], [0.28, -0.14], [0.24, 0.2]].entries()) {
+            pen[i === 0 ? 'moveTo' : 'lineTo'](x + 0.5 + (dx as number), y + 0.5 + (dy as number));
+          }
+          pen.closePath();
+          pen.fill();
+          pen.stroke();
           break;
         case 'go':
         case 'use':
@@ -528,10 +485,10 @@ export class Stage {
     }
   }
 
-  /** Shells on their way: whoever stands there sees the number and goes away. */
+  /** Shells in the air: whoever stands there sees it and goes away. */
   private dangers(view: State, drift: number): void {
     const { pen } = this;
-    for (const { at, owner, left } of view.shells) {
+    for (const { at, owner } of view.shells) {
       const [x, y] = [xOf(at) + 0.5, yOf(at) + 0.5];
       pen.strokeStyle = TEAM[owner];
       pen.lineWidth = 0.08;
@@ -546,7 +503,7 @@ export class Stage {
       pen.moveTo(x, y + 0.2);
       pen.lineTo(x, y + 0.48);
       pen.stroke();
-      badge(pen, x, y, `${left}`, TEAM[owner]);
+      badge(pen, x, y, '!', TEAM[owner]);
     }
   }
 
@@ -603,7 +560,7 @@ export class Stage {
   private fly(time: number): void {
     const { pen } = this;
     this.sparks = this.sparks.filter(({ start, lasts }) => time - start < lasts);
-    for (const { what, at, start, lasts, words } of this.sparks) {
+    for (const { what, at, start, lasts } of this.sparks) {
       const part = Math.max(0, (time - start) / lasts);
       const [x, y] = [xOf(at) + 0.5, yOf(at) + 0.5];
       pen.globalAlpha = 1 - part;
@@ -661,16 +618,16 @@ export class Stage {
           }
           pen.stroke();
           break;
-        case 'words':
-          pen.globalAlpha = Math.min(1, 2 - 2 * part);
-          pen.fillStyle = '#ffe07a';
-          pen.strokeStyle = '#4a3200';
-          pen.lineWidth = 0.1;
-          pen.font = '700 0.62px system-ui, sans-serif';
-          pen.textAlign = 'center';
-          pen.lineJoin = 'round';
-          pen.strokeText(words ?? '', x, y - 0.3 - part * 0.7);
-          pen.fillText(words ?? '', x, y - 0.3 - part * 0.7);
+        case 'glow':
+          pen.strokeStyle = '#ffe07a';
+          pen.lineWidth = 0.09;
+          pen.beginPath();
+          for (let ray = 0; ray < 10; ray++) {
+            const angle = (ray * Math.PI) / 5 + part;
+            pen.moveTo(x + Math.cos(angle) * (0.45 + part * 0.2), y + Math.sin(angle) * (0.45 + part * 0.2));
+            pen.lineTo(x + Math.cos(angle) * (0.6 + part * 0.5), y + Math.sin(angle) * (0.6 + part * 0.5));
+          }
+          pen.stroke();
           break;
       }
     }
@@ -722,7 +679,7 @@ export function drawSmallMap(canvas: HTMLCanvasElement, view: State, camera: Cam
   const pen = canvas.getContext('2d');
   if (!pen) return;
   const size = canvas.width / WIDTH;
-  const colors = ['#343f54', '#1d6f97', '#3a9aab', '#b7d18b', '#4c8f40', '#80869a', '#d9d2c3', '#a97a45', '#c9a24a', '#8d8577', '#8a6236', '#cfeefb', '#cfeefb'];
+  const colors = ['#343f54', '#1d6f97', '#3a9aab', '#b7d18b', '#4c8f40', '#80869a', '#d9d2c3', '#a97a45', '#c9a24a', '#8d8577'];
   for (let cell = 0; cell < CELLS; cell++) {
     pen.fillStyle = colors[view.terrain[cell] as number] ?? '#000';
     pen.fillRect(xOf(cell) * size, yOf(cell) * size, size, size);

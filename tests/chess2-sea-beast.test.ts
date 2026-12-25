@@ -4,7 +4,7 @@ import { randomArmy } from '../src/chess2/sea/army.ts';
 import { DIGESTS, aimOf, armsAt } from '../src/chess2/sea/beast.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
-import { DIVER, EAGLE, FIRESHIP, FRIGATE, KING, KNIGHT, KRAKEN, QUEEN, ROOK, SCOUT, SOLDIER } from '../src/chess2/sea/kinds.ts';
+import { FRIGATE, KING, KNIGHT, KRAKEN, PAWN, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
 import { cellNamed, distance, nameOf } from '../src/chess2/sea/map.ts';
 import { newBattle } from '../src/chess2/sea/play.ts';
 import { clone, isWater, type Beast, type State } from '../src/chess2/sea/state.ts';
@@ -12,16 +12,15 @@ import { at, give, scene, whats, type Extra } from './chess2-sea-scene.ts';
 
 /** The kraken under water at this cell, ready to hunt, and it is the turn of the bot. */
 function below(pieces: readonly string[], cell: string, extra: Extra = {}, beast: Partial<Beast> = {}): State {
-  // Somebody of the bot who can always make a harmless step.
-  const state = scene([`1:${SOLDIER} e21`, `0:${SOLDIER} e4`, ...pieces], { side: 1, ...extra });
+  const state = scene([`1:${PAWN} e22`, `0:${PAWN} e4`, ...pieces], { side: 1, ...extra });
   state.beast = { at: cellNamed(cell), hits: 0, rest: 0, marks: [], id: 0, ...beast };
   return state;
 }
 
 describe('the kraken', () => {
   it('comes up where it can drag down the most, and says so a turn before', () => {
-    // A frigate of the player in sight of a scout of the bot.
-    const start = below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13');
+    // A frigate of the player in sight of a frigate of the bot.
+    const start = below([`0:${FRIGATE} b9`, `1:${FRIGATE} e12`], 'b13');
     const up = give(start, 'end');
     expect(whats(up)).toContain('surface');
     const head = up.pieces.find((piece) => piece?.kind === KRAKEN);
@@ -47,14 +46,14 @@ describe('the kraken', () => {
   });
 
   it('gets nobody when everybody has gone', () => {
-    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13'), 'end');
+    const up = give(below([`0:${FRIGATE} b9`, `1:${FRIGATE} e12`], 'b13'), 'end');
     const after = give(up, 'go:b9-b6', 'end', 'end');
     expect(whats(after)).toContain('strike');
     expect(at(after, 'b6')?.kind).toBe(FRIGATE);
   });
 
   it('is sent away by a blow on the head, and three of them kill it', () => {
-    let state = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13'), 'end');
+    let state = give(below([`0:${FRIGATE} b9`, `1:${FRIGATE} e12`], 'b13'), 'end');
     const head = nameOf(state.beast?.at as number);
     state = give(state, `go:b9-${head}`);
     expect(whats(state)).toContain('dive');
@@ -65,14 +64,14 @@ describe('the kraken', () => {
     expect(whats(later)).not.toContain('strike');
     expect(at(later, head)?.kind).toBe(FRIGATE);
 
-    const last = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13', {}, { hits: 2 }), 'end');
+    const last = give(below([`0:${FRIGATE} b9`, `1:${FRIGATE} e12`], 'b13', {}, { hits: 2 }), 'end');
     const dead = give(last, `go:b9-${nameOf(last.beast?.at as number)}`);
     expect(dead.beast).toBeUndefined();
     expect(dead.pieces.some((piece) => piece?.kind === KRAKEN)).toBe(false);
   });
 
   it('is answered by a bot too: it strikes the head or leaves', () => {
-    const up = give(below([`0:${FRIGATE} b9`, `1:${SCOUT} e12`], 'b13'), 'end');
+    const up = give(below([`0:${FRIGATE} b9`, `1:${FRIGATE} e12`], 'b13'), 'end');
     const marks = up.beast?.marks as number[];
     const { state: after } = playTurn(up, 3, seededRandom(3));
     const ship = after.pieces.find((piece) => piece?.kind === FRIGATE && piece.owner === 0);
@@ -81,13 +80,13 @@ describe('the kraken', () => {
   });
 
   it('can be struck from the shore by somebody who then stays there', () => {
-    // The head next to the shore at c8, an eagle two cells away from it.
-    const state = scene([`0:${EAGLE} e8`, `0:${KNIGHT} d8`], {});
-    state.pieces.push({ id: state.pieces.length, owner: 1, kind: KRAKEN, at: cellNamed('c8'), ship: 0, shield: 3, frozen: 0, rest: 0, done: false, held: false });
+    // The head next to the shore at c8, a knight one leap away from it.
+    const state = scene([`0:${KNIGHT} e9`, `0:${KNIGHT} d8`]);
+    state.pieces.push({ id: state.pieces.length, owner: 1, kind: KRAKEN, at: cellNamed('c8'), ship: 0, frozen: 0, rest: 0, done: false, held: false });
     state.board[cellNamed('c8')] = state.pieces.length - 1;
     state.beast = { at: cellNamed('c8'), hits: 0, rest: 0, marks: armsAt(cellNamed('c8')), id: state.pieces.length - 1 };
-    const after = give(state, 'go:e8-c8');
-    expect(at(after, 'e8')?.kind).toBe(EAGLE);
+    const after = give(state, 'go:e9-c8');
+    expect(at(after, 'e9')?.kind).toBe(KNIGHT);
     expect(after.beast?.hits).toBe(1);
   });
 
@@ -97,7 +96,7 @@ describe('the kraken', () => {
     const frozen = at(state, 'd7');
     if (frozen) frozen.frozen = 2;
     state.board[cell] = state.pieces.length;
-    state.pieces.push({ id: state.pieces.length, owner: 1, kind: KRAKEN, at: cell, ship: 0, shield: 3, frozen: 0, rest: 0, done: false, held: false });
+    state.pieces.push({ id: state.pieces.length, owner: 1, kind: KRAKEN, at: cell, ship: 0, frozen: 0, rest: 0, done: false, held: false });
     state.beast = { at: cell, hits: 0, rest: 0, marks: armsAt(cell), id: state.pieces.length - 1 };
     const after = give(state, 'end');
     expect([at(after, 'd8'), at(after, 'd9')]).toEqual([undefined, undefined]);
@@ -108,10 +107,10 @@ describe('the kraken', () => {
   });
 
   it('leaves small fry alone, and swims no more than four cells in a round', () => {
-    const state = below([`0:${FIRESHIP} b9`, `1:${SCOUT} e12`], 'b13');
+    const state = below([`0:${PAWN} d9`, `1:${FRIGATE} e12`], 'b13');
     const after = give(state, 'end');
     expect(whats(after)).not.toContain('surface');
-    const far = below([`0:${FRIGATE} b3`, `1:${SCOUT} b6`, `1:${SCOUT} b18`], 'b20');
+    const far = below([`0:${FRIGATE} b3`, `1:${FRIGATE} b6`, `1:${FRIGATE} b18`], 'b20');
     const swam = give(far, 'end').beast?.at as number;
     expect(distance(swam, cellNamed('b20'))).toBe(4);
     expect(isWater(far.terrain[swam] as number)).toBe(true);
@@ -128,10 +127,6 @@ describe('the kraken', () => {
     // A queen on the shore and a frigate, out of sight of every piece of the bot and of the kraken itself.
     const hidden = below([`0:${QUEEN} d5`, `0:${FRIGATE} b4`], 'b13');
     expect(aimOf(viewFor(hidden, 1), hidden.beast as Beast)).toEqual(quiet);
-    // A diver under water next to it is seen, two cells away it is not.
-    const diver = below([`0:${DIVER} b10`], 'b13');
-    expect(aimOf(viewFor(diver, 1), diver.beast as Beast)).toEqual(quiet);
-    expect(give(diver, 'end').pieces.some((piece) => piece?.kind === KRAKEN)).toBe(false);
   });
 
   it('is in step with the board over whole battles, and is always announced', () => {

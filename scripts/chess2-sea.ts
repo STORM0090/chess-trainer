@@ -1,19 +1,21 @@
 // Battles of the Chess 2 bots on the big sea map: do they cross the straits, do they find each other
-// in the fog, do the battles end, is the map fair. The numbers go into docs/CHESS2.md, section 11.
-// Reproducible: every battle has its own seed.
+// in the fog, do pawns arrive, do the battles end, is the map fair, what is a variation worth. The
+// numbers go into docs/CHESS2.md, section 11. Reproducible: every battle has its own seed.
 //
-//   npm run chess2:sea -- [--games 200] [--skills 3-3] [--armies lot|even|sea|siege|tricks|same] [--foe lot]
-//                         [--beast yes [--trump 12]] [--raids no] [--jobs 8]
+//   npm run chess2:sea -- [--games 200] [--skills 3-3] [--armies lot|same|classic|30x2,31] [--foe classic]
+//                         [--beast yes] [--raids no] [--details yes] [--jobs 8]
 //
-// "same" gives both sides one army drawn by lot; "lot" gives each side its own; with --foe the side
-// above, the bot of the screen, gets another one than the side below. In a pair of two
-// different bots the sides alternate; the bot of the first number is reported.
+// "lot" gives each side its own army with three variations, "same" gives both the same one, "classic" is
+// the plain chess set, and a list like "30x2,33" is the chess set with these variations in it. With --foe
+// two armies are compared: they change shores after every two battles, and the first one is reported.
+// So it is with a pair of two different bots.
 
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { seededRandom } from '../shared/bot/policy.ts';
-import { BUDGET, READY, randomArmy, type ReadyName } from '../src/chess2/sea/army.ts';
+import { CLASSIC, isArmy, randomArmy, type Army } from '../src/chess2/sea/army.ts';
 import { SKILLS, type Skill } from '../src/chess2/sea/bot.ts';
+import { baseOf } from '../src/chess2/sea/kinds.ts';
 import type { SeaJob, SeaResult } from './lib/sea-match.ts';
 
 function arg(name: string, fallback: string): string {
@@ -25,23 +27,35 @@ const games = Number(arg('games', '200'));
 const skills = arg('skills', '3-3').split('-').map(Number) as [Skill, Skill];
 if (skills.length !== 2 || skills.some((skill) => !SKILLS.includes(skill))) throw new Error('No such pair of bots');
 const armies = arg('armies', 'lot');
-const foe = arg('foe', armies);
+const foe = arg('foe', '');
 const raids = arg('raids', 'yes') === 'yes';
 const beast = arg('beast', 'no') === 'yes';
-/** Points the army of the bot has less for its trump. */
-const trump = Number(arg('trump', '0'));
 const workers = Math.max(1, Number(arg('jobs', String(Math.min(8, availableParallelism() - 1)))));
+
+/** "30x2,33": the chess set with these variations in the first places that fit. */
+function armyOf(text: string, random: () => number): Army {
+  if (text === 'lot' || text === 'same') return randomArmy(random);
+  const army = [...CLASSIC];
+  for (const part of text === 'classic' ? [] : text.split(',')) {
+    const [kind = 0, times = 1] = part.split('x').map(Number);
+    for (let n = 0; n < times; n++) army[army.indexOf(baseOf(kind))] = kind;
+  }
+  if (!isArmy(army)) throw new Error(`Not an army: ${text}`);
+  return army;
+}
 
 const jobs: SeaJob[] = Array.from({ length: games }, (_, id) => {
   const random = seededRandom(id * 104_729 + 7);
-  const draw = (name: string, points?: number) => (name in READY ? [...READY[name as ReadyName]] : randomArmy(random, points));
-  const first = draw(armies);
+  const own = armyOf(armies, random);
+  const other = foe ? armyOf(foe, random) : armies === 'same' ? own : armyOf(armies, random);
+  // Two battles in a row have the map turned over; then the two change shores.
+  const first = id % 4 < 2 ? 0 : 1;
   return {
     id,
-    // Two battles in a row have the map turned over.
     seed: id + 1,
-    skills: id % 4 < 2 ? skills : [skills[1], skills[0]],
-    armies: [first, armies === 'same' ? first : draw(foe, BUDGET - trump)],
+    skills: first === 0 ? skills : [skills[1], skills[0]],
+    armies: first === 0 || !foe ? [own, other] : [other, own],
+    first,
     raids,
     beast,
   };
@@ -68,14 +82,14 @@ const share = (test: (result: SeaResult) => boolean) => percent(results.filter(t
 const error = (part: number) => Math.round(100 * Math.sqrt(((part / n) * (1 - part / n)) / n));
 const middle = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
-const both = (name: 'crossed' | 'landed' | 'met') => results.flatMap((result) => result[name]);
+const both = (name: 'crossed' | 'landed' | 'met' | 'promoted') => results.flatMap((result) => result[name]);
 
 const below = results.filter(({ end }) => end.winner === 0).length;
-console.log(`${n} battles, bots ${skills.join(' and ')}, armies: ${armies}${foe === armies ? '' : ` against ${foe}`}, pirates and coins: ${raids}, kraken: ${beast ? `yes, the bot has ${trump} points less` : 'no'}`);
+console.log(`${n} battles, bots ${skills.join(' and ')}, armies: ${armies}${foe ? ` against ${foe}` : ''}, pirates: ${raids}, kraken: ${beast}`);
 console.log(`  the side below, which goes first, wins ${percent(below)} % (error ${error(below)})`);
-if (skills[0] !== skills[1]) {
-  const first = results.filter((result) => result.skills[result.end.winner] === skills[0]).length;
-  console.log(`  bot ${skills[0]} wins ${percent(first)} % (error ${error(first)})`);
+if (skills[0] !== skills[1] || foe) {
+  const won = results.filter(({ end, first }) => end.winner === first).length;
+  console.log(`  ${foe ? `the army ${armies}` : `bot ${skills[0]}`} wins ${percent(won)} % (error ${error(won)})`);
 }
 const rounds = results.map(({ end }) => end.round);
 console.log(`  rounds: ${mean(rounds).toFixed(1)} on average, half of the battles by ${middle(rounds)}, the longest ${Math.max(...rounds)}`);
@@ -87,6 +101,7 @@ const list = (values: number[]) => {
 console.log(`  beyond the straits: ${list(both('crossed'))}`);
 console.log(`  landed there from a ship: ${list(both('landed'))}`);
 console.log(`  saw the enemy: ${list(both('met'))}`);
+console.log(`  a pawn became an officer: ${list(both('promoted'))}`);
 for (const round of [1, 2, 4, 6, 10, 20, 30]) {
   const then = results.flatMap(({ glimpses }) => glimpses.filter((glimpse) => glimpse.round === round));
   const share = (name: 'map' | 'known' | 'foes' | 'ever') => `${Math.round(100 * mean(then.map((glimpse) => glimpse[name])))} %`;
@@ -94,11 +109,12 @@ for (const round of [1, 2, 4, 6, 10, 20, 30]) {
 }
 const total = (name: string) => results.reduce((sum, { count }) => sum + (count[name] ?? 0), 0) / n;
 console.log(
-  `  in a battle: orders ${mean(results.map(({ orders }) => orders)).toFixed(0)}, new pieces ${total('hire').toFixed(1)}, landings ${total('land').toFixed(1)}, ` +
-    `ransoms ${total('pay').toFixed(2)}, bribes ${total('set').toFixed(2)}`,
+  `  in a battle: orders ${mean(results.map(({ orders }) => orders)).toFixed(0)}, landings ${total('land').toFixed(1)}, chests ${total('! chest').toFixed(2)}, ` +
+    `pirate ships ${total('! raid').toFixed(2)}, checks refused ${total('! refused').toFixed(2)}`,
 );
 console.log(
-  `  scouts: ${total('scout hit').toFixed(2)} taken in a battle; seen in the fog because they watch ${total('spy seen').toFixed(1)} times, taken in that very turn ${total('spy hit').toFixed(2)}`,
+  `  pawns in a battle: ${total('pawn step').toFixed(1)} steps, ${total('pawn aside').toFixed(1)} of them aside, ${total('pawn takes').toFixed(1)} blows, ` +
+    `${total('! promote').toFixed(2)} promotions, ${total('pawns left').toFixed(1)} of 16 left at the end`,
 );
 if (arg('details', 'no') === 'yes') {
   const names = new Set(results.flatMap(({ count }) => Object.keys(count)));

@@ -8,17 +8,17 @@ import { giveUp, newBattle, orderText, parseOrder, play, type Order } from './pl
 import type { EndKind, State } from './state.ts';
 
 /** It grows with every change of the rules: an older battle would go another way. */
-const VERSION = 5;
+const VERSION = 6;
 
 export interface SeaRecord {
-  version: 5;
+  version: 6;
   id: string;
   startedAt: number;
   seed: number;
   skill: Skill;
   /** The kraken is on the side of the bot. */
   beast: boolean;
-  army: number[];
+  army: Army;
   /** "go:j6-j9 end ..." of both sides. */
   orders: string;
   resigned: boolean;
@@ -37,21 +37,20 @@ export interface SeaEntry {
   round: number;
   /** The player's and the bot's. */
   spoils: [number, number];
-  army: number[];
-  foe: number[];
+  /** The officers of both sides; in battles of the older rules, which have no `rules`, the whole armies. */
+  army: Army;
+  foe: Army;
+  rules?: number;
   spent: number;
 }
 
 export interface SeaChoices {
   skill: Skill;
   beast: boolean;
-  army: number[];
+  army: Army;
 }
 
-/**
- * The army of the bot comes from the lot of the battle, so it is not written down anywhere. It has as
- * many points as the player's, with the kraken too: in the matches the blows on its head make up for it.
- */
+/** The army of the bot comes from the lot of the battle, so it is not written down anywhere. */
 export const foeArmy = (seed: number): number[] => randomArmy(seededRandom(seed * 31 + 5));
 
 export function newRecord({ skill, beast, army }: SeaChoices, at: number, chance: () => number): SeaRecord {
@@ -98,10 +97,10 @@ export function battleOf(record: Pick<SeaRecord, 'seed' | 'army' | 'beast' | 'or
 }
 
 /** A record as it was found in the storage, with its battle; undefined when it cannot be read. */
-export function readRecord(found: unknown, budget?: number): { record: SeaRecord; state: State } | undefined {
+export function readRecord(found: unknown): { record: SeaRecord; state: State } | undefined {
   try {
     const record = found as SeaRecord;
-    if (record.version !== VERSION || !SKILLS.includes(record.skill) || !isArmy(record.army as Army, budget)) return undefined;
+    if (record.version !== VERSION || !SKILLS.includes(record.skill) || !isArmy(record.army)) return undefined;
     return { record: { ...record, spent: record.spent || 0 }, state: battleOf(record) };
   } catch {
     return undefined;
@@ -121,6 +120,7 @@ export function entryOf(record: SeaRecord, { end, spoils }: State, at: number): 
     spoils: [spoils[0], spoils[1]],
     army: record.army,
     foe: foeArmy(record.seed),
+    rules: VERSION,
     spent: record.spent,
   };
 }

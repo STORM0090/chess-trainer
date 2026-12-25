@@ -6,10 +6,7 @@ import {
   BUSH,
   CASTLE,
   CELLS,
-  DAM,
   HEIGHT,
-  ICE_FLOE,
-  ICE_WALL,
   ISLAND,
   MOUNTAIN,
   NEAR,
@@ -26,7 +23,7 @@ import type { State } from '../state';
 /** Pixels of one cell in the picture. */
 const T = 80;
 
-const isWet = (terrain: number): boolean => terrain === SEA || terrain === SHALLOW || terrain === BRIDGE || terrain === ICE_FLOE || terrain === DAM;
+const isWet = (terrain: number): boolean => terrain === SEA || terrain === SHALLOW || terrain === BRIDGE;
 
 /** The same small irregularities on every start. */
 const chance = (cell: number, salt: number): number => {
@@ -76,8 +73,6 @@ export class Ground {
     const ground = terrain[cell] as number;
     if (ground === UNKNOWN || ground === SEA || ground === SHALLOW) return;
     if (ground === BRIDGE) return this.planks(cell, terrain);
-    if (ground === DAM) return this.logs();
-    if (ground === ICE_FLOE) return this.ice(0.04, 0.85);
     if (ground === ISLAND || ground === ROCK) return this.island(cell, ground === ISLAND);
 
     // Sand to the edge of the water, grass a little behind it.
@@ -102,7 +97,6 @@ export class Ground {
     }
     if (ground === BUSH) this.bush(cell);
     if (ground === CASTLE) this.floor(cell, castles);
-    if (ground === ICE_WALL) this.ice(0.06, 1);
   }
 
   private bush(cell: number): void {
@@ -165,37 +159,6 @@ export class Ground {
     pen.fillStyle = '#6f4c26';
     if (cell % WIDTH === 0 || terrain[cell - 1] !== BRIDGE) pen.fillRect(0, 0, 0.08, 1);
     if (cell % WIDTH === WIDTH - 1 || terrain[cell + 1] !== BRIDGE) pen.fillRect(0.92, 0, 0.08, 1);
-  }
-
-  private logs(): void {
-    const { pen } = this;
-    for (let log = 0; log < 4; log++) {
-      pen.fillStyle = log % 2 ? '#8a6236' : '#9b7142';
-      pen.beginPath();
-      pen.roundRect(0.02, 0.04 + log * 0.24, 0.96, 0.2, 0.1);
-      pen.fill();
-      pen.fillStyle = '#d9b27c';
-      pen.beginPath();
-      pen.arc(0.1, 0.14 + log * 0.24, 0.06, 0, 7);
-      pen.fill();
-    }
-  }
-
-  private ice(rim: number, alpha: number): void {
-    const { pen } = this;
-    pen.globalAlpha = alpha;
-    pen.fillStyle = '#cfeefb';
-    pen.strokeStyle = '#7cc3e6';
-    pen.lineWidth = 0.05;
-    pen.beginPath();
-    pen.roundRect(rim, rim, 1 - 2 * rim, 1 - 2 * rim, 0.14);
-    pen.fill();
-    pen.stroke();
-    pen.beginPath();
-    line(pen, 0.25, 0.7, 0.45, 0.3);
-    line(pen, 0.45, 0.3, 0.75, 0.55);
-    pen.stroke();
-    pen.globalAlpha = 1;
   }
 
   private island(cell: number, full: boolean): void {
@@ -285,7 +248,7 @@ export function shoalPicture(terrain: Uint8Array): HTMLCanvasElement {
   for (let cell = 0; cell < CELLS; cell++) {
     const ground = terrain[cell] as number;
     const near = (NEAR[cell] as readonly number[]).some((beside) => beside >= 0 && ![SEA, SHALLOW, UNKNOWN, BRIDGE].includes(terrain[beside] as number));
-    const light = ground === SHALLOW || ground === ICE_FLOE || ground === DAM ? 190 : ground === UNKNOWN ? 0 : near ? 95 : 0;
+    const light = ground === SHALLOW ? 190 : ground === UNKNOWN ? 0 : near ? 95 : 0;
     pixels.data.set([104, 205, 205, light], cell * 4);
   }
   pen.putImageData(pixels, 0, 0);

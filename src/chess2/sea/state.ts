@@ -1,8 +1,9 @@
 // A battle on the big map at one moment. A state that was handed out is never changed: `play` in
 // play.ts works on a copy.
 
-import { CELLS, ICE_FLOE, ICE_WALL, SEA, SHALLOW, distance, kingCell, seaMap, type SeaMap } from './map.ts';
-import { FRIGATE, KING, KINDS, SOLDIER, kindOf } from './kinds.ts';
+import { CELLS, HEIGHT, SEA, SHALLOW, WIDTH, cellOf, distance, kingCell, seaMap, type SeaMap } from './map.ts';
+import { FRIGATE, KING, kindOf } from './kinds.ts';
+import { lineUp, type Army } from './army.ts';
 
 /** 0 is the player, below; 1 is the bot, above. */
 export type Side = 0 | 1;
@@ -18,7 +19,6 @@ export const DAWN = 40;
 export const LAST_ROUND = 60;
 /** Ends of own turns in the castle of the enemy that take it. */
 export const SIEGE = 3;
-export const START_COINS = 4;
 
 export interface Piece {
   id: number;
@@ -26,13 +26,11 @@ export interface Piece {
   kind: number;
   /** The cell. A passenger is where its ship is. */
   at: number;
-  /** The ship or turtle that carries it, 0 for none. */
+  /** The ship that carries it, 0 for none. */
   ship: number;
-  /** Light blows the shield still holds. */
-  shield: number;
   /** Own turns it will miss in the ice. */
   frozen: number;
-  /** Own turns until the ability is ready. */
+  /** Own turns until the ability is ready; 0 when it can be used in the next one. */
   rest: number;
   /** It has acted in this turn. */
   done: boolean;
@@ -40,28 +38,10 @@ export interface Piece {
   held: boolean;
 }
 
+/** A shell in the air. It comes down when the next turn of its owner begins. */
 export interface Shell {
   at: number;
   owner: Side;
-  /** Starts of turns of its owner until it falls. */
-  left: number;
-}
-export interface Ice {
-  at: number;
-  owner: Side;
-  left: number;
-  /** What was there before. */
-  under: number;
-}
-export interface Mark {
-  at: number;
-  owner: Side;
-}
-export interface Mill {
-  at: number;
-  owner: Side | -1;
-  /** Coins it still has. */
-  left: number;
 }
 
 /** The next visit of the pirates. Everybody knows it: they beat their drums from afar. */
@@ -113,24 +93,15 @@ export interface Happening {
     | 'sink'
     | 'board'
     | 'land'
+    | 'promote'
     | 'shoot'
     | 'fall'
     | 'freeze'
-    | 'melt'
     | 'pull'
-    | 'swap'
-    | 'march'
-    | 'build'
-    | 'gnaw'
-    | 'throw'
-    | 'mine'
-    | 'boom'
-    | 'lamp'
-    | 'hire'
-    | 'coins'
-    | 'mill'
+    | 'chest'
+    | 'back'
+    | 'ship'
     | 'raid'
-    | 'paid'
     | 'refused'
     | 'surface'
     | 'strike'
@@ -142,7 +113,7 @@ export interface Happening {
   id?: number;
   kind?: number;
   owner?: Owner;
-  /** Coins, or the number of a raid. */
+  /** Blows on the head of the kraken, or the number of a raid. */
   n?: number;
 }
 
@@ -158,24 +129,15 @@ export interface State {
   round: number;
   /** Orders this side may still give. */
   left: number;
-  coins: [number, number];
   spoils: [number, number];
+  /** Pieces each side has lost, by kind: a chest gives one of them back. */
+  lost: [number[], number[]];
   /** Ends of turns in a row with a piece in the castle of the enemy. */
   siege: [number, number];
   shells: Shell[];
-  ice: Ice[];
-  mines: Mark[];
-  lamps: Mark[];
-  mills: Mill[];
-  /** Coins, mills and pirates are in this battle. */
-  trade: boolean;
-  /** Coins in the chests, by cell. */
-  chests: Record<number, number>;
-  /** Rounds without a ship, for the free one. */
+  /** Rounds without a ship, for the new one. */
   shipless: [number, number];
   raid: Raid | undefined;
-  /** How often a side has paid the pirates. */
-  paid: [number, number];
   /** The map as a side has seen it: UNKNOWN where it has never looked. */
   known: [Uint8Array, Uint8Array];
   /** The cells a side sees now. */
@@ -192,8 +154,8 @@ export interface State {
 
 export interface Start {
   seed: number;
-  armies: readonly [readonly number[], readonly number[]];
-  /** Pirates, coins from chests and mills. */
+  armies: readonly [Army, Army];
+  /** The pirates come now and then. */
   raids: boolean;
   beast: boolean;
 }
@@ -214,17 +176,11 @@ export function clone(state: State): State {
     terrain: state.terrain.slice(),
     pieces: state.pieces.map(copyPiece),
     board: state.board.slice(),
-    coins: [...state.coins],
     spoils: [...state.spoils],
+    lost: [[...state.lost[0]], [...state.lost[1]]],
     siege: [...state.siege],
-    shells: state.shells.map((shell) => ({ ...shell })),
-    ice: state.ice.map((ice) => ({ ...ice })),
-    mines: [...state.mines],
-    lamps: [...state.lamps],
-    mills: state.mills.map((mill) => ({ ...mill })),
-    chests: { ...state.chests },
+    shells: [...state.shells],
     shipless: [...state.shipless],
-    paid: [...state.paid],
     // The arrays inside are never written into, only put in place of each other.
     known: [...state.known],
     seen: [...state.seen],
@@ -244,24 +200,11 @@ export const pieceAt = (state: State, cell: number): Piece | undefined => {
 export const passengersOf = (state: State, ship: Piece): Piece[] =>
   state.pieces.filter((piece): piece is Piece => piece !== undefined && piece.ship === ship.id);
 
-/** Places left on a ship: a heavy piece takes two. */
-export const roomOn = (state: State, ship: Piece): number =>
-  kindOf(ship.kind).room -
-  passengersOf(state, ship).reduce((sum, { kind }) => sum + (kindOf(kind).heavy ? 2 : 1), 0);
+/** Places left on a ship. */
+export const roomOn = (state: State, ship: Piece): number => kindOf(ship.kind).room - passengersOf(state, ship).length;
 
 export function addPiece(state: State, owner: Owner, kind: number, at: number): Piece {
-  const piece: Piece = {
-    id: Math.max(1, state.pieces.length),
-    owner,
-    kind,
-    at,
-    ship: 0,
-    shield: kindOf(kind).shield,
-    frozen: 0,
-    rest: 0,
-    done: false,
-    held: false,
-  };
+  const piece: Piece = { id: Math.max(1, state.pieces.length), owner, kind, at, ship: 0, frozen: 0, rest: 0, done: false, held: false };
   state.pieces[piece.id] = piece;
   state.board[at] = piece.id;
   return piece;
@@ -273,39 +216,12 @@ export const kingOf = (state: State, side: Side): Piece | undefined =>
 
 /** Water as it is written on the map; bridges are both. */
 export const isWater = (terrain: number): boolean => terrain === SEA || terrain === SHALLOW;
-export const isIce = (terrain: number): boolean => terrain === ICE_WALL || terrain === ICE_FLOE;
 
-/** The cells where an army lines up for the side below: soldiers in front, the rest around the castle. */
-const FRONT = [8, 9, 10, 11, 12, 7, 13, 5];
-const BEHIND: readonly (readonly [number, number])[] = [
-  [8, 18], [12, 18], [8, 19], [12, 19], [8, 20], [12, 20], [10, 18], [9, 18], [11, 18],
-  [9, 21], [11, 21], [10, 21], [7, 18], [13, 18], [7, 20], [13, 20], [7, 21], [13, 19],
-  [7, 19], [12, 21], [8, 21], [9, 20], [11, 20], [10, 20], [6, 20], [14, 20],
-];
-const AFLOAT: readonly (readonly [number, number])[] = [[2, 20], [17, 20], [2, 19], [17, 19], [2, 21], [17, 21]];
-
-/** The largest army that finds a place: soldiers, other land pieces, ships. */
-export const PLACES = { soldiers: FRONT.length, land: BEHIND.length, ships: AFLOAT.length };
-
-/** Where the pieces of an army stand at the start, for the side below on the map as it is drawn. */
-export function lineUp(army: readonly number[]): { kind: number; x: number; y: number }[] {
-  const places = {
-    soldiers: FRONT.map((x) => [x, 17] as const).values(),
-    land: BEHIND.values(),
-    ships: AFLOAT.values(),
-  };
-  return army.map((kind) => {
-    const from = kind === SOLDIER ? places.soldiers : KINDS[kind]?.home === 'water' ? places.ships : places.land;
-    const place = from.next().value;
-    if (!place) throw new Error('The army is too large for its half of the map');
-    return { kind, x: place[0], y: place[1] };
-  });
-}
-
-export function newState({ seed, armies, raids, beast }: Start): State {
+/** An empty battle: the map, the fog, and nobody in it. */
+export function emptyState({ seed, beast }: Pick<Start, 'seed' | 'beast'>): State {
   const mirrored = (seed & 1) === 1;
   const map = seaMap(mirrored);
-  const state: State = {
+  return {
     map,
     terrain: map.terrain.slice(),
     pieces: [undefined],
@@ -313,48 +229,40 @@ export function newState({ seed, armies, raids, beast }: Start): State {
     side: 0,
     round: 1,
     left: ORDERS,
-    coins: raids ? [START_COINS, START_COINS] : [0, 0],
     spoils: [0, 0],
+    lost: [[], []],
     siege: [0, 0],
     shells: [],
-    ice: [],
-    mines: [],
-    lamps: [],
-    mills: raids ? map.mills.map((at) => ({ at, owner: -1, left: 10 })) : [],
-    trade: raids,
-    chests: {},
     shipless: [0, 0],
     raid: undefined,
-    paid: [0, 0],
     known: [new Uint8Array(CELLS), new Uint8Array(CELLS)],
     seen: [new Uint8Array(CELLS), new Uint8Array(CELLS)],
     open: [[], []],
     memory: [[], []],
-    beast: undefined,
+    // It waits in the sea behind the castle of the bot.
+    beast: beast ? { at: cellOf(mirrored ? 9 : 10, 1), hits: 0, rest: 3, marks: [], id: 0 } : undefined,
     chance: seed >>> 0,
     happened: [],
     end: undefined,
   };
-  for (const at of map.chests) state.chests[at] = 5 + Math.floor(lot(state) * 5);
+}
+
+export function newState(start: Start): State {
+  const state = emptyState(start);
+  const mirrored = (start.seed & 1) === 1;
   for (const side of [0, 1] as const) {
-    addPiece(state, side, KING, kingCell(map, side));
-    for (const { kind, x, y } of lineUp(armies[side])) {
-      const column = mirrored ? 19 - x : x;
-      const row = side === 0 ? y : 24 - y;
-      addPiece(state, side, kind, row * 20 + column);
+    for (const { kind, x, y } of lineUp(start.armies[side])) {
+      addPiece(state, side, kind, cellOf(mirrored ? WIDTH - 1 - x : x, side === 0 ? y : HEIGHT - 1 - y));
     }
-  }
-  if (beast) {
-    // It waits in the sea behind the castle of the bot.
-    const at = (mirrored ? 9 : 10) + 20;
-    state.beast = { at, hits: 0, rest: 3, marks: [], id: 0 };
   }
   return state;
 }
 
 /** True for the nine cells of the castle of this side. */
-export const inCastle = (state: State, side: Side, cell: number): boolean =>
-  distance(cell, kingCell(state.map, side)) <= 1;
+export const inCastle = (state: State, side: Side, cell: number): boolean => distance(cell, kingCell(state.map, side)) <= 1;
+
+/** By the walls of the castle of this side, or inside: here a pawn of the enemy becomes somebody else. */
+export const atCastle = (state: State, side: Side, cell: number): boolean => distance(cell, kingCell(state.map, side)) <= 2;
 
 export const hasShip = (state: State, side: Side): boolean =>
   state.pieces.some((piece) => piece?.owner === side && piece.kind === FRIGATE);

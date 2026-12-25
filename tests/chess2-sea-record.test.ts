@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../shared/bot/policy.ts';
-import { READY, READY_NAMES, isArmy, randomArmy, type Army } from '../src/chess2/sea/army.ts';
+import { CLASSIC, MOST_VARIATIONS, choicesFor, isArmy, lineUp, randomArmy, variationsOf, withOfficer } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
-import { FOR_HIRE, KING, PIRATE, PIRATE_SHIP } from '../src/chess2/sea/kinds.ts';
+import { ALL_VARIATIONS, BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, THUNDERER, baseOf, priceOf } from '../src/chess2/sea/kinds.ts';
 import { battleOf, entryOf, newRecord, ordersOf, readRecord, startOf, withOrders, type SeaEntry } from '../src/chess2/sea/record.ts';
 import { orderText } from '../src/chess2/sea/play.ts';
 import { centred, cellUnder, hold, isInSight, smallest, zoom, type Camera } from '../src/chess2/sea/ui/camera.ts';
 import { CELLS, HEIGHT, WIDTH, cellNamed, nameOf, xOf, yOf } from '../src/chess2/sea/map.ts';
+import { armyText, lineText } from '../src/chess2/sea/ui/words.ts';
 import { sea } from '../src/i18n/chess2-sea.ru.ts';
 
-const choices = { skill: 2, beast: false, army: [...READY.sea] } as const;
-const fresh = () => newRecord({ ...choices, army: [...choices.army] }, 1_800_000_000_000, seededRandom(4));
+const ARMY = [BASTION, PETREL, BISHOP, FROST, KNIGHT, ROOK];
+const fresh = () => newRecord({ skill: 2, beast: false, army: ARMY }, 1_800_000_000_000, seededRandom(4));
 
 /** A record after some turns of both sides. */
 function played(turns: number) {
@@ -42,7 +43,7 @@ describe('the record of a battle on the big map', () => {
   it('refuses what cannot be read instead of failing', () => {
     const good = fresh();
     expect(readRecord(good)).toBeDefined();
-    for (const bad of [undefined, null, 'text', {}, { ...good, version: 1 }, { ...good, skill: 4 }, { ...good, army: [KING] }, { ...good, army: [99] }, { ...good, orders: 'go:a1-a2' }, { ...good, orders: 'e2e4' }]) {
+    for (const bad of [undefined, null, 'text', {}, { ...good, version: 5 }, { ...good, skill: 4 }, { ...good, army: [KING] }, { ...good, army: [99] }, { ...good, army: [...CLASSIC].reverse().slice(1) }, { ...good, orders: 'go:a1-a2' }, { ...good, orders: 'e2e4' }]) {
       expect(readRecord(bad)).toBeUndefined();
     }
   });
@@ -51,7 +52,7 @@ describe('the record of a battle on the big map', () => {
     const { record } = played(2);
     expect(() => entryOf(record, battleOf(record), 1)).toThrow('goes on');
     const given = { ...record, resigned: true };
-    expect(entryOf(given, battleOf(given), 5)).toMatchObject({ id: record.id, at: 5, won: false, end: 'resign', round: 2, spent: 2000 } satisfies Partial<SeaEntry>);
+    expect(entryOf(given, battleOf(given), 5)).toMatchObject({ id: record.id, at: 5, won: false, end: 'resign', round: 2, spent: 2000, rules: 6 } satisfies Partial<SeaEntry>);
   });
 });
 
@@ -139,18 +140,54 @@ describe('the camera', () => {
   });
 });
 
-describe('the armies', () => {
-  it('ready and random ones keep to the rules', () => {
-    for (const name of READY_NAMES) expect(isArmy(READY[name] as Army)).toBe(true);
-    expect(isArmy(READY.sea)).toBe(true);
-    for (let seed = 1; seed < 60; seed++) expect(isArmy(randomArmy(seededRandom(seed)))).toBe(true);
+describe('the army', () => {
+  it('stands like on a chess board, with a frigate by the dock', () => {
+    const stands = lineUp(CLASSIC);
+    const row = (y: number) => stands.filter((one) => one.y === y).sort((a, b) => a.x - b.x).map(({ kind }) => kind);
+    expect(row(19)).toEqual([ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK]);
+    expect(row(18)).toEqual(Array(8).fill(PAWN));
+    expect(stands.filter(({ kind }) => kind === FRIGATE)).toHaveLength(1);
+    expect(stands).toHaveLength(17);
+    const { pieces, map } = startOf(fresh());
+    for (const side of [0, 1] as const) expect(pieces.find((piece) => piece?.kind === KING && piece.owner === side)?.at).toBe(map.castles[side][4]);
+  });
+
+  it('has up to three variations, each in the place of its own officer', () => {
+    expect(isArmy(CLASSIC)).toBe(true);
+    expect(isArmy(ARMY)).toBe(true);
+    expect(isArmy([BASTION, PETREL, FROST, FROST, KNIGHT, ROOK])).toBe(false);
+    expect(isArmy([PETREL, KNIGHT, BISHOP, BISHOP, KNIGHT, ROOK])).toBe(false);
+    expect(isArmy([ROOK, KNIGHT, BISHOP, BISHOP, KNIGHT, QUEEN])).toBe(false);
+    expect(choicesFor(0)).toEqual([ROOK, BASTION, THUNDERER]);
+    // The fourth one is not taken, but the three can be exchanged.
+    expect(withOfficer(ARMY, 5, THUNDERER)).toBe(ARMY);
+    expect(withOfficer(ARMY, 0, THUNDERER)).toEqual([THUNDERER, PETREL, BISHOP, FROST, KNIGHT, ROOK]);
+    for (let seed = 1; seed < 60; seed++) {
+      const army = randomArmy(seededRandom(seed));
+      expect(isArmy(army)).toBe(true);
+      expect(variationsOf(army)).toHaveLength(MOST_VARIATIONS);
+    }
+  });
+
+  it('pays for a variation what its officer costs', () => {
+    for (const kind of ALL_VARIATIONS) expect(priceOf(kind)).toBe(priceOf(baseOf(kind)));
   });
 });
 
 it('has a name and a help text for every piece that can be met', () => {
-  for (const kind of [KING, ...FOR_HIRE, PIRATE, PIRATE_SHIP]) {
+  for (const kind of [KING, QUEEN, ROOK, BISHOP, KNIGHT, PAWN, FRIGATE, ...ALL_VARIATIONS, PIRATE, PIRATE_SHIP, KRAKEN]) {
     expect(sea.pieces[kind], `name of ${kind}`).toBeTruthy();
     expect(sea.help[kind], `help of ${kind}`).toBeTruthy();
   }
   expect(viewFor(startOf(fresh()), 0).pieces.filter((piece) => piece?.owner === 1)).toEqual([]);
+});
+
+it('names the variations in the journal, and whole armies in battles of the older rules', () => {
+  const given = { ...fresh(), resigned: true };
+  const entry = entryOf(given, battleOf(given), 1_800_000_000_000);
+  expect(armyText([FROST, FROST, BASTION])).toBe('бастион, стужа 2');
+  expect(lineText(entry, 3)).toContain('Мои вариации: бастион, буревестник, стужа. Бот:');
+  expect(lineText({ ...entry, army: CLASSIC }, 3)).toContain('Мои вариации: нет, классика.');
+  const { rules: _, ...old } = entry;
+  expect(lineText({ ...old, army: [2, 2, 7, 11] }, 1)).toMatch(/старые правила.*Моя армия: солдат 2, джокер, фрегат\./);
 });

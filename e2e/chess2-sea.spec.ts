@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { CELLS, HEIGHT, cellNamed, kingCell, nameOf, xOf, yOf } from '../src/chess2/sea/map.ts';
-import { READY } from '../src/chess2/sea/army.ts';
+import { CLASSIC } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
-import { ransomOf } from '../src/chess2/sea/pirates.ts';
+import { BISHOP, FROST, KNIGHT, MOCKINGBIRD, ROOK, SIREN, THUNDERER } from '../src/chess2/sea/kinds.ts';
 import { legalOrders, type Order } from '../src/chess2/sea/play.ts';
 import { newRecord, startOf, withOrders, type SeaRecord } from '../src/chess2/sea/record.ts';
 import type { State } from '../src/chess2/sea/state.ts';
@@ -70,9 +70,9 @@ async function saveBattle(page: Page, record: SeaRecord): Promise<void> {
 /** Two bots play until the player can give such an order at the start of a turn. */
 function battleBefore(wanted: (one: Order, state: State) => boolean, beast = false): { record: SeaRecord; state: State; order: Order } {
   for (let seed = 1; seed < 40; seed++) {
-    let record = newRecord({ skill: 1, beast, army: [...READY.sea] }, 1_800_000_000_000, seededRandom(seed));
+    let record = newRecord({ skill: 1, beast, army: [THUNDERER, SIREN, BISHOP, FROST, KNIGHT, ROOK] }, 1_800_000_000_000, seededRandom(seed));
     let state = startOf(record);
-    while (!state.end && state.round < 30) {
+    while (!state.end && state.round < 50) {
       if (state.side === 0) {
         const now = state;
         const order = legalOrders(viewFor(state, 0)).find((one) => wanted(one, now));
@@ -121,10 +121,10 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
   const king = (await camera(page)).y + (await page.locator('.sea-canvas').boundingBox())!.height / (await camera(page)).size / 2;
   expect(king).toBeGreaterThan(HEIGHT / 2);
 
-  // A soldier marches up to three cells while nobody is near, as far as the land is known.
-  await tap(page, 'j8');
-  await expect(words(page)).toContainText('Солдат, цена 1.');
-  await tap(page, 'j10');
+  // A pawn begins with two cells, like at chess.
+  await tap(page, 'j7');
+  await expect(words(page)).toContainText('Пешка, цена 1.');
+  await tap(page, 'j9');
   await expect(page.getByRole('img', { name: 'Осталось приказов: 2' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Закончить ход' }).tap();
@@ -133,8 +133,8 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
 
   await page.reload();
   await expect(page.getByText('Круг 2 из 60')).toBeVisible();
-  await tap(page, 'j10');
-  await expect(words(page)).toContainText('Солдат, цена 1.');
+  await tap(page, 'j9');
+  await expect(words(page)).toContainText('Пешка, цена 1.');
 
   await page.getByRole('button', { name: 'Сдаться' }).tap();
   await page.getByRole('button', { name: 'Играть дальше' }).tap();
@@ -146,7 +146,7 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
   await page.getByRole('button', { name: 'Копировать' }).tap();
   await expect(page.getByText('Скопировано. Вставьте в чат.')).toBeVisible();
   const copied = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n');
-  expect(copied).toMatch(/^Морская карта Chess 2, сборка \S+, битв: 1\n1\. \d\d\.\d\d \d\d:\d\d, бот Юнга: поражение, сдача, круг 2, добыча \d+:\d+/);
+  expect(copied).toMatch(/^Морская карта Chess 2, сборка \S+, битв: 1\n1\. \d\d\.\d\d \d\d:\d\d, бот Юнга: поражение, сдача, круг 2, добыча \d+:\d+, 1 мин\. Мои вариации: нет, классика\. Бот: /);
 
   await page.reload();
   await expect(status(page)).toHaveText('Победил бот');
@@ -274,7 +274,7 @@ test('a touch on the edge of the small map shows cells that can be pressed there
   await page.getByRole('button', { name: 'В бой' }).tap();
   const small = await page.locator('.sea-small').boundingBox();
   if (!small) throw new Error('The small map is not on the page');
-  const { map } = startOf(newRecord({ skill: 2, beast: false, army: [...READY.even] }, 0, () => 0.5));
+  const { map } = startOf(newRecord({ skill: 2, beast: false, army: CLASSIC }, 0, () => 0.5));
   for (const [name, down] of [['t25', 4], ['t1', small.height - 4]] as const) {
     await page.getByRole('button', { name: 'К королю' }).tap();
     await tap(page, nameOf(kingCell(map, 0)));
@@ -287,34 +287,43 @@ test('a touch on the edge of the small map shows cells that can be pressed there
   }
 });
 
-test('an army of one\'s own goes to battle and is offered again', async ({ page }) => {
+test('up to three officers are changed for variations, and the army is offered again', async ({ page }) => {
   const problems = watchForErrors(page);
   await page.goto(ADDRESS);
-  const start = page.getByRole('button', { name: 'В бой' });
-  const points = page.locator('.sea-points');
-  await expect(points).toContainText('Очки: 40 из 40');
-  await page.getByRole('radio', { name: 'Морская' }).tap();
-  await expect(page.getByRole('radio', { name: 'Морская' })).toBeChecked();
-  await page.getByRole('button', { name: 'Убрать всех' }).tap();
-  await expect(start).toBeDisabled();
-  await page.getByText('Собрать самому').tap();
-  const more = (name: string) => page.getByRole('button', { name: `Добавить: ${name}` });
-  for (const name of ['Ферзь', 'Мортира', 'Носорог', 'Носорог', 'Фрегат', 'Солдат', 'Солдат']) await more(name).tap();
-  await expect(points).toContainText('Очки: 27 из 40');
-  // One queen, two rhinos: more of them are not allowed.
-  await expect(more('Ферзь')).toBeDisabled();
-  await expect(more('Носорог')).toBeDisabled();
-  await page.getByRole('button', { name: 'Убрать: Мортира' }).tap();
-  await expect(points).toContainText('Очки: 22 из 40');
-  await start.tap();
+  const count = page.locator('.sea-points');
+  const place = (name: string, file: number) => page.getByRole('button', { name: `${name}, место ${file}`, exact: true });
+  const option = (name: string) => page.getByRole('radio', { name: new RegExp(`^${name}\\.`) });
+  await expect(count).toContainText('Вариаций: 0 из 3');
+  // The board of the army: queen and king are no buttons.
+  await expect(page.locator('.sea-row button')).toHaveCount(6);
+  await place('Ладья', 1).tap();
+  await expect(option('Ладья')).toBeChecked();
+  await option('Бастион').tap();
+  await expect(count).toContainText('Вариаций: 1 из 3');
+  await place('Конь', 2).tap();
+  await option('Буревестник').tap();
+  await place('Слон', 6).tap();
+  await option('Стужа').tap();
+  await expect(count).toContainText('Вариаций: 3 из 3');
+  // The fourth one has to wait until somebody changes back.
+  await place('Ладья', 8).tap();
+  await expect(option('Громобой')).toBeDisabled();
+  await place('Бастион', 1).tap();
+  await option('Громобой').tap();
+  await expect(count).toContainText('Вариаций: 3 из 3');
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'В бой' }).tap();
   await expect(status(page)).toHaveText('Ваш ход');
   await page.getByRole('button', { name: 'Сдаться' }).tap();
   await page.getByRole('button', { name: 'Да, сдаюсь' }).tap();
-  await page.getByRole('button', { name: 'Новая битва' }).tap();
-  await expect(points).toContainText('Очки: 22 из 40');
+  await expect(journal(page)).toContainText('Мои вариации: громобой, буревестник, стужа.');
   await page.reload();
   await page.getByRole('button', { name: 'Новая битва' }).tap();
-  await expect(points).toContainText('Очки: 22 из 40');
+  for (const [name, file] of [['Громобой', 1], ['Буревестник', 2], ['Слон', 3], ['Стужа', 6], ['Конь', 7], ['Ладья', 8]] as const) await expect(place(name, file)).toBeVisible();
+  await page.getByRole('button', { name: 'Случайно' }).tap();
+  await expect(count).toContainText('Вариаций: 3 из 3');
+  await page.getByRole('button', { name: 'Классика' }).tap();
+  await expect(count).toContainText('Вариаций: 0 из 3');
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
@@ -340,27 +349,34 @@ test('a piece goes on board, and goes ashore from there', async ({ page }) => {
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
-test('coins buy a soldier, and send the pirates away', async ({ page }) => {
+test('an ability is aimed at a cell, and a pawn that arrives becomes what the player says', async ({ page }) => {
   const problems = watchForErrors(page);
-  const { record, state } = battleBefore((one) => one.do === 'pay');
-  await open(page, record);
-  const purse = (n: number) => page.locator('.sea-coins', { hasText: new RegExp(`^\\s*${n}\\s*$`) });
-  await expect(purse(state.coins[0])).toBeVisible();
-  await expect(words(page)).toContainText(/Барабаны! Пираты придут к вам|Пираты плывут к вам/);
-  await page.getByRole('button', { name: /^Откупиться/ }).tap();
-  await expect(words(page)).toContainText('Пираты взяли монеты и уплыли.');
-  const ransom = ransomOf(state, 0);
-  await expect(purse(state.coins[0] - ransom)).toBeVisible();
+  // Not under the buttons, which lie over the right edge of the map.
+  const isFree = ({ from, to }: Order) => Math.max(xOf(from), xOf(to)) < 14;
+  const kindAt = ({ pieces, board }: State, cell: number) => pieces[board[cell] as number]?.kind;
+  const shot = battleBefore((one, state) => one.do === 'use' && one.n === THUNDERER && kindAt(state, one.from) !== MOCKINGBIRD && isFree(one));
+  await open(page, shot.record);
+  await wholeMap(page);
+  await tap(page, nameOf(shot.order.from));
+  await expect(words(page)).toContainText('Способность готова.');
+  await page.getByRole('button', { name: 'Выстрелить' }).tap();
+  await expect(words(page)).toContainText('Куда стрелять?');
+  await page.getByRole('button', { name: 'Отмена' }).tap();
+  await page.getByRole('button', { name: 'Выстрелить' }).tap();
+  await tap(page, nameOf(shot.order.to));
+  await expect(page.getByRole('img', { name: `Осталось приказов: ${shot.state.left - 1}` })).toBeVisible();
+  await tap(page, nameOf(shot.order.from));
+  await expect(words(page)).toContainText('Способность вернётся через ходов: 4.');
 
-  const rich = battleBefore((one, { coins }) => one.do === 'hire' && one.n === 2 && coins[0] >= 4);
-  await open(page, rich.record);
-  await page.getByRole('button', { name: 'Нанять' }).tap();
-  await expect(page.getByRole('region', { name: 'Кого нанять?' })).toBeVisible();
-  await page.getByRole('button', { name: /^Солдат/ }).tap();
-  await expect(words(page)).toContainText('Куда поставить? Выбрано: солдат.');
-  await page.locator('.sea-board').scrollIntoViewIfNeeded();
-  await tap(page, nameOf(rich.order.to));
-  await expect(purse(rich.state.coins[0] - 2)).toBeVisible();
+  const last = battleBefore((one) => one.do === 'go' && one.n === ROOK && isFree(one));
+  await open(page, last.record);
+  await wholeMap(page);
+  await tap(page, nameOf(last.order.from));
+  await tap(page, nameOf(last.order.to));
+  await expect(words(page)).toContainText('Кем она станет?');
+  for (const name of ['Ферзь', 'Ладья', 'Слон', 'Конь']) await expect(page.locator('.sea-crown', { hasText: name })).toBeEnabled();
+  await page.locator('.sea-crown', { hasText: 'Ладья' }).tap();
+  await expect(words(page)).toContainText('Пешка дошла. Теперь это ладья.');
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
@@ -388,12 +404,12 @@ test('the kraken shows itself on a big card before it strikes, and a blow on its
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
-test('a battle that cannot be read is given up without an error', async ({ page }) => {
+test('a battle of the older rules is given up without an error', async ({ page }) => {
   await page.goto(ADDRESS);
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
-  await saveBattle(page, { version: 5, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 });
+  await saveBattle(page, { version: 5, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 } as unknown as SeaRecord);
   await page.reload();
-  await expect(page.getByText('Прошлую битву прочитать не удалось, начните новую.')).toBeVisible();
+  await expect(page.getByText('Прошлая битва шла по старым правилам или не читается. Начните новую.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
 });
 

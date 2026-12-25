@@ -2,10 +2,10 @@
 // close enough it comes up: its head and the nine cells it holds are seen by everybody, and only at the
 // end of the bot's next turn it drags down whoever is still there. Any blow on the head sends it away.
 //
-// It hunts by the view of the bot, like all its pieces: a hidden diver is as safe from it as from them.
+// It hunts by the view of the bot, like all its pieces.
 
 import { BRIDGE, CELLS, NEAR, yOf, xOf, distance } from './map.ts';
-import { KING, KRAKEN, priceOf, kindOf } from './kinds.ts';
+import { KING, KRAKEN, kindOf, priceOf } from './kinds.ts';
 import { believed, viewFor } from './fog.ts';
 import { takeOff } from './play.ts';
 import { addPiece, isWater, pieceAt, type Beast, type State } from './state.ts';

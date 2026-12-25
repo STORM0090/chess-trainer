@@ -3,11 +3,11 @@ import { seededRandom } from '../shared/bot/policy.ts';
 import { randomArmy } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
-import { EAGLE, FRIGATE, HEDGEHOG, KNIGHT, QUEEN, ROOK, SCOUT, SOLDIER } from '../src/chess2/sea/kinds.ts';
+import { FRIGATE, KNIGHT, PAWN, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
 import { BUSH, CELLS, LAND, MOUNTAIN } from '../src/chess2/sea/map.ts';
 import { giveUp, legalOrders, newBattle, orderText, parseOrder, play } from '../src/chess2/sea/play.ts';
 import { LAST_ROUND, ORDERS, clone, type State } from '../src/chess2/sea/state.ts';
-import { at, give, scene, whats } from './chess2-sea-scene.ts';
+import { give, scene, whats } from './chess2-sea-scene.ts';
 
 /** Where the piece on this cell may go. */
 const goes = (state: State, name: string): string[] =>
@@ -19,14 +19,15 @@ const goes = (state: State, name: string): string[] =>
 
 describe('a turn', () => {
   it(`has ${ORDERS} orders, and a piece acts once in it`, () => {
-    let state = scene([`0:${KNIGHT} e5`, `0:${KNIGHT} o5`, `0:${EAGLE} g5`]);
+    let state = scene([`0:${KNIGHT} e5`, `0:${KNIGHT} o5`, `0:${KNIGHT} g5`]);
     state = give(state, 'go:e5-g6');
     expect([state.side, state.left]).toEqual([0, 2]);
     expect(goes(state, 'g6')).toEqual([]);
     expect(() => give(state, 'go:g6-e5')).toThrow('Not an order');
-    state = give(state, 'go:o5-m4', 'go:g5-g8');
+    state = give(state, 'go:o5-m4', 'go:g5-h7');
     expect([state.side, state.left, state.round]).toEqual([1, ORDERS, 1]);
-    expect(state.pieces.every((piece) => !piece?.done)).toBe(true);
+    // Those of the other side can act; those that have acted are known till their next turn.
+    expect(state.pieces.filter((piece) => piece?.done).map((piece) => piece?.owner)).toEqual([0, 0, 0]);
   });
 
   it('can be ended before that, but not in check', () => {
@@ -58,21 +59,7 @@ describe('a turn', () => {
   });
 });
 
-describe('the pieces of the first part', () => {
-  it('soldiers go straight and strike slantwise, three cells while nobody is near', () => {
-    expect(goes(scene([`0:${SOLDIER} i5`]), 'i5')).toContain('i8');
-    const state = scene([`0:${SOLDIER} i6`, `1:${SOLDIER} h7`, `1:${SOLDIER} i7`]);
-    expect(goes(state, 'i6')).toEqual(['h6', 'h7', 'i5', 'j6']);
-  });
-
-  it('a soldier that meets a hidden stranger straight ahead stops in front of him', () => {
-    // A friend sees the way of the soldier, but not the stranger behind its end.
-    const state = scene([`0:${SOLDIER} e5`, `0:${KNIGHT} d6`, `1:${KNIGHT} e9`], { terrain: { e6: LAND, e7: LAND, e8: LAND } });
-    const after = give(state, 'go:e5-e8');
-    expect(at(after, 'e8')?.kind).toBe(SOLDIER);
-    expect(at(after, 'e9')?.kind).toBe(KNIGHT);
-  });
-
+describe('the officers', () => {
   it('long moves end after seven cells, at a bush, and before a mountain', () => {
     const line = Object.fromEntries('defghijklmnop'.split('').map((file) => [`${file}8`, LAND]));
     const free = goes(scene([`0:${ROOK} d8`], { terrain: line }), 'd8');
@@ -86,25 +73,8 @@ describe('the pieces of the first part', () => {
     expect(shut).not.toContain('f8');
   });
 
-  it('knights and eagles jump over mountains', () => {
+  it('knights jump over mountains', () => {
     expect(goes(scene([`0:${KNIGHT} f8`]), 'f8')).toContain('g10');
-    // f9, g9, h9 are the mountains.
-    expect(goes(scene([`0:${EAGLE} g8`]), 'g8')).toContain('g10');
-  });
-
-  it('a scout goes three cells, never strikes, and is gone with one blow', () => {
-    const state = scene([`0:${SCOUT} i8`, `1:${KNIGHT} i9`]);
-    expect(goes(state, 'i8')).not.toContain('i9');
-    expect(goes(state, 'i8')).toContain('i5');
-    const struck = give(scene([`0:${SCOUT} i8`, `1:${SOLDIER} j9`], { side: 1 }), 'go:j9-i8');
-    expect(at(struck, 'i8')?.kind).toBe(SOLDIER);
-    expect(struck.spoils).toEqual([0, 2]);
-  });
-
-  it('a hedgehog takes the one who took it along', () => {
-    const after = give(scene([`0:${ROOK} i5`, `1:${HEDGEHOG} i8`]), 'go:i5-i8');
-    expect([at(after, 'i5'), at(after, 'i8')]).toEqual([undefined, undefined]);
-    expect(after.spoils).toEqual([2, 5]);
   });
 
   it('a king stays in his castle', () => {
@@ -114,7 +84,7 @@ describe('the pieces of the first part', () => {
 });
 
 describe('the end', () => {
-  const inside = [`0:${HEDGEHOG} j19`, `1:${EAGLE} e17`];
+  const inside = [`0:${KNIGHT} j19`, `1:${KNIGHT} e17`];
 
   it('comes when a castle was held at three ends of a turn in a row', () => {
     const state = scene(inside);
@@ -124,7 +94,7 @@ describe('the end', () => {
   });
 
   it('does not come when the castle was left in between', () => {
-    const left = give(scene(inside), 'end', 'end', 'go:j19-i19', 'end', 'end');
+    const left = give(scene(inside), 'end', 'end', 'go:j19-h18', 'end', 'end');
     expect(left.siege).toEqual([0, 0]);
   });
 
@@ -145,7 +115,7 @@ describe('the end', () => {
   });
 
   it('comes when a side has nobody left who can take', () => {
-    const state = scene([`0:${KNIGHT} i8`, `1:${SOLDIER} j10`, `1:${FRIGATE} b20`], { poor: true });
+    const state = scene([`0:${KNIGHT} i8`, `1:${PAWN} j10`, `1:${FRIGATE} b20`], { bare: true });
     expect(give(state, 'go:i8-j10', 'end').end).toEqual({ kind: 'bare', winner: 0, round: 1 });
   });
 
@@ -175,7 +145,7 @@ describe('orders as text', () => {
   });
 
   it('are refused when they make no sense', () => {
-    for (const text of ['', 'go', 'go:a1', 'go:a1-z9', 'go:a0-a1', 'go:a26-a1', 'fly:a1-a2', 'hire:j6-j6:x']) expect(parseOrder(text)).toBeUndefined();
+    for (const text of ['', 'go', 'go:a1', 'go:a1-z9', 'go:a0-a1', 'go:a26-a1', 'fly:a1-a2', 'go:j6-j7:x', 'hire:j6-j6:3']) expect(parseOrder(text)).toBeUndefined();
   });
 });
 

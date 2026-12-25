@@ -3,7 +3,7 @@
 
 import { cook, noise, swell, type Recipe, type Strike } from '../../core/sound-synthesis.ts';
 
-export const SEA_SOUND_NAMES = ['splash', 'ram', 'pirates', 'coins', 'cannon', 'boom', 'ice', 'kraken', 'dive'] as const;
+export const SEA_SOUND_NAMES = ['splash', 'ram', 'pirates', 'chime', 'cannon', 'boom', 'ice', 'kraken', 'dive'] as const;
 export type SeaSound = (typeof SEA_SOUND_NAMES)[number];
 
 /** A soft tone that may slide from one pitch to another and dies away. */
@@ -86,7 +86,8 @@ const RECIPES: Record<SeaSound, Recipe> = {
       reed(0, 293.7, 0.3, 0.34), reed(0.36, 349.2, 0.3, 0.17), reed(0.54, 392, 0.3, 0.17), reed(0.72, 440, 0.32, 0.34), reed(1.08, 293.7, 0.32, 0.44), reed(1.08, 220, 0.2, 0.44),
     ],
   },
-  coins: {
+  // Something good: a chest, a new ship, a pawn that has arrived.
+  chime: {
     seconds: 0.54,
     peak: 0.145,
     strikes: [tone(0, 1046.5, 0.5, 0.05, { overtone: 0.12 }), tone(0.07, 1318.5, 0.5, 0.05, { overtone: 0.1 }), tone(0.15, 1568, 0.5, 0.09, { overtone: 0.08 })],

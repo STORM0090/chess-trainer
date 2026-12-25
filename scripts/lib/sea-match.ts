@@ -3,18 +3,21 @@
 import { setPriority } from 'node:os';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { seededRandom } from '../../shared/bot/policy.ts';
+import type { Army } from '../../src/chess2/sea/army.ts';
 import { playTurn, type Skill } from '../../src/chess2/sea/bot.ts';
-import { SCOUT, kindOf } from '../../src/chess2/sea/kinds.ts';
+import { PAWN, isVariation } from '../../src/chess2/sea/kinds.ts';
 import { isWater, rivalOf, type End, type Side, type State } from '../../src/chess2/sea/state.ts';
 import { isSeen } from '../../src/chess2/sea/fog.ts';
 import { newBattle, play } from '../../src/chess2/sea/play.ts';
-import { CELLS, UNKNOWN, yOf } from '../../src/chess2/sea/map.ts';
+import { CELLS, UNKNOWN, distance, xOf, yOf } from '../../src/chess2/sea/map.ts';
 
 export interface SeaJob {
   id: number;
   seed: number;
   skills: [Skill, Skill];
-  armies: [number[], number[]];
+  armies: [Army, Army];
+  /** The side that has the army asked about, when two armies are compared. */
+  first: Side;
   raids: boolean;
   beast: boolean;
 }
@@ -30,17 +33,16 @@ export interface Glimpse {
   ever: number;
 }
 
-export interface SeaResult extends Omit<SeaJob, 'armies'> {
-  armies: [number[], number[]];
+export interface SeaResult extends SeaJob {
   end: End;
   spoils: [number, number];
-  coins: [number, number];
-  /** The first round in which each side: had somebody beyond the straits, had landed from a ship there, saw an enemy. */
+  /** The first round in which each side: had somebody beyond the straits, had landed from a ship there, saw an enemy, got a new officer from a pawn. */
   crossed: [number, number];
   landed: [number, number];
   met: [number, number];
+  promoted: [number, number];
   glimpses: Glimpse[];
-  /** Ships sunk, chests opened, new pieces, ransoms, blows of the kraken. */
+  /** Chests opened, blows held, abilities used, steps of pawns, blows of the kraken. */
   count: Record<string, number>;
   orders: number;
   /** Milliseconds for a turn: all together and the longest. */
@@ -69,8 +71,10 @@ export function playSea(job: SeaJob): SeaResult {
   const crossed: [number, number] = [0, 0];
   const landed: [number, number] = [0, 0];
   const met: [number, number] = [0, 0];
+  const promoted: [number, number] = [0, 0];
   const glimpses: Glimpse[] = [];
   const count: Record<string, number> = {};
+  const add = (name: string, n = 1) => (count[name] = (count[name] ?? 0) + n);
   let orders = 0;
   let spent = 0;
   let turns = 0;
@@ -84,11 +88,6 @@ export function playSea(job: SeaJob): SeaResult {
     turns++;
     longest = Math.max(longest, took);
     orders += turn.orders.length;
-    for (const one of turn.orders) {
-      const name = one.do === 'use' ? `use ${kindOf(0) && state.pieces.find((piece) => piece?.at === one.from)?.kind}` : one.do;
-      count[name] = (count[name] ?? 0) + 1;
-      if (one.do === 'land' && landed[side] === 0 && isOver(side, one.to)) landed[side] = state.round;
-    }
     const foes = foesOf(state, side);
     const ever = new Set(spotted(state, side, foes));
     if (side === 0) {
@@ -100,17 +99,31 @@ export function playSea(job: SeaJob): SeaResult {
         ever: 0,
       });
     }
-    // A scout in the fog that is seen only because it watches somebody.
-    const spies = foes.filter((id) => state.pieces[id]?.kind === SCOUT && ever.has(id) && !state.seen[side][state.pieces[id].at]);
-    count['spy seen'] = (count['spy seen'] ?? 0) + spies.length;
     // Once more, order by order: every one of them has its own events.
     for (const one of turn.orders) {
+      const mover = state.pieces.find((piece) => piece?.at === one.from && piece.ship === 0);
+      add(one.do === 'use' ? `use ${one.n}` : one.do);
+      if (one.do === 'land' && landed[side] === 0 && isOver(side, one.to)) landed[side] = state.round;
+      if (one.do === 'go' && mover?.kind === PAWN) {
+        add('pawn step');
+        if (yOf(one.from) === yOf(one.to)) add('pawn aside');
+        else if (distance(one.from, one.to) === 2) add('pawn two');
+        else if (xOf(one.from) !== xOf(one.to)) add('pawn takes');
+      }
+      if (one.do === 'go' && mover && distance(one.from, one.to) === 4 && Math.abs(xOf(one.from) - xOf(one.to)) === 2 && Math.abs(yOf(one.from) - yOf(one.to)) === 4) add('far leap');
+      else if (one.do === 'go' && mover && distance(one.from, one.to) === 4 && Math.abs(xOf(one.from) - xOf(one.to)) === 4 && Math.abs(yOf(one.from) - yOf(one.to)) === 2) add('far leap');
       state = play(state, one);
       if (state.side === side) for (const id of spotted(state, side, foes)) ever.add(id);
-      for (const { what, kind, owner } of state.happened) if (what === 'hit' && kind === SCOUT && owner !== side) count['scout hit'] = (count['scout hit'] ?? 0) + 1;
-      for (const { what } of state.happened) count[`! ${what}`] = (count[`! ${what}`] ?? 0) + 1;
+      for (const { what, kind = 0, owner } of state.happened) {
+        add(`! ${what}`);
+        if (what === 'promote') {
+          add(`becomes ${kind}`);
+          if (owner !== 2 && owner !== undefined && promoted[owner] === 0) promoted[owner] = state.round;
+        }
+        if (what === 'back') add(`back ${kind}`);
+        if ((what === 'hit' || what === 'sink') && isVariation(kind)) add(`lost ${kind}`);
+      }
     }
-    count['spy hit'] = (count['spy hit'] ?? 0) + spies.filter((id) => !state.pieces[id]).length;
     if (side === 0) (glimpses.at(-1) as Glimpse).ever = ever.size / Math.max(1, foes.length);
     for (const player of [0, 1] as const) {
       if (crossed[player] === 0 && state.pieces.some((piece) => piece?.owner === player && piece.ship === 0 && !isWater(state.terrain[piece.at] as number) && isOver(player, piece.at))) {
@@ -119,7 +132,8 @@ export function playSea(job: SeaJob): SeaResult {
       if (met[player] === 0 && state.memory[player].some(({ id }) => state.pieces[id]?.owner === rivalOf(player))) met[player] = state.round;
     }
   }
-  return { ...job, end: state.end, spoils: state.spoils, coins: state.coins, crossed, landed, met, glimpses, count, orders, spent, turns, longest };
+  for (const piece of state.pieces) if (piece?.kind === PAWN) add('pawns left');
+  return { ...job, end: state.end, spoils: state.spoils, crossed, landed, met, promoted, glimpses, count, orders, spent, turns, longest };
 }
 
 if (!isMainThread && parentPort) {

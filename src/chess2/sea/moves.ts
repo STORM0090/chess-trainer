@@ -6,76 +6,65 @@ import {
   BUSH,
   CASTLE,
   CELLS,
-  DAM,
-  DX,
-  DY,
-  ICE_FLOE,
-  ICE_WALL,
   ISLAND,
   LAND,
-  MOUNTAIN,
   NEAR,
   ROCK,
   SEA,
   SHALLOW,
   UNKNOWN,
+  HEIGHT,
   distance,
   next,
   xOf,
   yOf,
 } from './map.ts';
+import { PAWNS } from './army.ts';
 import {
-  BEAVER,
+  BASTION,
   BISHOP,
-  BLIZZARD,
-  CATAPULT,
-  CONJURER,
-  DIVER,
-  DRUMMER,
-  EAGLE,
-  FIRESHIP,
   FRIGATE,
-  HEDGEHOG,
-  JOKER,
+  FROST,
   KING,
   KNIGHT,
   KRAKEN,
-  LAMPLIGHTER,
-  MAGNET,
-  MINER,
-  MORTAR,
-  MOST_LAMPS,
-  MOST_MINES,
+  MOCKINGBIRD,
+  PAWN,
+  PETREL,
   PIRATE,
   PIRATE_SHIP,
   QUEEN,
   REACH,
-  RHINO,
   ROOK,
-  SCOUT,
-  SOLDIER,
-  TURTLE,
+  SIREN,
+  THUNDERER,
+  baseOf,
   kindOf,
   type Home,
 } from './kinds.ts';
-import { inCastle, isWater, kingOf, passengersOf, pieceAt, roomOn, type Piece, type Side, type State } from './state.ts';
+import { inCastle, isWater, kingOf, passengersOf, pieceAt, roomOn, type Owner, type Piece, type Side, type State } from './state.ts';
 
-/** How a cell is reached: at once, along a line, or on foot around obstacles. */
-export const AT_ONCE = 0;
-export const LINE = 1;
-export const WALK = 2;
+/** How a cell is reached: at once, along a line, or around obstacles. */
+const AT_ONCE = 0;
+const LINE = 1;
+const WALK = 2;
 
 /** `hit`: somebody stands there and is struck. */
-export type Visit = (to: number, hit: boolean, heavy: boolean, way: number) => void;
+export type Visit = (to: number, hit: boolean, way: number) => void;
 
 const JUMPS: readonly (readonly [number, number])[] = [
   [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2],
 ];
-/** Places in DX and DY. */
+/** Places in DX and DY of the map. */
 const STRAIGHT = [0, 1, 2, 3] as const;
 const SLANTING = [4, 5, 6, 7] as const;
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 type Directions = readonly number[];
+
+/** For a pawn of this side: straight ahead, to both sides, and slantwise ahead. */
+const AHEAD = { 0: 0, 1: 2 } as const;
+const BESIDE = [1, 3] as const;
+const STRIKES = { 0: [4, 7], 1: [5, 6] } as const;
 
 /** An unknown cell counts as land: long moves go into the unknown and stop where they must. */
 export function canStand(home: Home, terrain: number): boolean {
@@ -83,15 +72,13 @@ export function canStand(home: Home, terrain: number): boolean {
     case LAND:
     case BUSH:
     case CASTLE:
-    case DAM:
-    case ICE_FLOE:
     case UNKNOWN:
-      return home !== 'water';
+      return home === 'land';
     case BRIDGE:
       return true;
     case SEA:
     case SHALLOW:
-      return home !== 'land';
+      return home === 'water';
     default:
       return false;
   }
@@ -101,21 +88,17 @@ export function canStand(home: Home, terrain: number): boolean {
 export function canHit(piece: Piece, victim: Piece): boolean {
   if (victim.owner === piece.owner || victim.kind === KING || victim.frozen > 0 || victim.held) return false;
   // A ship rams only what swims.
-  return kindOf(piece.kind).home !== 'water' || kindOf(victim.kind).home !== 'land';
+  return kindOf(piece.kind).home !== 'water' || kindOf(victim.kind).home === 'water';
 }
-
-/** Nobody else is in sight: slow pieces may march. */
-export const isCalm = (state: State, piece: Piece): boolean =>
-  !state.pieces.some((other) => other && other.owner !== piece.owner && other.ship === 0 && distance(other.at, piece.at) <= 3);
 
 // One walk at a time, so the arrays are shared.
 const before = new Int16Array(CELLS);
 const depth = new Uint8Array(CELLS);
 const queue = new Int16Array(CELLS);
 
-/** Step by step over free cells. A bush ends the walk, and so does the shore for a diver. */
-function walk(state: State, piece: Piece, steps: number, directions: Directions, visit: Visit, inside?: Side): void {
-  const { home, bites, heavy } = kindOf(piece.kind);
+/** Step by step over free cells. A bush ends the walk. `inside`: only within the castle of this side. */
+function walk(state: State, piece: Piece, steps: number, visit: Visit, inside?: Side): void {
+  const { home, bites } = kindOf(piece.kind);
   const { board, terrain } = state;
   depth.fill(0);
   depth[piece.at] = 1;
@@ -125,28 +108,25 @@ function walk(state: State, piece: Piece, steps: number, directions: Directions,
     const cell = queue[first] as number;
     const steppedSoFar = (depth[cell] as number) - 1;
     if (steppedSoFar >= steps) break;
-    const ground = terrain[cell] as number;
-    if (first > 0 && (ground === BUSH || (piece.kind === DIVER && !isWater(ground)))) continue;
-    const around = NEAR[cell] as readonly number[];
-    for (const direction of directions) {
-      const to = around[direction] as number;
-      if (to < 0 || depth[to] !== 0) continue;
+    if (first > 0 && terrain[cell] === BUSH) continue;
+    for (const to of NEAR[cell] as readonly number[]) {
+      if (to < 0 || depth[to] !== 0 || (inside !== undefined && !inCastle(state, inside, to))) continue;
       const there = terrain[to] as number;
       const who = board[to] as number;
       if (who !== 0) {
         const victim = state.pieces[who];
-        if (bites && victim && canHit(piece, victim) && (inside === undefined || inCastle(state, inside, to))) {
+        if (bites && victim && canHit(piece, victim)) {
           depth[to] = 255;
           before[to] = cell;
-          visit(to, true, heavy, WALK);
+          visit(to, true, WALK);
         }
         continue;
       }
-      if (there === UNKNOWN || !canStand(home, there) || (inside !== undefined && !inCastle(state, inside, to))) continue;
+      if (there === UNKNOWN || !canStand(home, there)) continue;
       depth[to] = steppedSoFar + 2;
       before[to] = cell;
       queue[last++] = to;
-      visit(to, false, false, WALK);
+      visit(to, false, WALK);
     }
   }
 }
@@ -156,179 +136,161 @@ function jump(state: State, piece: Piece, to: number, visit: Visit): void {
   const who = state.board[to] as number;
   if (who !== 0) {
     const victim = state.pieces[who];
-    if (victim && canHit(piece, victim)) visit(to, true, false, AT_ONCE);
+    if (victim && canHit(piece, victim)) visit(to, true, AT_ONCE);
     return;
   }
   const ground = state.terrain[to] as number;
-  if (ground !== UNKNOWN && canStand('land', ground)) visit(to, false, false, AT_ONCE);
+  if (ground !== UNKNOWN && canStand('land', ground)) visit(to, false, AT_ONCE);
 }
 
-const knight = (state: State, piece: Piece, visit: Visit): void =>
-  JUMPS.forEach(([dx, dy]) => jump(state, piece, next(piece.at, dx, dy), visit));
+const leap = (state: State, piece: Piece, times: number, visit: Visit): void =>
+  JUMPS.forEach(([dx, dy]) => jump(state, piece, next(piece.at, times * dx, times * dy), visit));
 
-function eagle(state: State, piece: Piece, visit: Visit): void {
-  for (const direction of STRAIGHT) {
-    const dx = DX[direction] as number;
-    const dy = DY[direction] as number;
-    jump(state, piece, next(piece.at, 2 * dx, 2 * dy), visit);
-    jump(state, piece, next(piece.at, 3 * dx, 3 * dy), visit);
-  }
-}
+/** The leap of a petrel: the letter of a knight, twice as large. */
+export const isFarLeap = (from: number, to: number): boolean =>
+  Math.abs((xOf(to) - xOf(from)) * (yOf(to) - yOf(from))) === 8 && distance(from, to) === 4;
 
 /** What a long move meets on a cell without anybody: goes on, ends there, or cannot enter. */
 const ON = 0;
 const ENDS = 1;
 const SHUT = 2;
-function lineOver(terrain: number, tramples: boolean): number {
+function lineOver(terrain: number): number {
   if (!canStand('land', terrain)) return SHUT;
-  return terrain === BUSH && !tramples ? ENDS : ON;
+  return terrain === BUSH ? ENDS : ON;
 }
 
-function slide(state: State, piece: Piece, directions: Directions, most: number, heavy: boolean, visit: Visit): void {
+function slide(state: State, piece: Piece, directions: Directions, visit: Visit): void {
   for (const direction of directions) {
     let cell = piece.at;
-    for (let step = 0; step < most; step++) {
+    for (let step = 0; step < REACH; step++) {
       cell = (NEAR[cell] as readonly number[])[direction] as number;
       if (cell < 0) break;
       const who = state.board[cell] as number;
       if (who !== 0) {
         const victim = state.pieces[who];
-        if (victim && canHit(piece, victim)) visit(cell, true, heavy, LINE);
+        if (victim && canHit(piece, victim)) visit(cell, true, LINE);
         break;
       }
-      const over = lineOver(state.terrain[cell] as number, false);
+      const over = lineOver(state.terrain[cell] as number);
       if (over === SHUT) break;
-      visit(cell, false, false, LINE);
+      visit(cell, false, LINE);
       if (over === ENDS) break;
     }
   }
 }
 
-/** The rhino runs until something stops it. */
-function run(state: State, piece: Piece, visit: Visit): void {
-  for (const direction of STRAIGHT) {
-    let last = piece.at;
-    for (let step = 0; step < REACH; step++) {
-      const cell = (NEAR[last] as readonly number[])[direction] as number;
-      if (cell < 0) break;
-      const who = state.board[cell] as number;
-      if (who !== 0) {
-        const victim = state.pieces[who];
-        if (victim && canHit(piece, victim)) {
-          visit(cell, true, true, LINE);
-          last = piece.at;
-        }
-        break;
-      }
-      if (lineOver(state.terrain[cell] as number, true) === SHUT) break;
-      last = cell;
-    }
-    if (last !== piece.at) visit(last, false, false, LINE);
+/** Is the way of a pawn closed for good, by the land itself and not by somebody who stands there? */
+export const isBarrier = (terrain: Uint8Array, cell: number): boolean => {
+  if (cell < 0) return true;
+  const ground = terrain[cell] as number;
+  return ground !== UNKNOWN && !canStand('land', ground);
+};
+
+/**
+ * Where a pawn of this side goes from a cell with one step, as far as the land is asked: straight ahead, and
+ * where a mountain or water closes the way, to both sides along it until the way ahead is open again.
+ */
+export function marchFrom(terrain: Uint8Array, cell: number, side: Side): number[] {
+  const around = NEAR[cell] as readonly number[];
+  const ahead = around[AHEAD[side]] as number;
+  return isBarrier(terrain, ahead) ? BESIDE.map((direction) => around[direction] as number).filter((to) => !isBarrier(terrain, to)) : [ahead];
+}
+
+/** The row from which a pawn may go two cells: the one it stood on at the start. */
+const isAtStart = ({ at, owner }: Piece): boolean => yOf(at) === (owner === 0 ? PAWNS : HEIGHT - 1 - PAWNS);
+
+/** One step towards the castle of the enemy, two from the start, and a blow slantwise ahead. */
+function pawn(state: State, piece: Piece, visit: Visit): void {
+  const side = piece.owner as Side;
+  const around = NEAR[piece.at] as readonly number[];
+  const free = marchFrom(state.terrain, piece.at, side).filter((cell) => state.board[cell] === 0);
+  for (const to of free) visit(to, false, AT_ONCE);
+  const ahead = around[AHEAD[side]] as number;
+  if (isAtStart(piece) && free.includes(ahead) && state.terrain[ahead] !== BUSH) {
+    const second = (NEAR[ahead] as readonly number[])[AHEAD[side]] as number;
+    if (!isBarrier(state.terrain, second) && state.board[second] === 0) visit(second, false, LINE);
+  }
+  for (const direction of STRIKES[side]) {
+    const to = around[direction] as number;
+    const victim = to < 0 ? undefined : pieceAt(state, to);
+    if (victim && canHit(piece, victim)) visit(to, true, AT_ONCE);
   }
 }
 
-/** The enemies whose moves a joker has now: not farther than two cells. */
-export const jokerModels = (state: State, joker: Piece): Piece[] =>
-  state.pieces.filter(
-    (other): other is Piece =>
-      other !== undefined &&
-      other.owner !== joker.owner &&
-      other.ship === 0 &&
-      [KNIGHT, BISHOP, ROOK, QUEEN, EAGLE, RHINO, CONJURER].includes(other.kind) &&
-      distance(other.at, joker.at) <= 2,
-  );
+const COPIED: readonly number[] = [KNIGHT, ROOK, QUEEN, BASTION, THUNDERER, PETREL, SIREN, FROST];
 
-function copied(state: State, joker: Piece, visit: Visit): void {
-  for (const kind of new Set(jokerModels(state, joker).map((model) => model.kind))) moveAs(state, joker, kind, visit);
-}
+/** The pieces next to a mockingbird, of any side, whose moves and abilities it has now. */
+export const modelsOf = (state: State, bird: Piece): Piece[] =>
+  (NEAR[bird.at] as readonly number[]).flatMap((cell) => {
+    const other = cell < 0 ? undefined : pieceAt(state, cell);
+    return other && COPIED.includes(other.kind) ? [other] : [];
+  });
+
+/** The kinds a piece acts as: its own one, and for a mockingbird those of its neighbours too. */
+const kindsOf = (state: State, piece: Piece): number[] =>
+  piece.kind === MOCKINGBIRD ? [...new Set([MOCKINGBIRD, ...modelsOf(state, piece).map(({ kind }) => kind)])] : [piece.kind];
+
+/** Can it do now what a variation of this kind does? */
+export const canDo = (state: State, piece: Piece, ability: number): boolean =>
+  piece.rest === 0 && (piece.kind === ability || (piece.kind === MOCKINGBIRD && modelsOf(state, piece).some(({ kind }) => kind === ability)));
+
+/** Its shield is up: the next blow does not take it. Whoever has moved is without it until its next turn. */
+export const isShielded = (state: State, piece: Piece): boolean => !piece.done && canDo(state, piece, BASTION);
 
 function moveAs(state: State, piece: Piece, kind: number, visit: Visit): void {
-  switch (kind) {
+  switch (baseOf(kind)) {
     case KNIGHT:
-      return knight(state, piece, visit);
-    case EAGLE:
-      return eagle(state, piece, visit);
+      leap(state, piece, 1, visit);
+      if (kind === PETREL && piece.rest === 0) leap(state, piece, 2, visit);
+      return;
     case BISHOP:
-      return slide(state, piece, SLANTING, REACH, false, visit);
+      return slide(state, piece, SLANTING, visit);
     case ROOK:
-      return slide(state, piece, STRAIGHT, REACH, true, visit);
+      return slide(state, piece, STRAIGHT, visit);
     case QUEEN:
-      return slide(state, piece, ALL, REACH, true, visit);
-    case CONJURER:
-      return slide(state, piece, SLANTING, 2, false, visit);
-    case RHINO:
-      return run(state, piece, visit);
+      return slide(state, piece, ALL, visit);
+    case PAWN:
+      return pawn(state, piece, visit);
     case KING:
-      return walk(state, piece, 1, ALL, visit, piece.owner as Side);
-    case SOLDIER: {
-      walk(state, piece, isCalm(state, piece) ? 3 : 1, STRAIGHT, (to, hit, heavy, way) => hit || visit(to, false, heavy, way));
-      for (const direction of SLANTING) {
-        const to = (NEAR[piece.at] as readonly number[])[direction] as number;
-        const victim = to < 0 ? undefined : pieceAt(state, to);
-        if (victim && canHit(piece, victim)) visit(to, true, false, AT_ONCE);
-      }
-      return;
-    }
-    case HEDGEHOG:
-      return walk(state, piece, isCalm(state, piece) ? 3 : 1, STRAIGHT, visit);
-    case JOKER: {
-      // The same cell may be reached in two ways: the heavier blow counts, and then the shorter way.
-      const best = new Map<number, readonly [boolean, boolean, number]>();
-      const keep: Visit = (to, hit, heavy, way) => {
-        const old = best.get(to);
-        if (!old || (heavy && !old[1])) best.set(to, [hit, heavy, way]);
-      };
-      // The walk comes last: the way of a walk is read from what it leaves behind.
-      copied(state, piece, keep);
-      walk(state, piece, isCalm(state, piece) ? 3 : 1, ALL, keep);
-      best.forEach(([hit, heavy, way], to) => visit(to, hit, heavy, way));
-      return;
-    }
-    case SCOUT:
-    case DIVER:
-      return walk(state, piece, 3, ALL, visit);
-    case TURTLE:
-      return walk(state, piece, 2, ALL, visit);
+      return walk(state, piece, 1, visit, piece.owner as Side);
     case FRIGATE:
-      return walk(state, piece, 6, ALL, visit);
-    case FIRESHIP:
-      return walk(state, piece, 5, ALL, visit);
+      return walk(state, piece, 6, visit);
     case PIRATE_SHIP:
-      return walk(state, piece, 4, ALL, visit);
+      return walk(state, piece, 4, visit);
     case PIRATE:
-      return walk(state, piece, 1, ALL, visit);
-    case KRAKEN:
-      return;
-    default:
-      return walk(state, piece, isCalm(state, piece) ? 3 : 1, ALL, visit);
+      return walk(state, piece, 1, visit);
   }
 }
 
 /** Every cell this piece can go to or strike now. It must be on the board and not in the ice. */
-export const reach = (state: State, piece: Piece, visit: Visit): void => moveAs(state, piece, piece.kind, visit);
+export function reach(state: State, piece: Piece, visit: Visit): void {
+  const kinds = kindsOf(state, piece);
+  if (kinds.length === 1) return moveAs(state, piece, piece.kind, visit);
+  // Next to a queen a mockingbird reaches its own cells twice.
+  const met = new Set<number>();
+  for (const kind of kinds) {
+    moveAs(state, piece, kind, (to, hit, way) => {
+      if (met.has(to)) return;
+      met.add(to);
+      visit(to, hit, way);
+    });
+  }
+}
 
-/** Own ships and turtles next to a piece that have a place for it. */
+/** Own ships next to a piece that have a place for it. Pawns do not go on board: their way is on foot. */
 export function carriersFor(state: State, piece: Piece): Piece[] {
-  const { home, heavy } = kindOf(piece.kind);
-  if (home === 'water' || piece.kind === KING || piece.kind === TURTLE) return [];
+  if (kindOf(piece.kind).home === 'water' || piece.kind === KING || piece.kind === PAWN) return [];
   return (NEAR[piece.at] as readonly number[]).flatMap((cell) => {
     const ship = cell < 0 ? undefined : pieceAt(state, cell);
-    const takes = ship && ship.owner === piece.owner && kindOf(ship.kind).room > 0 && ship.frozen === 0;
-    return takes && roomOn(state, ship) >= (heavy ? 2 : 1) ? [ship] : [];
+    return ship && ship.owner === piece.owner && ship.frozen === 0 && roomOn(state, ship) > 0 ? [ship] : [];
   });
 }
 
-export interface Way {
-  /** Every cell on the way, the last one too. */
-  path: number[];
-  heavy: boolean;
-}
-
-/** How a piece gets to a cell it can reach; undefined when it cannot. */
-export function wayTo(state: State, piece: Piece, to: number): Way | undefined {
-  let found: Way | undefined;
-  reach(state, piece, (cell, hit, heavy, way) => {
-    if (cell !== to || (found && !heavy)) return;
+/** Every cell on the way to one a piece can reach, the last one too; undefined when it cannot. */
+export function wayTo(state: State, piece: Piece, to: number): number[] | undefined {
+  let found: number[] | undefined;
+  reach(state, piece, (cell, _, way) => {
+    if (cell !== to || found) return;
     const path: number[] = [];
     if (way === WALK) {
       for (let at = to; at !== piece.at; at = before[at] as number) path.unshift(at);
@@ -338,52 +300,38 @@ export function wayTo(state: State, piece: Piece, to: number): Way | undefined {
       for (let at = next(piece.at, dx, dy); at !== to; at = next(at, dx, dy)) path.push(at);
       path.push(to);
     } else path.push(to);
-    found = { path, heavy: hit && heavy };
+    found = path;
   });
   return found;
 }
 
 /** Could this piece strike the cell, if somebody worth it stood there? Kings and hanging pieces ask this. */
-export function attacks(state: State, piece: Piece, cell: number): boolean {
-  if (piece.frozen > 0 || piece.ship !== 0) return false;
-  return attacksAs(state, piece, piece.kind, cell);
-}
+export const attacks = (state: State, piece: Piece, cell: number): boolean =>
+  piece.frozen === 0 && piece.ship === 0 && kindsOf(state, piece).some((kind) => attacksAs(state, piece, kind, cell));
 
 function attacksAs(state: State, piece: Piece, kind: number, cell: number): boolean {
   const dx = xOf(cell) - xOf(piece.at);
   const dy = yOf(cell) - yOf(piece.at);
   const far = Math.max(Math.abs(dx), Math.abs(dy));
   if (far === 0) return false;
-  switch (kind) {
+  switch (baseOf(kind)) {
     case KING:
       return far === 1 && inCastle(state, piece.owner as Side, cell);
-    case SOLDIER:
-      return far === 1 && dx !== 0 && dy !== 0;
-    case HEDGEHOG:
-      return far === 1 && (dx === 0 || dy === 0);
+    case PAWN:
+      return far === 1 && dx !== 0 && dy === (piece.owner === 0 ? -1 : 1);
     case KNIGHT:
-      return far === 2 && Math.abs(dx * dy) === 2;
-    case EAGLE:
-      return (dx === 0 || dy === 0) && (far === 2 || far === 3);
+      return (far === 2 && Math.abs(dx * dy) === 2) || (kind === PETREL && piece.rest === 0 && isFarLeap(piece.at, cell));
     case BISHOP:
-      return far <= REACH && Math.abs(dx) === Math.abs(dy) && isOpen(state, piece.at, cell, false);
+      return far <= REACH && Math.abs(dx) === Math.abs(dy) && isOpen(state, piece.at, cell);
     case ROOK:
-      return far <= REACH && (dx === 0 || dy === 0) && isOpen(state, piece.at, cell, false);
+      return far <= REACH && (dx === 0 || dy === 0) && isOpen(state, piece.at, cell);
     case QUEEN:
-      return far <= REACH && (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) && isOpen(state, piece.at, cell, false);
-    case RHINO:
-      return far <= REACH && (dx === 0 || dy === 0) && isOpen(state, piece.at, cell, true);
-    case CONJURER:
-      return far <= 2 && Math.abs(dx) === Math.abs(dy) && isOpen(state, piece.at, cell, false);
-    case JOKER:
-      return far === 1 || jokerModels(state, piece).some((model) => attacksAs(state, piece, model.kind, cell));
-    case DIVER:
+      return far <= REACH && (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) && isOpen(state, piece.at, cell);
     case FRIGATE:
     case PIRATE_SHIP: {
-      if (kind === DIVER && far === 1) return true;
-      if (far > (kind === FRIGATE ? 6 : kind === DIVER ? 3 : 4)) return false;
+      if (far > (kind === FRIGATE ? 6 : 4)) return false;
       const ground = state.terrain[cell] as number;
-      if (!isWater(ground) && !(ground === BRIDGE && kind !== DIVER)) return false;
+      if (!isWater(ground) && ground !== BRIDGE) return false;
       let found = false;
       reach(state, piece, (to) => {
         found ||= to === cell;
@@ -396,11 +344,11 @@ function attacksAs(state: State, piece: Piece, kind: number, cell: number): bool
 }
 
 /** Nothing stands or grows between two cells on a line. */
-function isOpen(state: State, from: number, to: number, tramples: boolean): boolean {
+function isOpen(state: State, from: number, to: number): boolean {
   const dx = Math.sign(xOf(to) - xOf(from));
   const dy = Math.sign(yOf(to) - yOf(from));
   for (let cell = next(from, dx, dy); cell !== to; cell = next(cell, dx, dy)) {
-    if (state.board[cell] !== 0 || lineOver(state.terrain[cell] as number, tramples) !== ON) return false;
+    if (state.board[cell] !== 0 || lineOver(state.terrain[cell] as number) !== ON) return false;
   }
   return true;
 }
@@ -415,143 +363,49 @@ export function kingFoes(state: State, side: Side): Piece[] {
   );
 }
 
-/** A shell that falls next, whoever has shot it, threatens a king like a piece does. */
-export const isShellOver = (state: State, cell: number): boolean =>
-  state.shells.some(({ at, left }) => at === cell && left === 1);
+export const isInCheck = (state: State, side: Side): boolean => kingFoes(state, side).length > 0;
 
-export function isInCheck(state: State, side: Side): boolean {
-  const king = kingOf(state, side);
-  return king !== undefined && (isShellOver(state, king.at) || kingFoes(state, side).length > 0);
-}
+/** How far a thunderer shoots, how far a siren is heard, and how far frost goes, in cells. */
+export const SHOT = { least: 2, most: 6 };
+export const SONG = 6;
+export const COLD = 3;
 
-/** `n` is what else an ability must know: the cell of the piece a catapult throws. */
-export type Use = (to: number, n: number) => void;
+/** `ability` is the variation whose ability it is: a mockingbird may have several at once. */
+export type Use = (to: number, ability: number) => void;
 
-/** How far a mortar shoots, in cells. */
-export const SHOT = { least: 3, most: 8 };
-/** The shell crosses four cells between two turns of its owner. */
-export const flightOf = (cells: number): number => (cells <= 4 ? 1 : 2);
-export const THROW = { least: 3, most: 6 };
-export const FREEZE_REACH = 3;
+/** May an ability of this owner work on that piece? Never on kings, the kraken, or somebody in the ice. */
+const isTouchable = (owner: Owner, who: Piece): boolean =>
+  who.owner !== owner && who.kind !== KING && who.kind !== KRAKEN && who.frozen === 0 && !who.held;
 
-const isLightOnLand = (state: State, piece: Piece): boolean => {
-  const { heavy, home } = kindOf(piece.kind);
-  return !heavy && home !== 'water' && piece.kind !== KING && piece.frozen === 0 && !isWater(state.terrain[piece.at] as number);
-};
-
-/** What the ability of this piece can be used on. Nothing for pieces without one. */
+/** What the abilities of this piece can be used on now. Nothing for pieces without one. */
 export function uses(state: State, piece: Piece, use: Use): void {
-  const { at, owner, kind } = piece;
-  const around = NEAR[at] as readonly number[];
-  if (piece.rest > 0) return;
-  switch (kind) {
-    case MORTAR:
-      if (state.shells.some((shell) => shell.owner === owner)) return;
-      for (let cell = 0; cell < CELLS; cell++) {
-        const far = distance(cell, at);
-        if (far >= SHOT.least && far <= SHOT.most) use(cell, 0);
-      }
-      return;
-    case BLIZZARD:
-      for (let cell = 0; cell < CELLS; cell++) {
-        if (cell === at || distance(cell, at) > FREEZE_REACH) continue;
+  const { at, owner } = piece;
+  if (canDo(state, piece, THUNDERER)) {
+    for (let cell = 0; cell < CELLS; cell++) {
+      const far = distance(cell, at);
+      if (far >= SHOT.least && far <= SHOT.most) use(cell, THUNDERER);
+    }
+  }
+  if (canDo(state, piece, FROST)) {
+    for (const other of state.pieces) {
+      if (other && other.ship === 0 && isTouchable(owner, other) && distance(other.at, at) <= COLD) use(other.at, FROST);
+    }
+  }
+  if (canDo(state, piece, SIREN)) {
+    for (const direction of ALL) {
+      let cell = at;
+      for (let step = 1; step <= SONG; step++) {
+        cell = (NEAR[cell] as readonly number[])[direction] as number;
+        if (cell < 0) break;
         const who = pieceAt(state, cell);
-        const ground = state.terrain[cell] as number;
-        if (who ? who.owner !== owner && who.kind !== KING && who.kind !== KRAKEN && who.frozen === 0 && !who.held : [LAND, BUSH, SHALLOW].includes(ground)) {
-          use(cell, 0);
+        if (who) {
+          if (step > 1 && isTouchable(owner, who) && kindOf(who.kind).home === 'land') use(cell, SIREN);
+          break;
         }
+        if (lineOver(state.terrain[cell] as number) !== ON) break;
       }
-      return;
-    case MAGNET:
-      for (const direction of ALL) {
-        let cell = at;
-        for (let step = 1; step <= REACH; step++) {
-          cell = (NEAR[cell] as readonly number[])[direction] as number;
-          if (cell < 0) break;
-          const who = pieceAt(state, cell);
-          if (who) {
-            const free = who.owner === owner ? !who.done : !who.held;
-            if (step > 1 && free && isLightOnLand(state, who)) use(cell, 0);
-            break;
-          }
-          if (lineOver(state.terrain[cell] as number, false) !== ON) break;
-        }
-      }
-      return;
-    case CONJURER:
-      for (const other of state.pieces) {
-        if (!other || other === piece || other.owner !== owner || other.ship !== 0 || other.done || other.frozen > 0) continue;
-        if (other.kind === KING || kindOf(other.kind).home === 'water') continue;
-        if (canStand('land', state.terrain[other.at] as number)) use(other.at, 0);
-      }
-      return;
-    case DRUMMER:
-      for (const direction of STRAIGHT) {
-        const to = around[direction] as number;
-        if (to >= 0 && marchers(state, piece).some((soldier) => marchEnd(state, soldier, direction) !== soldier.at)) use(to, 0);
-      }
-      return;
-    case BEAVER:
-      for (const cell of around) {
-        if (cell < 0) continue;
-        const ground = state.terrain[cell];
-        if (ground === BUSH || (ground === SHALLOW && state.board[cell] === 0)) use(cell, 0);
-      }
-      return;
-    case CATAPULT:
-      for (const from of around) {
-        const load = from < 0 ? undefined : pieceAt(state, from);
-        if (!load || load.owner !== owner || load.done || !isLightOnLand(state, load)) continue;
-        for (const direction of ALL) {
-          for (let step = THROW.least; step <= THROW.most; step++) {
-            const cell = next(at, step * (DX[direction] as number), step * (DY[direction] as number));
-            if (cell < 0) break;
-            const ground = state.terrain[cell] as number;
-            const who = pieceAt(state, cell);
-            if (ground !== UNKNOWN && canStand('land', ground) && (!who || canHit(load, who))) use(cell, from);
-          }
-        }
-      }
-      return;
-    case MINER:
-      if (state.mines.filter((mine) => mine.owner === owner).length >= MOST_MINES) return;
-      for (const cell of around) if (isBuildable(state, cell)) use(cell, 0);
-      return;
-    case LAMPLIGHTER:
-      if (state.lamps.filter((lamp) => lamp.owner === owner).length >= MOST_LAMPS) return;
-      for (const cell of around) if (isBuildable(state, cell)) use(cell, 0);
-      return;
-    case FIRESHIP:
-      use(at, 0);
-      return;
+    }
   }
-}
-
-const isBuildable = (state: State, cell: number): boolean =>
-  cell >= 0 &&
-  state.board[cell] === 0 &&
-  [LAND, BRIDGE, DAM].includes(state.terrain[cell] as number) &&
-  ![...state.mines, ...state.lamps, ...state.mills].some(({ at }) => at === cell);
-
-/** The soldiers who hear the drum. */
-export const marchers = (state: State, drummer: Piece): Piece[] =>
-  (NEAR[drummer.at] as readonly number[]).flatMap((cell) => {
-    const who = cell < 0 ? undefined : pieceAt(state, cell);
-    return who && who.owner === drummer.owner && who.kind === SOLDIER && !who.done && who.frozen === 0 ? [who] : [];
-  });
-
-/** Where a soldier gets to with two steps this way, when the others stand as they stand now. */
-export function marchEnd(state: State, soldier: Piece, direction: number): number {
-  let at = soldier.at;
-  for (let step = 0; step < 2; step++) {
-    const to = (NEAR[at] as readonly number[])[direction] as number;
-    if (to < 0 || state.board[to] !== 0) break;
-    const ground = state.terrain[to] as number;
-    if (ground === UNKNOWN || !canStand('land', ground)) break;
-    at = to;
-    if (ground === BUSH) break;
-  }
-  return at;
 }
 
 /** Where the passengers of a ship can go ashore. An island is reached this way and no other. */
@@ -566,6 +420,3 @@ export function landings(state: State, ship: Piece, land: (to: number, passenger
     }
   }
 }
-
-/** Mountains and walls of ice: neither feet nor long blows get over them. */
-export const isShut = (terrain: number): boolean => terrain === MOUNTAIN || terrain === ICE_WALL;

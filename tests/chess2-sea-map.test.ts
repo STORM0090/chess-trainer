@@ -26,7 +26,7 @@ function flood(from: number, open: (cell: number) => boolean): Set<number> {
 }
 
 describe.each([false, true])('the big sea map, mirrored: %s', (mirrored) => {
-  const { terrain, castles, chests, docks, mills } = seaMap(mirrored);
+  const { terrain, castles, chests, docks } = seaMap(mirrored);
   const land = (cell: number) => canStand('land', terrain[cell] as number);
   const water = (cell: number) => canStand('water', terrain[cell] as number);
 
@@ -85,13 +85,11 @@ describe.each([false, true])('the big sea map, mirrored: %s', (mirrored) => {
     }
   });
 
-  it('has docks at the water and mills on the land for both sides', () => {
+  it('has docks at the water for both sides', () => {
     for (const side of [0, 1] as const) {
       expect(docks[side]).toHaveLength(2);
       for (const dock of docks[side]) expect((NEAR[dock] as readonly number[]).some((beside) => beside >= 0 && water(beside))).toBe(true);
     }
-    expect(mills).toHaveLength(4);
-    for (const mill of mills) expect(land(mill)).toBe(true);
   });
 });
 

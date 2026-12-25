@@ -1,12 +1,9 @@
 // The fog: what a side sees, what it remembers, and the battle as it looks from its shore. The bot
 // thinks about nothing but this view, and the screen of the player draws nothing but this view.
 
-import { CELLS, DAM, HEIGHT, ICE_FLOE, ICE_WALL, ISLAND, LAND, ROCK, SHALLOW, UNKNOWN, WIDTH, cellOf, distance, xOf, yOf } from './map.ts';
-import { DIVER, KRAKEN, LAMP_SIGHT, MINER, SCOUT, kindOf } from './kinds.ts';
-import { DAWN, isWater, rivalOf, type Happening, type Mark, type Piece, type Side, type State } from './state.ts';
-
-/** How close a scout or a miner must be to see a mine of the enemy, if its eyes reach that far. */
-const MINE_SIGHT = 3;
+import { CELLS, HEIGHT, ISLAND, ROCK, UNKNOWN, WIDTH, cellOf, xOf, yOf } from './map.ts';
+import { KRAKEN, kindOf } from './kinds.ts';
+import { DAWN, type Happening, type Piece, type Side, type State } from './state.ts';
 
 function shine(seen: Uint8Array, cell: number, sight: number): void {
   const x = xOf(cell);
@@ -26,42 +23,15 @@ function seenBy(state: State, side: Side): Uint8Array {
   }
   // The people of the own docks look around too, or nobody would know whether a new ship has room there.
   for (const dock of state.map.docks[side]) shine(seen, dock, 1);
-  for (const lamp of state.lamps) if (lamp.owner === side) shine(seen, lamp.at, LAMP_SIGHT);
   // The kraken has eyes under water too.
   if (side === 1 && state.beast) shine(seen, state.beast.at, kindOf(KRAKEN).sight);
   return seen;
 }
 
-const near = (state: State, side: Side, cell: number, steps: number, test: (piece: Piece) => boolean): boolean =>
-  state.pieces.some(
-    (piece) => piece?.owner === side && piece.ship === 0 && distance(piece.at, cell) <= steps && test(piece),
-  );
-
-/** Under water a diver is seen only from the next cell. */
-const isDived = (state: State, { kind, at }: Piece): boolean => kind === DIVER && isWater(state.terrain[at] as number);
-
-/** A scout with an enemy before its eyes. That side sees the scout too, wherever it stands. */
-export function isWatching(state: State, scout: Piece): boolean {
-  if (scout.kind !== SCOUT || scout.owner === 2 || scout.ship !== 0) return false;
-  const { sight } = kindOf(SCOUT);
-  return near(state, rivalOf(scout.owner), scout.at, sight, (other) => !isDived(state, other) || distance(other.at, scout.at) <= 1);
-}
-
 /** Does this side see that piece of somebody else? */
-export function isSeen(state: State, side: Side, piece: Piece): boolean {
-  // Its head stands out of the water, the whole sea sees it.
-  if (state.open[side].includes(piece.id) || piece.kind === KRAKEN) return true;
-  if (isWatching(state, piece)) return true;
-  if (!state.seen[side][piece.at] || piece.ship !== 0) return false;
-  // Only who is next to it sees the bubbles.
-  if (isDived(state, piece) && state.round < DAWN) {
-    return near(state, side, piece.at, 1, () => true) || state.map.docks[side].some((dock) => distance(dock, piece.at) <= 1);
-  }
-  return true;
-}
-
-export const isMineSeen = (state: State, side: Side, mine: Mark): boolean =>
-  mine.owner === side || near(state, side, mine.at, MINE_SIGHT, ({ kind, at }) => (kind === SCOUT || kind === MINER) && distance(at, mine.at) <= kindOf(kind).sight);
+export const isSeen = (state: State, side: Side, piece: Piece): boolean =>
+  // The head of the kraken stands out of the water, the whole sea sees it.
+  state.open[side].includes(piece.id) || piece.kind === KRAKEN || (state.seen[side][piece.at] === 1 && piece.ship === 0);
 
 /** Both sides look around: the map they know grows, and what they remember of the enemy is put right. */
 export function look(state: State): void {
@@ -87,8 +57,8 @@ export function look(state: State): void {
 const NOBODY = new Uint8Array(CELLS);
 
 /**
- * The battle as this side knows it. Everything else is gone from it, not just marked: pieces, mines
- * and shells in the fog, land it has never seen, the purse of the enemy, the next numbers of the lot.
+ * The battle as this side knows it. Everything else is gone from it, not just marked: pieces
+ * and shells in the fog, land it has never seen, what the enemy has lost, the next numbers of the lot.
  */
 export function viewFor(state: State, side: Side): State {
   const board = state.board.slice();
@@ -109,21 +79,15 @@ export function viewFor(state: State, side: Side): State {
   return {
     ...state,
     // The castle of the enemy lies opposite the own one, everybody knows that. The rest of the map is to be found.
-    map: { terrain: known, mills: [], docks: [docks(0), docks(1)], chests: [], castles: state.map.castles },
+    map: { terrain: known, docks: [docks(0), docks(1)], chests: [], castles: state.map.castles },
     terrain: known.slice(),
     pieces,
     board,
-    coins: own(state.coins[side], 0),
     spoils: [...state.spoils],
+    lost: own([...state.lost[side]], []),
     siege: [...state.siege],
-    shells: state.shells.filter(({ owner, at }) => owner === side || seen[at]).map((shell) => ({ ...shell })),
-    ice: state.ice.filter(({ owner, at }) => owner === side || seen[at]).map((ice) => ({ ...ice })),
-    mines: state.mines.filter((mine) => isMineSeen(state, side, mine)),
-    lamps: state.lamps.filter(({ owner, at }) => owner === side || seen[at]),
-    mills: state.mills.filter(({ at }) => known[at] !== UNKNOWN).map((mill) => ({ ...mill })),
-    chests: {},
+    shells: state.shells.filter(({ owner, at }) => owner === side || seen[at]),
     shipless: own(state.shipless[side], 0),
-    paid: own(state.paid[side], 0),
     known: own(known, NOBODY),
     seen: own(seen, NOBODY),
     open: own([...state.open[side]], []),
@@ -134,9 +98,6 @@ export function viewFor(state: State, side: Side): State {
   };
 }
 
-/** What the land was before somebody built, froze or robbed there. */
-const PLAIN: Record<number, number> = { [ROCK]: ISLAND, [DAM]: SHALLOW, [ICE_FLOE]: SHALLOW, [ICE_WALL]: LAND };
-
 /**
  * The land as the bot takes it to be: where it has not been, it looks at the same place of its own
  * shore. Both halves of the map are alike, and the player knows that too.
@@ -145,7 +106,8 @@ export function believed({ terrain }: State): Uint8Array {
   return terrain.map((ground, cell) => {
     if (ground !== UNKNOWN) return ground;
     const twin = terrain[cellOf(xOf(cell), HEIGHT - 1 - yOf(cell))] as number;
-    return PLAIN[twin] ?? twin;
+    // An empty chest here says nothing about the one over there.
+    return twin === ROCK ? ISLAND : twin;
   });
 }
 
@@ -159,8 +121,7 @@ export const rivalPieces = (state: State, side: Side): Piece[] =>
 export function shown(before: State, after: State, side: Side): Happening[] {
   const sees = (cell: number | undefined) => cell !== undefined && (before.seen[side][cell] === 1 || after.seen[side][cell] === 1);
   return after.happened.filter(({ what, at, from, id, owner }) => {
-    if (owner === side || ['raid', 'paid', 'dawn', 'surface', 'strike', 'dive', 'refused'].includes(what)) return true;
-    if (what === 'mine') return false;
+    if (owner === side || ['raid', 'dawn', 'surface', 'strike', 'dive', 'refused'].includes(what)) return true;
     if (what === 'go' && id !== undefined) {
       const [was, is] = [before.pieces[id], after.pieces[id]];
       return (was !== undefined && isSeen(before, side, was)) || (is !== undefined ? isSeen(after, side, is) : sees(at));

@@ -1,126 +1,109 @@
-// The pieces of the big map: what each one costs, carries, sees and may do. How they move is in moves.ts.
+// The pieces of the big map: a chess set, six variations of its officers, a ship, and those who are in
+// nobody's army. How they move is in moves.ts.
+//
+// A number is never given twice: the journal still holds battles with the pieces of the older rules
+// (2, 7 to 10 and 12 to 25), and their names are in the texts.
 
 export const KING = 1;
-export const SOLDIER = 2;
 export const KNIGHT = 3;
 export const BISHOP = 4;
 export const ROOK = 5;
 export const QUEEN = 6;
-export const JOKER = 7;
-export const EAGLE = 8;
-export const HEDGEHOG = 9;
-export const SCOUT = 10;
 export const FRIGATE = 11;
-export const TURTLE = 12;
-export const DIVER = 13;
-export const FIRESHIP = 14;
-export const MORTAR = 15;
-export const SHIELD = 16;
-export const BLIZZARD = 17;
-export const RHINO = 18;
-export const MAGNET = 19;
-export const CONJURER = 20;
-export const DRUMMER = 21;
-export const BEAVER = 22;
-export const CATAPULT = 23;
-export const MINER = 24;
-export const LAMPLIGHTER = 25;
 /** Nobody's: they belong to the pirates. */
 export const PIRATE = 26;
 export const PIRATE_SHIP = 27;
-/** The trump of the bot on the level with the kraken. It cannot be hired. */
+/** The trump of the bot on the level with the kraken. */
 export const KRAKEN = 28;
+export const PAWN = 29;
+/** A rook whose shield holds a blow. */
+export const BASTION = 30;
+/** A rook that also shoots over everything; the shell comes down a turn later. */
+export const THUNDERER = 31;
+/** A knight that sometimes leaps twice as far. */
+export const PETREL = 32;
+/** A knight that draws an enemy to itself. */
+export const SIREN = 33;
+/** A bishop that can also do what a piece next to it can. */
+export const MOCKINGBIRD = 34;
+/** A bishop that freezes an enemy for a turn. */
+export const FROST = 35;
 
-/** Where a piece can stand: on land, on water, or on both. */
-export type Home = 'land' | 'water' | 'both';
+/** Where a piece can stand: on land or on water. */
+export type Home = 'land' | 'water';
 
 export interface Kind {
+  /** As at chess; a variation counts as much as the officer it stands for. */
   price: number;
   home: Home;
-  /** Its blow does not notice a shield; magnets do not move it, it takes both places on a ship. */
-  heavy: boolean;
   /** It takes by coming to a cell. */
   bites: boolean;
-  /** Slow pieces walk three cells when nobody is in sight. */
-  marches: boolean;
   /** How far it sees. */
   sight: number;
   /** Places for passengers. */
   room: number;
-  /** Light blows its shield holds when it is new. */
-  shield: number;
-  /** Turns until the ability can be used again. */
+  /** Own turns until the ability can be used again, the one in which it was used among them. */
   rest: number;
-  /** How many of them an army may have; 0 for what cannot be chosen. */
-  most: number;
+  /** The officer it stands for and moves like; itself for everybody else. */
+  base: number;
 }
 
-const kind = (price: number, more: Partial<Kind> = {}): Kind => ({
+const kind = (base: number, price: number, more: Partial<Kind> = {}): Kind => ({
   price,
   home: 'land',
-  heavy: false,
   bites: true,
-  marches: false,
   sight: 2,
   room: 0,
-  shield: 0,
   rest: 0,
-  most: 2,
+  base,
   ...more,
 });
 
-const slow = (price: number, more: Partial<Kind> = {}): Kind => kind(price, { marches: true, ...more });
+const NOBODY = kind(0, 0, { bites: false });
 
-/** By number. The first one is nobody. */
-export const KINDS: readonly Kind[] = [
-  kind(0, { most: 0 }),
-  /* king */ kind(0, { most: 0 }),
-  /* soldier */ slow(1, { sight: 1, most: 8 }),
-  /* knight */ kind(3),
-  /* bishop */ kind(3),
-  /* rook */ kind(5, { heavy: true }),
-  /* queen */ kind(9, { heavy: true, most: 1 }),
-  /* joker */ slow(4),
-  /* eagle */ kind(3),
-  /* hedgehog */ slow(2),
-  /* scout */ kind(2, { bites: false, sight: 3 }),
-  /* frigate */ kind(3, { home: 'water', heavy: true, sight: 3, room: 2 }),
-  /* turtle */ kind(3, { home: 'both', bites: false, room: 1, shield: 1 }),
-  /* diver */ kind(3, { home: 'both' }),
-  /* fire ship */ kind(2, { home: 'water', heavy: true, bites: false }),
-  /* mortar */ slow(5, { bites: false, most: 1 }),
-  /* shield bearer */ slow(5, { shield: 2 }),
-  /* blizzard */ slow(3, { rest: 4, most: 1 }),
-  /* rhino */ kind(4, { heavy: true }),
-  /* magnet */ slow(3),
-  /* conjurer */ kind(4, { rest: 3, most: 1 }),
-  /* drummer */ slow(2, { bites: false, most: 1 }),
-  /* beaver */ slow(2, { bites: false }),
-  /* catapult */ slow(4, { bites: false, most: 1 }),
-  /* miner */ slow(3),
-  /* lamplighter */ slow(2),
-  /* pirate */ kind(2, { most: 0 }),
-  /* pirate ship */ kind(4, { home: 'water', heavy: true, most: 0 }),
-  /* kraken */ kind(12, { home: 'water', heavy: true, most: 0, bites: false, sight: 4, shield: 3 }),
-];
+const KINDS: Readonly<Record<number, Kind>> = {
+  [KING]: kind(KING, 0),
+  [PAWN]: kind(PAWN, 1, { sight: 1 }),
+  [KNIGHT]: kind(KNIGHT, 3),
+  [BISHOP]: kind(BISHOP, 3),
+  [ROOK]: kind(ROOK, 5),
+  [QUEEN]: kind(QUEEN, 9),
+  [FRIGATE]: kind(FRIGATE, 3, { home: 'water', sight: 3, room: 2 }),
+  [BASTION]: kind(ROOK, 5, { rest: 4 }),
+  [THUNDERER]: kind(ROOK, 5, { rest: 4 }),
+  [PETREL]: kind(KNIGHT, 3, { rest: 4 }),
+  [SIREN]: kind(KNIGHT, 3, { rest: 4 }),
+  [MOCKINGBIRD]: kind(BISHOP, 3),
+  [FROST]: kind(BISHOP, 3, { rest: 4 }),
+  [PIRATE]: kind(PIRATE, 2),
+  [PIRATE_SHIP]: kind(PIRATE_SHIP, 4, { home: 'water' }),
+  [KRAKEN]: kind(KRAKEN, 12, { home: 'water', bites: false, sight: 4 }),
+};
 
-export const kindOf = (number: number): Kind => KINDS[number] as Kind;
+export const kindOf = (number: number): Kind => KINDS[number] ?? NOBODY;
 export const priceOf = (number: number): number => kindOf(number).price;
+/** The officer a piece moves like. */
+export const baseOf = (number: number): number => kindOf(number).base;
 
+/** What can stand in for an officer. */
+export const VARIATIONS: Readonly<Record<number, readonly [number, number]>> = {
+  [ROOK]: [BASTION, THUNDERER],
+  [KNIGHT]: [PETREL, SIREN],
+  [BISHOP]: [MOCKINGBIRD, FROST],
+};
+export const ALL_VARIATIONS: readonly number[] = [BASTION, THUNDERER, PETREL, SIREN, MOCKINGBIRD, FROST];
+export const isVariation = (number: number): boolean => ALL_VARIATIONS.includes(number);
+
+/** What a pawn can become, the usual choice first. */
+export const PROMOTIONS: readonly number[] = [QUEEN, ROOK, BISHOP, KNIGHT];
+
+/** Blows on its head that kill the kraken. */
+export const KRAKEN_LIVES = 3;
 /** What every blow on the head of the kraken brings. */
 export const HEAD_PRICE = 2;
 
-/** Everything that can be chosen for an army and hired, in the order of the shop. */
-export const FOR_HIRE: readonly number[] = KINDS.flatMap(({ most }, number) => (most > 0 ? [number] : []));
-
 /** Without any of these a side cannot win any more: nobody left to take the castle. */
-export const isFighter = (number: number): boolean =>
-  number !== KING && kindOf(number).home !== 'water' && (kindOf(number).bites || number === MORTAR);
+export const isFighter = (number: number): boolean => number !== KING && kindOf(number).home === 'land' && kindOf(number).bites;
 
-/** Mines and lamps a side may have at a time. */
-export const MOST_MINES = 3;
-export const MOST_LAMPS = 2;
-/** How far a lamp shines. */
-export const LAMP_SIGHT = 3;
-/** Long moves and pulls end here, as on a board of eight. */
+/** Long moves end here, as on a board of eight. */
 export const REACH = 7;

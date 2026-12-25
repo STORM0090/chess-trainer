@@ -7,10 +7,10 @@ export const WIDTH = 20;
 export const HEIGHT = 25;
 export const CELLS = WIDTH * HEIGHT;
 
-/** What a cell is. The numbers are written into the arrays of a game, never into a saved record. */
+/** What a cell is. The numbers are written into the arrays of a battle, never into a saved record. */
 export const UNKNOWN = 0;
 export const SEA = 1;
-/** Water in which a dam and a bridge of ice hold. */
+/** Water by the shores of the straits. To everybody it is the same sea, only lighter. */
 export const SHALLOW = 2;
 export const LAND = 3;
 export const BUSH = 4;
@@ -21,10 +21,6 @@ export const BRIDGE = 7;
 /** A rocky island with a chest, and one whose chest is empty. */
 export const ISLAND = 8;
 export const ROCK = 9;
-export const DAM = 10;
-/** Ice on land shuts the cell, ice on water carries. */
-export const ICE_WALL = 11;
-export const ICE_FLOE = 12;
 
 export const cellOf = (x: number, y: number): number => y * WIDTH + x;
 export const xOf = (cell: number): number => cell % WIDTH;
@@ -61,16 +57,16 @@ export const NEAR: readonly (readonly number[])[] = Array.from({ length: CELLS }
  * rock in it, and a double bridge. Ships pass under the bridges into the straits.
  *
  *   ~ sea   - shallow   . land   * bush   ^ mountain   : castle   = bridge
- *   $ island with a chest   M mill   D dock
+ *   $ island with a chest   D dock
  */
 const HALF = [
   '~$~~=~~~.^.~~~==~~$~',
   '~~~~=---..*---==~~~~',
   '~~~~..-......-..~~~~',
-  '~~~.*..^...*^..M.~~~',
+  '~~~.*..^...*^....~~~',
   '~~~..^^^..*..^^..~~~',
   '~~~...*.......*..~~~',
-  '~~~M.....:::....*~~~',
+  '~~~......:::....*~~~',
   '~~~.^*...:::..*^.~~~',
   '~~~D.....:::....D~~~',
   '~~~...*......*...~~~',
@@ -88,13 +84,11 @@ const TERRAIN_OF: Record<string, number> = {
   ':': CASTLE,
   '=': BRIDGE,
   $: ISLAND,
-  M: LAND,
   D: LAND,
 };
 
 export interface SeaMap {
   terrain: Uint8Array;
-  mills: readonly number[];
   /** The docks of the player, who is below, and of the bot. */
   docks: readonly [readonly number[], readonly number[]];
   chests: readonly number[];
@@ -110,7 +104,6 @@ function build(mirrored: boolean): SeaMap {
   const half = (cells: number[], below: boolean) => cells.filter((cell) => yOf(cell) > HEIGHT / 2 === below);
   return {
     terrain: Uint8Array.from(signs, (sign) => TERRAIN_OF[sign] as number),
-    mills: find('M'),
     docks: [half(find('D'), true), half(find('D'), false)],
     chests: find('$'),
     castles: [half(find(':'), true), half(find(':'), false)],

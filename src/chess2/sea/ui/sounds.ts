@@ -15,12 +15,12 @@ export function seaSound(name: SeaSound): void {
 const BY_DEED: readonly (readonly [SeaSound, readonly Happening['what'][]])[] = [
   ['kraken', ['surface', 'strike']],
   ['pirates', ['raid']],
-  ['boom', ['boom', 'fall']],
+  ['boom', ['fall']],
   ['cannon', ['shoot']],
   ['ram', ['sink']],
-  ['ice', ['freeze', 'melt']],
+  ['ice', ['freeze']],
   ['dive', ['dive']],
-  ['coins', ['coins', 'paid', 'mill', 'hire']],
+  ['chime', ['chest', 'back', 'ship', 'promote']],
 ];
 
 /** The sounds of one order, of those things the player has noticed. */
@@ -35,7 +35,7 @@ export function heard(happened: readonly Happening[], after: State, own: boolean
   if (did('refused')) return;
   const wet = happened.some(({ what, at }) => what === 'board' || what === 'land' || (what === 'go' && isWater(after.terrain[at] as number)));
   if (wet) seaSound('splash');
-  if (did('go', 'board', 'land', 'pull', 'swap', 'march', 'throw', 'build', 'gnaw', 'mine', 'lamp', 'block')) {
+  if (did('go', 'board', 'land', 'pull', 'block')) {
     if (!wet) moveFeedback({ sound: 'move', capture: false }, own);
   }
 }

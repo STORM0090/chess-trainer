@@ -1,88 +1,96 @@
 import { useState } from 'preact/hooks';
 import { fmt } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
-import { Choice } from '../../../ui/Choice';
-import { BUDGET, MOST_PIECES, READY, READY_NAMES, armyPrice, canAdd, countOf, isArmy, randomArmy, sorted } from '../army';
-import { FOR_HIRE, priceOf } from '../kinds';
+import { CLASSIC, MOST_VARIATIONS, choicesFor, isArmy, randomArmy, variationsOf, withOfficer, type Army } from '../army';
+import { FRIGATE, KING, PAWN, QUEEN, isVariation } from '../kinds';
 import { signUrl } from './signs';
 import { pieceName } from './words';
 
 interface ArmyPickProps {
-  army: readonly number[];
-  choose: (army: number[]) => void;
+  army: Army;
+  choose: (army: Army) => void;
 }
 
-const without = (army: readonly number[], kind: number): number[] => {
-  const at = army.indexOf(kind);
-  return army.filter((_, i) => i !== at);
-};
+/** The files of a chess board: places of the army, and between them the queen and the king. */
+const FILES = [0, 1, 2, QUEEN, KING, 3, 4, 5] as const;
+/** Files of the queen and the king: they are always themselves. */
+const isFixed = (file: number): boolean => file === 3 || file === 4;
 
-/** The army for the next battle: a ready one, one drawn by lot, or piece by piece for the points. */
+/** The army for the next battle: a chess set, in which up to three officers can be changed for a variation. */
 export function ArmyPick({ army, choose }: ArmyPickProps) {
   const text = sea.army;
-  const [open, setOpen] = useState<number>();
-  const chosen = READY_NAMES.find((name) => READY[name].join() === army.join());
+  const [slot, setSlot] = useState<number>();
+  const count = variationsOf(army).length;
+  const now = slot === undefined ? undefined : army[slot];
+  const isFull = count >= MOST_VARIATIONS && now !== undefined && !isVariation(now);
   return (
     <section class="panel" aria-label={text.title}>
       <h2>{text.title}</h2>
-      <Choice kind="duel-choice sea-ready" label={text.ready} names={READY_NAMES} texts={text.readyNames} chosen={chosen} choose={(name) => choose([...READY[name]])} />
+      <p class="hint-text">{text.help}</p>
+      <div class="sea-row">
+        {FILES.map((place, file) => {
+          const kind = isFixed(file) ? place : (army[place] as number);
+          const picture = <img src={signUrl(kind, 0)} alt="" width={40} height={40} />;
+          if (isFixed(file)) return <span key={file}>{picture}</span>;
+          return (
+            <button
+              key={file}
+              type="button"
+              class={isVariation(kind) ? 'sea-changed' : undefined}
+              aria-label={fmt(text.slot, { name: pieceName(kind), n: file + 1 })}
+              aria-expanded={slot === place}
+              onClick={() => setSlot(slot === place ? undefined : place)}
+            >
+              {picture}
+            </button>
+          );
+        })}
+      </div>
+      <p class="sea-rest">
+        <img src={signUrl(PAWN, 0)} alt="" width={26} height={26} />
+        <img src={signUrl(FRIGATE, 0)} alt="" width={26} height={26} />
+        {text.pawns}
+      </p>
+      {slot !== undefined && (
+        <div class="sea-options" role="radiogroup" aria-label={fmt(text.slot, { name: pieceName(CLASSIC[slot] as number), n: slot < 3 ? slot + 1 : slot + 3 })}>
+          {choicesFor(slot).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              role="radio"
+              class={`sea-option${kind === now ? ' sea-option-chosen' : ''}`}
+              aria-checked={kind === now}
+              disabled={isFull && kind !== now}
+              onClick={() => choose(withOfficer(army, slot, kind))}
+            >
+              <img src={signUrl(kind, 0)} alt="" width={44} height={44} />
+              <span>
+                <strong>{pieceName(kind)}.</strong> {sea.help[kind]}
+              </span>
+            </button>
+          ))}
+          {isFull && <p class="hint-text">{text.full}</p>}
+        </div>
+      )}
       <div class="sea-buttons">
+        <button type="button" class="button" disabled={count === 0} onClick={() => choose(CLASSIC)}>
+          {text.classic}
+        </button>
         <button type="button" class="button" onClick={() => choose(randomArmy(Math.random))}>
           {text.random}
         </button>
-        <button type="button" class="button button-quiet" disabled={army.length === 0} onClick={() => choose([])}>
-          {text.clear}
-        </button>
       </div>
-      <p class="sea-army" aria-hidden="true">
-        {FOR_HIRE.filter((kind) => countOf(army, kind) > 0).map((kind) => (
-          <span key={kind}>
-            <img class="sea-sign" src={signUrl(kind, 0)} alt="" width={32} height={32} />
-            {countOf(army, kind) > 1 && `×${countOf(army, kind)}`}
-          </span>
-        ))}
-      </p>
-      <details class="sea-own-army">
-        <summary>{text.own}</summary>
-        <p class="hint-text">{text.help}</p>
-        <ul>
-          {FOR_HIRE.map((kind) => {
-            const n = countOf(army, kind);
-            const name = pieceName(kind);
-            return (
-              <li key={kind} class="sea-recruit">
-                <button type="button" class="sea-who" aria-expanded={open === kind} onClick={() => setOpen(open === kind ? undefined : kind)}>
-                  <img class="sea-sign" src={signUrl(kind, 0)} alt="" width={40} height={40} loading="lazy" />
-                  <span>
-                    <strong>{name}</strong>
-                    <br />
-                    {fmt(sea.price, { n: priceOf(kind) })}
-                  </span>
-                </button>
-                <button type="button" class="button" aria-label={fmt(text.less, { name })} disabled={n === 0} onClick={() => choose(without(army, kind))}>
-                  −
-                </button>
-                <output aria-label={fmt(text.count, { name })}>{n}</output>
-                <button type="button" class="button" aria-label={fmt(text.more, { name })} disabled={!canAdd(army, kind)} onClick={() => choose(sorted([...army, kind]))}>
-                  +
-                </button>
-                {open === kind && <p class="hint-text">{sea.help[kind]}</p>}
-              </li>
-            );
-          })}
-        </ul>
-      </details>
     </section>
   );
 }
 
-/** How much of the points is used, and what is missing. */
-export function ArmyCount({ army }: { army: readonly number[] }) {
+/** How many officers were changed. */
+export function ArmyCount({ army }: { army: Army }) {
   return (
     <p class="sea-points" role="status">
-      {fmt(sea.army.points, { n: armyPrice(army), all: BUDGET })}
+      {fmt(sea.army.count, { n: isArmy(army) ? variationsOf(army).length : 0, all: MOST_VARIATIONS })}
       <br />
-      <small>{isArmy(army) ? fmt(sea.army.pieces, { n: army.length, all: MOST_PIECES }) : sea.army.noFighter}</small>
+      <small>{sea.army.foe}</small>
     </p>
   );
 }

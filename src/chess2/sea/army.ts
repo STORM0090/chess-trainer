@@ -1,88 +1,59 @@
-// Armies for the big map: what fits into the points, the ready ones, and those the bot draws by lot.
+// Armies for the big map: always a chess set and a ship. Before the battle up to three officers can be
+// changed for a variation of the same officer.
 
-import {
-  BEAVER,
-  BISHOP,
-  BLIZZARD,
-  CATAPULT,
-  CONJURER,
-  DIVER,
-  EAGLE,
-  FIRESHIP,
-  FOR_HIRE,
-  FRIGATE,
-  HEDGEHOG,
-  JOKER,
-  KNIGHT,
-  LAMPLIGHTER,
-  MAGNET,
-  MINER,
-  MORTAR,
-  QUEEN,
-  RHINO,
-  ROOK,
-  SCOUT,
-  SHIELD,
-  SOLDIER,
-  TURTLE,
-  isFighter,
-  kindOf,
-  priceOf,
-} from './kinds.ts';
-import { MOST_SHIPS } from './play.ts';
+import { BISHOP, FRIGATE, KING, KNIGHT, PAWN, QUEEN, ROOK, VARIATIONS, baseOf, isVariation } from './kinds.ts';
 
-/** Points for one army; the king is free. */
-export const BUDGET = 40;
-/** Pieces in an army, or a turn of three orders is lost in it. */
-export const MOST_PIECES = 22;
-
+/** The officers that can be changed, from left to right as they stand: rook, knight, bishop, bishop, knight, rook. */
 export type Army = readonly number[];
+export const CLASSIC: Army = [ROOK, KNIGHT, BISHOP, BISHOP, KNIGHT, ROOK];
 
-export const armyPrice = (army: Army): number => army.reduce((sum, kind) => sum + priceOf(kind), 0);
-export const countOf = (army: Army, kind: number): number => army.filter((other) => other === kind).length;
-const isShip = (kind: number): boolean => kindOf(kind).home === 'water';
+/** Officers that may be changed for a variation. */
+export const MOST_VARIATIONS = 3;
 
-/** Can one more of this kind join? */
-export function canAdd(army: Army, kind: number, budget = BUDGET): boolean {
-  if (!FOR_HIRE.includes(kind) || countOf(army, kind) >= kindOf(kind).most || army.length >= MOST_PIECES) return false;
-  if (isShip(kind) && army.filter(isShip).length >= MOST_SHIPS) return false;
-  return armyPrice(army) + priceOf(kind) <= budget;
+export const variationsOf = (army: Army): number[] => army.filter(isVariation);
+
+/** An army that may go to battle: every officer is itself or a variation of itself, and no more than three are. */
+export const isArmy = (army: unknown): army is Army =>
+  Array.isArray(army) &&
+  army.length === CLASSIC.length &&
+  army.every((kind: unknown, slot) => typeof kind === 'number' && baseOf(kind) === CLASSIC[slot]) &&
+  variationsOf(army).length <= MOST_VARIATIONS;
+
+/** What can stand on this place: the officer and its two variations. */
+export const choicesFor = (slot: number): readonly number[] => {
+  const officer = CLASSIC[slot] as number;
+  return [officer, ...(VARIATIONS[officer] ?? [])];
+};
+
+/** The army with somebody else on this place; the same one when that would be a variation too many. */
+export function withOfficer(army: Army, slot: number, kind: number): Army {
+  const changed = army.map((old, at) => (at === slot ? kind : old));
+  return isArmy(changed) ? changed : army;
 }
 
-/** An army that may go to battle: within the points and the limits, and able to win at all. */
-export function isArmy(army: Army, budget = BUDGET): boolean {
-  const joined: number[] = [];
-  for (const kind of army) {
-    if (!canAdd(joined, kind, budget)) return false;
-    joined.push(kind);
+/** Three officers changed by lot. */
+export function randomArmy(random: () => number): number[] {
+  const army = [...CLASSIC];
+  const slots = army.map((_, slot) => slot);
+  for (let n = 0; n < MOST_VARIATIONS; n++) {
+    const [slot] = slots.splice(Math.floor(random() * slots.length), 1) as [number];
+    army[slot] = choicesFor(slot)[random() < 0.5 ? 1 : 2] as number;
   }
-  return army.some(isFighter);
+  return army;
 }
 
-/** The order in which an army is written and lined up: the kinds as in the shop. */
-export const sorted = (army: Army): number[] => [...army].sort((a, b) => a - b);
+/** The row in which the officers stand on the map as it is drawn, for the side below, and the row of the pawns before it. */
+const OFFICERS = 19;
+export const PAWNS = 18;
+/** The first of the eight files. The king of a chess set then stands in the middle of the castle. */
+const FIRST = 6;
 
-const of = (kind: number, count: number): number[] => Array.from({ length: count }, () => kind);
-
-export const READY = {
-  even: sorted([...of(SOLDIER, 7), ROOK, KNIGHT, BISHOP, JOKER, EAGLE, SCOUT, FRIGATE, SHIELD, HEDGEHOG, MAGNET]),
-  sea: sorted([...of(SOLDIER, 6), FRIGATE, FRIGATE, FIRESHIP, DIVER, DIVER, TURTLE, EAGLE, EAGLE, JOKER, SCOUT, SHIELD]),
-  siege: sorted([...of(SOLDIER, 7), MORTAR, CATAPULT, ROOK, ROOK, RHINO, LAMPLIGHTER, SCOUT, FRIGATE, MINER]),
-  tricks: sorted([...of(SOLDIER, 4), QUEEN, CONJURER, BLIZZARD, MAGNET, MINER, LAMPLIGHTER, SCOUT, EAGLE, HEDGEHOG, HEDGEHOG, FRIGATE]),
-} as const;
-export type ReadyName = keyof typeof READY;
-export const READY_NAMES = Object.keys(READY) as ReadyName[];
-
-/** By lot, for exactly the points: always somebody to look, a ship and a few soldiers. */
-export function randomArmy(random: () => number, budget = BUDGET): number[] {
-  const army: number[] = [SCOUT, FRIGATE, ...of(SOLDIER, 4)];
-  for (;;) {
-    const left = budget - armyPrice(army);
-    const choice = FOR_HIRE.filter((kind) => kind !== SOLDIER && kind !== BEAVER && canAdd(army, kind, budget));
-    // The last points go to soldiers, and to a second scout when they are enough.
-    if (left <= 1 || choice.length === 0) break;
-    army.push(choice[Math.floor(random() * choice.length)] as number);
-  }
-  while (canAdd(army, SOLDIER, budget)) army.push(SOLDIER);
-  return sorted(army);
+/** Where everybody stands at the start, for the side below on the map as it is drawn: as at chess, and the ship by the dock. */
+export function lineUp(army: Army): { kind: number; x: number; y: number }[] {
+  const officers = [...army.slice(0, 3), QUEEN, KING, ...army.slice(3)];
+  return [
+    ...officers.map((kind, file) => ({ kind, x: FIRST + file, y: OFFICERS })),
+    ...officers.map((_, file) => ({ kind: PAWN, x: FIRST + file, y: PAWNS })),
+    { kind: FRIGATE, x: 2, y: 20 },
+  ];
 }
