@@ -961,6 +961,8 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   Updated the same day in the lock file only: `cross-spawn` 7.1.2, `terser` 5.51.4, `tar` 7.5.24.
   Left: 10 (6 high, 4 moderate). `tar` is still listed: the fix is in 8.x, and Capacitor CLI
   8.6.2 asks for `^7.5.3`; forcing 8.x under it is not done. `plist` waits for Capacitor too.
+  Before `v0.12.0` (2026-12-25): 5 left (`tar` high; `glob`, `minimatch`, `workbox-build`, `vite-plugin-pwa` moderate), still 0 in
+  what is shipped.
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
   data for opponent mistakes yet.
 - Reproducibility of verify across machines: confirmed on 2026-11-13. The manual workflow

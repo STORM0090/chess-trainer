@@ -289,7 +289,7 @@ resigned game does; for Black the piece is the mirror one (g1, g8); skins show o
 screen (the style "Реалистичный", which would have shown them too, was taken out later); bullet does not move the bot level. The owner's six corrections are
 worked in below. Each stage still starts only after an "ok".
 
-`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`. Order of the next stages:
+`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`; T1, M11, M12, M14 and M15 as `v0.12.0` (2026-12-25). Order of the next stages:
 
 | # | Stage | Branch | Why here |
 | --- | --- | --- | --- |
