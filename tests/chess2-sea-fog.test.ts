@@ -13,13 +13,13 @@ import { at, give, scene, whats } from './chess2-sea-scene.ts';
 const seen = (state: State, side: Side, name: string) => state.seen[side][cellNamed(name)] === 1;
 
 describe('the fog', () => {
-  it('shows two cells around a piece, one around a pawn, three around a frigate', () => {
+  it('shows two cells around a piece, one around a pawn, three around knights, their variations and a frigate', () => {
     const reach = (kind: number) => {
       const state = scene([`0:${kind} j9`]);
       return ['j10', 'j11', 'j12', 'j13'].filter((name) => seen(state, 0, name)).length;
     };
-    expect([PAWN, KNIGHT, QUEEN, ...ALL_VARIATIONS, FRIGATE].map(reach)).toEqual([1, 2, 2, 2, 2, 2, 2, 2, 2, 3]);
-    const corner = scene([`0:${KNIGHT} e9`]);
+    expect([PAWN, KNIGHT, QUEEN, ...ALL_VARIATIONS, FRIGATE].map(reach)).toEqual([1, 3, 2, 2, 2, 3, 3, 2, 2, 3]);
+    const corner = scene([`0:${QUEEN} e9`]);
     expect([seen(corner, 0, 'c11'), seen(corner, 0, 'b11')]).toEqual([true, false]);
   });
 
