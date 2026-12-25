@@ -4,6 +4,7 @@
 import type { Piece } from '../../ui/piece3d/pieces.ts';
 import type { Vec } from '../../ui/piece3d/shape.ts';
 import type { Thing } from './picture.ts';
+import { BASE, type Variation } from './variations.ts';
 import { GROUND, isWet, landOf, middleOf, noise, WATER, type Post } from './terrain.ts';
 
 /** From the far side to the near one. ~ sea, . meadow, t wood, ^ mountain, # castle, i island, = bridge. */
@@ -19,7 +20,10 @@ export const LAND = landOf([
 ]);
 const { width, height, kinds } = LAND;
 
-export type Sort = Piece | 'ship';
+export type Sort = Piece | Variation | 'ship';
+
+/** The chess piece that says how it goes. */
+export const baseOf = (sort: Sort): Piece | 'ship' => (sort in BASE ? BASE[sort as Variation] : (sort as Piece | 'ship'));
 
 export interface Man {
   id: number;
@@ -33,7 +37,10 @@ export const cellOf = (name: string): number => (height - Number(name[1])) * wid
 
 const man = (id: number, white: boolean, sort: Sort, name: string): Man => ({ id, white, sort, cell: cellOf(name) });
 
-export const MEN: readonly Man[] = [
+/** What stands on the map: the chess pieces, or every variation beside the officer it stands for. */
+export type TroopName = 'chess' | 'variations';
+
+const CHESS: readonly Man[] = [
   man(1, true, 'k', 'a1'),
   man(2, true, 'q', 'd2'),
   man(3, true, 'r', 'b2'),
@@ -51,6 +58,25 @@ export const MEN: readonly Man[] = [
   man(17, false, 'p', 'c7'),
   man(18, false, 'ship', 'g4'),
 ];
+
+/** The officer on the left, then its two variations. */
+const row = (id: number, white: boolean, sorts: readonly Sort[], names: readonly string[]): Man[] => sorts.map((sort, i) => man(id + i, white, sort, names[i] as string));
+const [ROOKS, KNIGHTS, BISHOPS]: Sort[][] = [['r', 'bastion', 'thunderer'], ['n', 'petrel', 'siren'], ['b', 'mockingbird', 'frost']];
+
+const PARADE: readonly Man[] = [
+  man(1, true, 'k', 'a1'),
+  ...row(20, true, BISHOPS ?? [], ['c3', 'd3', 'e3']),
+  ...row(23, true, KNIGHTS ?? [], ['c2', 'd2', 'e2']),
+  ...row(26, true, ROOKS ?? [], ['d1', 'e1', 'f1']),
+  man(8, true, 'ship', 'f2'),
+  man(11, false, 'k', 'g8'),
+  ...row(30, false, BISHOPS ?? [], ['c6', 'd6', 'e6']),
+  ...row(33, false, KNIGHTS ?? [], ['c7', 'd7', 'e7']),
+  ...row(36, false, ROOKS ?? [], ['c8', 'd8', 'e8']),
+  man(18, false, 'ship', 'g4'),
+];
+
+export const TROOPS: Record<TroopName, readonly Man[]> = { chess: CHESS, variations: PARADE };
 
 /** The cells that nobody has seen yet at the beginning. */
 export const FOG: readonly string[] = ['f8', 'g8', 'h8', 'f7', 'g7', 'h7', 'g6', 'h6', 'h5'];
@@ -112,6 +138,7 @@ const JUMPS: readonly (readonly [number, number])[] = [
 
 /** Where a piece may go: as in chess, as far as the land lets it. */
 export function movesOf(men: readonly Man[], { sort, white, cell }: Man): number[] {
+  const base = baseOf(sort);
   const [column, row] = [cell % width, Math.floor(cell / width)];
   const at = (c: number, r: number): number => (c < 0 || r < 0 || c >= width || r >= height ? -1 : r * width + c);
   const standing = (place: number): Man | undefined => men.find((one) => one.cell === place);
@@ -127,12 +154,12 @@ export function movesOf(men: readonly Man[], { sort, white, cell }: Man): number
       }
     }
   };
-  if (sort === 'n') go(JUMPS, 1);
-  else if (sort === 'k') go(LINES, 1);
-  else if (sort === 'r') go(LINES.slice(0, 4), 8);
-  else if (sort === 'b') go(LINES.slice(4), 8);
-  else if (sort === 'q') go(LINES, 8);
-  else if (sort === 'ship') go(LINES, 4);
+  if (base === 'n') go(JUMPS, 1);
+  else if (base === 'k') go(LINES, 1);
+  else if (base === 'r') go(LINES.slice(0, 4), 8);
+  else if (base === 'b') go(LINES.slice(4), 8);
+  else if (base === 'q') go(LINES, 8);
+  else if (base === 'ship') go(LINES, 4);
   else {
     const ahead = white ? -1 : 1;
     const next = at(column, row + ahead);

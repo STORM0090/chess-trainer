@@ -2,15 +2,16 @@
 // looks at it, calmly when nothing happens, and falls asleep when nobody has touched it for long.
 
 import { between, groundOf, kept, pinched, rayAt, turned, viewOf, type Camera, type Ray } from '../../ui/board3d/camera.ts';
-import { PIECES, shapeOf } from '../../ui/piece3d/pieces.ts';
+import { PIECES, shapeOf, type Piece } from '../../ui/piece3d/pieces.ts';
 import type { Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
-import { cellOf, decorOf, floorOf, FOG, LAND, MEN, movesOf, nameOf, SCRIPT, type Man, type Sort, type Step } from './diorama.ts';
+import { baseOf, cellOf, decorOf, floorOf, FOG, LAND, movesOf, nameOf, SCRIPT, TROOPS, type Man, type Sort, type Step, type TroopName } from './diorama.ts';
 import { createPicture, type Picture, type Puff, type Thing } from './picture.ts';
 import { loadProps } from './props.ts';
 import { MARK } from './shaders.ts';
 import { mixed, STYLES, type Style, type StyleName } from './styles.ts';
 import { cellAt, isWet, middleOf, mountainsOf, WATER } from './terrain.ts';
+import { VARIATIONS, variationShape } from './variations.ts';
 
 export type ShowState = 'ready' | 'unsupported' | 'failed';
 
@@ -20,11 +21,17 @@ export interface ShowEvents {
   playing(on: boolean): void;
   /** Pictures in a second and how fine they are, about once in a second. */
   speed(frames: number, dense: number): void;
+  /** Who is chosen now. */
+  chosen(sort: Sort | undefined): void;
+  /** The demonstration needs the chess pieces, and calls them itself. */
+  troop(name: TroopName): void;
 }
 
 export interface Show {
   style(name: StyleName): void;
   play(on: boolean): void;
+  /** Who stands on the map. */
+  troop(name: TroopName): void;
   /** Lets the fog come back or go away. */
   fog(on: boolean): void;
   home(): void;
@@ -35,9 +42,13 @@ export const START: Camera = { yaw: 0.22, pitch: 0.84, zoom: 1, x: 0, z: 0 };
 
 /** As on the board of the trainer. */
 const SCALE = 0.7;
-const FEET: Record<Sort, number> = { p: 0.42, n: 0.45, b: 0.5, r: 0.47, q: 0.55, k: 0.55, ship: 0 };
+const FEET = { p: 0.42, n: 0.45, b: 0.5, r: 0.47, q: 0.55, k: 0.55, ship: 0 };
 /** Heights, for the touch. */
-const TALL: Record<Sort, number> = { p: 0.75, n: 1, b: 1.1, r: 0.85, q: 1.2, k: 1.32, ship: 1 };
+const TALL = { p: 0.75, n: 1, b: 1.1, r: 0.85, q: 1.2, k: 1.32, ship: 1 };
+/** What stands on top of a variation, for the touch. */
+const TALLER = 0.16;
+/** Horses show their side. A bird that sits on a bishop shows it a little. */
+const TURN: Partial<Record<Piece | 'ship', number>> = { n: 1.15 };
 const TAP_PX = 9;
 const DENSEST = 2.25;
 const STYLE_MS = 900;
@@ -86,21 +97,26 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   let ready = false;
   let broken = false;
   let props: Awaited<ReturnType<typeof loadProps>> | undefined;
-  let shapes: Awaited<ReturnType<typeof shapeOf>>[] = [];
+  let shapes: [Sort, Awaited<ReturnType<typeof shapeOf>>][] = [];
 
   let camera = kept(START);
   let going: { from: Camera; at: number } | undefined;
   let look: Style = STYLES[first];
   let turning: { from: Style; to: Style; at: number } | undefined;
 
-  let men: Man[] = MEN.map((one) => ({ ...one }));
+  let troop: TroopName = 'chess';
+  let men: Man[] = TROOPS[troop].map((one) => ({ ...one }));
   let flight: Flight | undefined;
   let fallen: Fallen[] = [];
   let dust: Dust[] = [];
   let last: [number, number] | undefined;
   let chosen: { id: number; at: number } | undefined;
+  const choose = (man: Man | undefined, now = 0): void => {
+    chosen = man && { id: man.id, at: now };
+    events.chosen(man?.sort);
+  };
   /** Where the ships look; after a voyage they stay as they came. */
-  const headings = new Map(MEN.filter(({ sort }) => sort === 'ship').map(({ id, white }) => [id, white ? 0.55 : Math.PI + 0.7]));
+  const headings = new Map(TROOPS.chess.filter(({ sort }) => sort === 'ship').map(({ id, white }) => [id, white ? 0.55 : Math.PI + 0.7]));
   const anchored = new Map(headings);
   /** Every piece goes back to its place. */
   let returning: { at: number; from: Map<number, number> } | undefined;
@@ -154,17 +170,17 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
     const long = calm.matches ? 1 : man.sort === 'ship' ? 700 + 420 * far : 380 + 95 * far;
     flight = { man, from: man.cell, to, at: now, long, prey: men.find((one) => one.cell === to), landed: false };
     last = [man.cell, to];
-    chosen = undefined;
+    choose(undefined);
   };
 
   const reset = (now: number): void => {
     const from = new Map(men.map((one) => [one.id, one.cell]));
-    men = MEN.map((one) => ({ ...one }));
+    men = TROOPS[troop].map((one) => ({ ...one }));
     returning = { at: now, from };
     fallen = [];
     last = undefined;
     flight = undefined;
-    chosen = undefined;
+    choose(undefined);
     hidden = new Set(veiled ? FOG.map(cellOf) : []);
   };
 
@@ -214,7 +230,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         if (hulls.length < 16) hulls.push(x, z, bow[0] * (1 + sailing), bow[1] * (1 + sailing));
         return;
       }
-      const turn = (white ? 0 : Math.PI) + (sort === 'n' ? 1.15 : 0);
+      const turn = (white ? 0 : Math.PI) + (TURN[baseOf(sort)] ?? 0);
       things.push({ shape: sort, x, y, z, size: SCALE, turn, white, seed: id / 20, ...more });
     };
 
@@ -250,7 +266,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         continue;
       }
       const own = picked === man ? ease(within((now - (chosen?.at ?? 0)) / 130, 0, 1)) : 0;
-      if (man.sort !== 'ship' && own === 0) feet[man.cell] = FEET[man.sort] * SCALE;
+      if (man.sort !== 'ship' && own === 0) feet[man.cell] = FEET[baseOf(man.sort)] * SCALE;
       add(man, x, (man.sort === 'ship' ? 0 : y) + 0.11 * own, z, { glow: own });
     }
     if (returning && back >= 1) {
@@ -276,13 +292,13 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         if (prey && gone > 0.62 && men.includes(prey)) strike(prey, way, now);
       } else {
         const gone = ease(share) * 0.35 + share * 0.65;
-        const high = (man.sort === 'n' ? 0.62 : 0.4) + 0.05 * far;
+        const high = (baseOf(man.sort) === 'n' ? 0.62 : 0.4) + 0.05 * far;
         const [px, pz] = [x + (tx - x) * gone, z + (tz - z) * gone];
         const [low, end] = [floorOf(from), floorOf(to)];
         // It leans into the jump and straightens before it lands.
         const lean = 0.34 * Math.sin(share * 6.283) * (prey ? 1.5 : 1);
         add(man, px, low + (end - low) * gone + high * 4 * gone * (1 - gone), pz, { tip: [way[0] * lean, way[1] * lean] });
-        walking.push(px, pz, FEET[man.sort] * SCALE * (1 - 0.7 * 4 * gone * (1 - gone)));
+        walking.push(px, pz, FEET[baseOf(man.sort)] * SCALE * (1 - 0.7 * 4 * gone * (1 - gone)));
         if (prey && gone > 0.8 && men.includes(prey)) strike(prey, way, now);
       }
       if (share >= 1) {
@@ -290,10 +306,10 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         const wet = isWet(kinds[to] ?? 0);
         if (man.sort !== 'ship') puff([tx, floorOf(to), tz], prey ? 14 : 9, wet ? [0.55, 0.45, 0.33] : dustOf(), 0.2, now);
         flight = undefined;
-        if (man.sort !== 'ship') feet[to] = FEET[man.sort] * SCALE;
+        if (man.sort !== 'ship') feet[to] = FEET[baseOf(man.sort)] * SCALE;
         landedAt = { id: man.id, at: now, way };
         const [dx, dz] = middleOf(LAND, to);
-        if (man.sort !== 'ship') walking.push(dx, dz, FEET[man.sort] * SCALE);
+        if (man.sort !== 'ship') walking.push(dx, dz, FEET[baseOf(man.sort)] * SCALE);
       }
     }
     // After the landing it rocks once.
@@ -323,7 +339,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
       const fall = within(passed / 430, 0, 1);
       const bounce = passed > 430 ? 0.16 * Math.exp(-(passed - 430) / 130) * Math.abs(Math.sin((passed - 430) / 62)) : 0;
       const angle = 1.5 * fall * fall - bounce;
-      const foot = FEET[man.sort] * SCALE;
+      const foot = FEET[baseOf(man.sort)] * SCALE;
       add(man, x + way[0] * 0.42 * push, floorOf(man.cell) + foot * 0.55 * Math.sin(angle), z + way[1] * 0.42 * push, {
         tip: [way[0] * angle, way[1] * angle],
         gone,
@@ -489,8 +505,10 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
       if ((veil[man.cell] ?? 0) > 0.5) continue;
       const [x, z] = middleOf(LAND, man.cell);
       const low = floorOf(man.cell);
+      const base = baseOf(man.sort);
+      const tall = TALL[base] + (base === man.sort ? 0 : TALLER);
       for (let i = 0; i <= 6; i++) {
-        const at: Vec = [x, low + (TALL[man.sort] * i) / 6, z];
+        const at: Vec = [x, low + (tall * i) / 6, z];
         const off = at.map((value, k) => value - (from[k] ?? 0)) as Vec;
         const [long, along] = [Math.hypot(...way), off[0] * way[0] + off[1] * way[1] + off[2] * way[2]];
         const far = along / long;
@@ -516,7 +534,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
       if (goal >= 0) return go(picked, goal, now);
     }
     const next = man ?? men.find((one) => one.cell === cell && (veil[cell] ?? 0) < 0.5);
-    chosen = next && next !== picked ? { id: next.id, at: now } : undefined;
+    choose(next !== picked ? next : undefined, now);
   };
   const listen = <Name extends keyof HTMLElementEventMap>(name: Name, react: (event: HTMLElementEventMap[Name]) => void, passive = true): void =>
     canvas.addEventListener(name, react as EventListener, { signal, passive });
@@ -574,7 +592,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   const build = (): boolean => {
     picture = createPicture(canvas, LAND);
     if (!picture || !props) return false;
-    PIECES.forEach((name, i) => shapes[i] && picture?.shape(name, shapes[i]));
+    for (const [name, shape] of shapes) picture.shape(name, shape);
     for (const [name, shape] of props) picture.shape(name, shape);
     picture.shape('mountains', mountainsOf(LAND));
     picture.settle([...decor.things.filter((thing) => !veiledDecor.includes(thing)), { shape: 'mountains', x: 0, y: 0, z: 0, size: 1, turn: 0, white: true, seed: 0 }], decor.posts);
@@ -617,7 +635,11 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   };
 
   watchSize(canvas, resize, signal);
-  Promise.all([loadProps(), ...PIECES.map((name) => shapeOf(name, 'board'))])
+  Promise.all([
+    loadProps(),
+    ...PIECES.map(async (name) => [name, await shapeOf(name, 'board')] as [Sort, Awaited<ReturnType<typeof shapeOf>>]),
+    ...VARIATIONS.map(async (name) => [name, await variationShape(name)] as [Sort, Awaited<ReturnType<typeof shapeOf>>]),
+  ])
     .then(async ([models, ...pieces]) => {
       props = models;
       shapes = pieces;
@@ -641,12 +663,20 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
     play(on) {
       if (on === playing) return;
       if (on) {
+        if (troop !== 'chess') events.troop((troop = 'chess'));
         reset(performance.now());
         step = 0;
         pause = performance.now() + 900;
         playing = true;
         events.playing(true);
       } else stop();
+      stir();
+    },
+    troop(name) {
+      if (name === troop) return;
+      stop();
+      troop = name;
+      reset(performance.now());
       stir();
     },
     fog(on) {

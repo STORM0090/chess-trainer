@@ -62,11 +62,22 @@
   padding: 0 0.75rem;
 }
 
+.world-tools {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.375rem;
+}
+
+.world-tools .button {
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+}
+
 .world-tools .button[aria-pressed='true'] {
   border-color: var(--accent);
 }
 
 .world-hint {
+  min-height: 2lh;
   width: min(100%, 34rem);
   margin: 0;
   padding: 0 0.75rem;

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { cellOf, decorOf, FOG, LAND, MEN, movesOf, nameOf, SCRIPT, type Man } from '../src/chess2/world/diorama.ts';
+import { baseOf, cellOf, decorOf, FOG, LAND, movesOf, nameOf, SCRIPT, TROOPS, type Man } from '../src/chess2/world/diorama.ts';
 import { loadProps } from '../src/chess2/world/props.ts';
 import * as shaders from '../src/chess2/world/shaders.ts';
 import { STUFF } from '../src/chess2/world/stuff.ts';
 import { mixed, STYLE_NAMES, STYLES } from '../src/chess2/world/styles.ts';
+import { BASE, VARIATIONS, variationShape } from '../src/chess2/world/variations.ts';
+import { shapeOf } from '../src/ui/piece3d/pieces.ts';
+import { world } from '../src/i18n/chess2-world.ru.ts';
 import { cellAt, FINE, GROUND, heightsOf, isWet, landOf, middleOf, mountainsOf, WATER } from '../src/chess2/world/terrain.ts';
+
+const MEN = TROOPS.chess;
 
 describe('the piece of the sea map', () => {
   it('has shore, sea, castles, mountains, an island, a bridge and woods', () => {
@@ -20,11 +25,29 @@ describe('the piece of the sea map', () => {
       const own = MEN.filter((man) => man.white === white);
       expect(new Set(own.map(({ sort }) => sort))).toEqual(new Set(['k', 'q', 'r', 'b', 'n', 'p', 'ship']));
     }
-    expect(new Set(MEN.map(({ cell }) => cell)).size).toBe(MEN.length);
-    for (const { sort, cell } of MEN) {
-      const kind = LAND.kinds[cell];
-      if (sort === 'ship') expect(kind).toBe(GROUND.sea);
-      else expect([GROUND.sea, GROUND.mountain]).not.toContain(kind);
+    for (const men of Object.values(TROOPS)) {
+      expect(new Set(men.map(({ cell }) => cell)).size).toBe(men.length);
+      expect(new Set(men.map(({ id }) => id)).size).toBe(men.length);
+      for (const { sort, cell } of men) {
+        const kind = LAND.kinds[cell];
+        if (sort === 'ship') expect(kind).toBe(GROUND.sea);
+        else expect([GROUND.sea, GROUND.mountain]).not.toContain(kind);
+      }
+    }
+  });
+
+  it('shows every variation of both sides beside its officer, out of the fog, and moves it like that one', () => {
+    for (const white of [true, false]) {
+      const own = TROOPS.variations.filter((man) => man.white === white);
+      for (const name of VARIATIONS) {
+        const man = own.find(({ sort }) => sort === name) as Man;
+        const officer = own.find(({ sort }) => sort === BASE[name]) as Man;
+        expect(Math.floor(man.cell / LAND.width)).toBe(Math.floor(officer.cell / LAND.width));
+        expect(FOG).not.toContain(nameOf(man.cell));
+        expect(baseOf(name)).toBe(officer.sort);
+        expect(movesOf(TROOPS.variations, man)).toEqual(movesOf(TROOPS.variations, { ...man, sort: officer.sort }));
+        expect(world.about[name]).toBeTruthy();
+      }
     }
   });
 
@@ -129,6 +152,37 @@ describe('the models', () => {
       return sum + (model?.triangles.length ?? 0) / 3;
     }, 0);
     expect(all).toBeLessThan(60_000);
+  });
+});
+
+describe('the variations', () => {
+  it('are their officer with something added: the outline is there, and there is a little more to draw', async () => {
+    const known = new Set<number>(Object.values(STUFF));
+    for (const name of VARIATIONS) {
+      const [base, { vertices, triangles }] = await Promise.all([shapeOf(BASE[name], 'board'), variationShape(name)]);
+      // Every point of the officer is still where it was.
+      base.vertices.forEach(({ at }, i) => expect(vertices[i]?.at).toEqual(at));
+      expect(triangles.length, name).toBeGreaterThan(base.triangles.length);
+      expect((triangles.length - base.triangles.length) / 3, name).toBeLessThan(3600);
+      const added = vertices.slice(base.vertices.length);
+      expect(added.some(({ stuff }) => stuff === STUFF.gold || stuff === STUFF.ice), name).toBe(true);
+      for (const { at, up, light, stuff = 0 } of added) {
+        expect(known.has(stuff)).toBe(true);
+        expect(Math.hypot(...up), name).toBeCloseTo(1, 4);
+        expect(light).toBeGreaterThan(0);
+        expect(light).toBeLessThanOrEqual(1);
+        // It stays over its own cell: the board shows a piece at 0.7 of its size.
+        expect(Math.hypot(at[0], at[2]), name).toBeLessThan(0.9);
+        expect(at[1], name).toBeLessThan(2.05);
+      }
+    }
+  });
+
+  it('have one stuff in every triangle, or the light would go wrong', async () => {
+    for (const name of VARIATIONS) {
+      const { vertices, triangles } = await variationShape(name);
+      for (let i = 0; i < triangles.length; i += 3) expect(new Set(triangles.slice(i, i + 3).map((index) => vertices[index]?.stuff ?? 0)).size).toBe(1);
+    }
   });
 });
 

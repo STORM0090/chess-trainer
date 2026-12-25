@@ -3,6 +3,7 @@ import { fmt } from '../../i18n';
 import { world } from '../../i18n/chess2-world.ru';
 import { routeHref } from '../../router';
 import { Choice } from '../../ui/Choice';
+import type { Sort, TroopName } from './diorama';
 import { openShow, type Show, type ShowState } from './show';
 import { STYLE_NAMES, type StyleName } from './styles';
 import './world.css';
@@ -27,6 +28,8 @@ export function WorldScreen() {
   const [state, setState] = useState<ShowState | 'loading'>('loading');
   const [playing, setPlaying] = useState(false);
   const [fog, setFog] = useState(true);
+  const [troop, setTroop] = useState<TroopName>('chess');
+  const [chosen, setChosen] = useState<Sort>();
   const [speed, setSpeed] = useState<{ frames: number; dense: number }>();
 
   useEffect(() => {
@@ -35,6 +38,8 @@ export function WorldScreen() {
       tell: setState,
       playing: setPlaying,
       speed: (frames, dense) => setSpeed({ frames, dense }),
+      chosen: setChosen,
+      troop: setTroop,
     });
     show.current = opened;
     return () => opened.close();
@@ -48,6 +53,11 @@ export function WorldScreen() {
     } catch {
       // Without a storage the next visit begins with the first look.
     }
+  };
+  const parade = () => {
+    const next = troop === 'chess' ? 'variations' : 'chess';
+    show.current?.troop(next);
+    setTroop(next);
   };
   const veil = () => {
     show.current?.fog(!fog);
@@ -71,6 +81,9 @@ export function WorldScreen() {
         <button type="button" class="button button-primary" disabled={!ready} onClick={() => show.current?.play(!playing)}>
           {playing ? world.stop : world.play}
         </button>
+        <button type="button" class="button" disabled={!ready} aria-pressed={troop === 'variations'} onClick={parade}>
+          {world.variations}
+        </button>
         <button type="button" class="button" disabled={!ready} aria-pressed={fog} onClick={veil}>
           {world.fog}
         </button>
@@ -78,7 +91,9 @@ export function WorldScreen() {
           {world.home}
         </button>
       </div>
-      <p class="world-hint">{world.hint}</p>
+      <p class="world-hint" role="status">
+        {(chosen && world.about[chosen]) || world.hint}
+      </p>
       <a class="button" href={routeHref({ name: 'chess2Sea' })}>
         {world.toSea}
       </a>
