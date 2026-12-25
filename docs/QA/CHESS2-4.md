@@ -4,7 +4,8 @@ Address: https://storm0090.github.io/chess-trainer/preview/chess2/#/chess2/sea
 
 Part 2 of the new direction. The big sea map as before (20×25, sea around it, fog), but the army is the chess set and a frigate:
 pawns instead of soldiers, up to three officers changed for variations, no coins, no shop. This list takes the place of
-`CHESS2-2.md`. The map is still flat; how the pieces look in 3D is on the showcase, `#/chess2/3d`, button "Вариации".
+`CHESS2-2.md`. The map itself is in 3D since later the same day: `CHESS2-5.md` has the steps for how it looks and moves, this list stays
+for the rules.
 
 If the page still shows coins, an older preview is on the phone: tap "Обновить" in the notice "Доступна новая версия.", or close
 the tab and open the address again. A battle of the older rules cannot be played on, the page says so. The old journal stays.

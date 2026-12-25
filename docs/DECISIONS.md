@@ -37,6 +37,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
 | Chess 2, the showcase in 3D | Where the models come from, how the picture is made, what was decided without the owner |
 | Chess 2, the sea map with a chess army | Pawns, variations, what a chest and the pirates do without coins, what the matches changed |
+| Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1093,6 +1094,33 @@ without asking:
 - **3D models of the variations** (`src/chess2/world/variations.ts`) are the points of the officer as they are plus one thing of gold,
   iron or ice, made in code, our own work. A test holds them to it. They stand on the showcase, the map itself stays flat until the
   owner has chosen a look. They are loaded with the showcase and nowhere else.
+
+## Chess 2, the whole sea map in 3D
+
+2026-12-25, branch `chess2`. The owner chose the look "Кабинет" and ordered the whole map in it: 20×25 cells, full armies, every
+animation, 60 frames on the S24, rest when nothing moves, the flat map behind a switch until the 3D one is accepted. The description
+is in `docs/CHESS2.md`, section 13. Decided without asking:
+
+- **One renderer.** `src/chess2/world/picture.ts` draws the showcase and the map; `src/chess2/sea3d/` knows the battle. The rules,
+  the bot and the saved battles do not know which board is on the screen.
+- **Nothing lies over the map.** The buttons and the small map are a strip under the picture, or beside it when the phone lies on its
+  side. The frame counter lets touches through. So the old fault (cells under buttons) cannot come back.
+- **What a touch means.** The body of a piece wins over the cell behind it; a marked cell near its middle wins over a body; the very middle of a
+  cell wins over the edge of a body. A second touch at the same place gives the cell behind. `tests/chess2-sea3d-camera.test.ts` checks all
+  500 cells at five distances, three screen shapes and four angles, `e2e/chess2-sea3d.spec.ts` presses them in a browser.
+- **The bot's next order waits** until the animation of the last one is over. Sounds come with the blow, not with the order.
+- **What the player may not know is not animated.** The play is made from the view of the player before and after the order. A piece hit in the
+  fog is shown for that moment only, since the rules tell what was hit.
+- **Rest.** 60 pictures a second while something moves, 30 when not, none after 7.5 seconds without a touch. Water and trees
+  stand still then. With "reduce motion" a picture is drawn only when something changes.
+- **From afar the pieces have fewer triangles** (`coarse.ts` joins points that lie close together), made on the phone, so nothing more is loaded.
+- **Trees shrink** where a piece stands and where a possible move is marked.
+- **The switch** is kept in `localStorage` (`chess2-sea-flat`), not in the progress file. When the 3D map is accepted, `SeaBoard.tsx`, the
+  drawing part of `scene.ts` and `flat.ts` can go.
+- **Size.** Precache 1154.5 of 1200 KiB, start-up scripts 126.0 of 130 kB: nothing had to be moved out. Chess 2 is 443 KiB, loaded when opened.
+- **Sight.** Knight, petrel and siren see three cells (the owner's word). All matches were played again: battles are three to four rounds shorter, in round 6
+  the player sees 21 % of the bot's pieces instead of 8 %, two bastions fell from 53 to 46 %, the side with the kraken rose from 55 to 58 %.
+  Nothing else was changed after that.
 
 ## Known open points
 
