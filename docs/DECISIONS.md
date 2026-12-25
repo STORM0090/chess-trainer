@@ -1137,6 +1137,10 @@ has been, none where something is seen, a few wisps of cloud on top; the first c
 - **Boarding or leaving a ship in the fog** is turned into an ordinary step before the board, the sounds and the news get it (`discreet`).
 - **The mark of the enemy's last move** is left out when that cell is in the fog, on the flat map too.
 - **The first look** fits the eight files of an army and leaves the frigate out: with it a cell was 33 points wide, now it is 51.
+- **What it costs.** The white sheet spared the land below it. Now the whole land is drawn from the first round, so the first round costs as much as
+  round 40, when the fog is gone: 60 frames on the desktop card, about twice the time of before for the whole map without a graphics card. The haze adds next to
+  nothing, the wisps end at once where there are none. The browser tests in CI draw without a card: two of them asked for an
+  answer within five seconds and failed once; they wait for a minute now (`settled` in `e2e/helpers.ts`).
 - **Left as they are:** the small map stays grey where nobody has been, because it says what is explored. Ways into the unknown are still marked
   beyond a mountain that shows through the haze: the rules call that land unknown.
 - **A correction:** the description said that the blast of an own shell is seen in the fog. By the rules (`shown`) it is not; the text is corrected, the
