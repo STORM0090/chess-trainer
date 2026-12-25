@@ -29,6 +29,7 @@ If the page says "Страница не найдена", an older preview is sti
 | 6 | Tap a piece, then a cell with a dot or a red ring. | It jumps there; what stands there falls. |
 | 7 | "Туман" twice. | The clouds go, the castle with king and queen comes out; the clouds come back. |
 | 8 | Look at the pieces as at chess. | Every piece is known at once, also in front of the woods and the walls. **Are they big enough? Is there too much around them?** |
+| 9 | "Вариации". | The six variations of the sea map stand beside the pieces they move like. Tap one: its name and what it does. The questions are in `CHESS2-4.md`, section D. |
 
 ## iPad Pro (M5), Safari
 
