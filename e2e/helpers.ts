@@ -161,3 +161,6 @@ export async function nextDay(page: Page, hash = '#/'): Promise<void> {
   await expect(page.getByText(/Часы приложения: \+\d+ дн\./)).toBeVisible();
   await page.goto(`./${hash}`);
 }
+
+/** Asks until the answer is right. One 3D picture takes about a second without a graphics card, and more on a busy computer: the usual five seconds are too short. */
+export const settled = <T>(what: () => Promise<T>) => expect.poll(what, { timeout: 60_000 });

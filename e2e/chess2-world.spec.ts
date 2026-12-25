@@ -3,12 +3,12 @@ import { cellOf, floorOf, LAND } from '../src/chess2/world/diorama.ts';
 import { middleOf } from '../src/chess2/world/terrain.ts';
 import { project, viewOf, type Camera } from '../src/ui/board3d/camera.ts';
 import { expect, test } from './test.ts';
-import { expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
+import { expectNoSidewaysScroll, settled, testClock, watchForErrors } from './helpers.ts';
 
 // The 3D showcase of the hidden mode. Only previews and test builds have it. It is drawn without a
 // graphics card here, so the tests ask for calm: then a picture is drawn only when something changes.
 
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 180_000 });
 
 test.beforeEach(async ({ page }) => {
   test.skip(!testClock, 'the showcase is not in this build (build with VITE_TEST_CLOCK=1)');
@@ -57,14 +57,14 @@ test('the variations stand beside their officers, and say what they can do', asy
   const errors = watchForErrors(page);
   await open(page);
   await page.getByRole('button', { name: 'Вариации' }).click();
-  await expect.poll(async () => (await rested(page)).men).toEqual(expect.arrayContaining(['w bastion e1', 'w thunderer f1', 'w petrel d2', 'w siren e2', 'w mockingbird d3', 'w frost e3', 'b frost e6']));
+  await settled(async () => (await rested(page)).men).toEqual(expect.arrayContaining(['w bastion e1', 'w thunderer f1', 'w petrel d2', 'w siren e2', 'w mockingbird d3', 'w frost e3', 'b frost e6']));
   await tap(page, 'e3');
   await expect(page.getByText('Стужа вместо слона: замораживает на ход.')).toBeVisible();
   await tap(page, 'd4');
-  await expect.poll(async () => (await rested(page)).men).toContain('w frost d4');
+  await settled(async () => (await rested(page)).men).toContain('w frost d4');
   // The demonstration is played by the chess pieces.
   await page.getByRole('button', { name: 'Вариации' }).click();
-  await expect.poll(async () => (await rested(page)).men).toContain('w p d4');
+  await settled(async () => (await rested(page)).men).toContain('w p d4');
   expect(errors).toEqual([]);
 });
 
@@ -73,10 +73,10 @@ test('a piece is moved by touch, and takes another one', async ({ page }) => {
   await open(page);
   await tap(page, 'd4');
   await tap(page, 'd5');
-  await expect.poll(async () => (await rested(page)).men).toContain('w p d5');
+  await settled(async () => (await rested(page)).men).toContain('w p d5');
   await tap(page, 'e6');
   await tap(page, 'd5');
-  await expect.poll(async () => (await rested(page)).men).toContain('b b d5');
+  await settled(async () => (await rested(page)).men).toContain('b b d5');
   expect((await rested(page)).men).not.toContain('w p d5');
   expect(errors).toEqual([]);
 });

@@ -2,12 +2,12 @@ import type { Page } from '@playwright/test';
 import { CELLS, WIDTH, cellNamed } from '../src/chess2/sea/map.ts';
 import { cellUnder, placeOf, type Eye } from '../src/chess2/sea3d/camera.ts';
 import { expect, test } from './test.ts';
-import { expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
+import { expectNoSidewaysScroll, settled, testClock, watchForErrors } from './helpers.ts';
 
 // The big sea map in 3D. It is drawn without a graphics card here, so the tests ask for calm: then a
 // picture is drawn only when something changes. What moves and how is tested in tests/chess2-sea3d-board.test.ts.
 
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 180_000 });
 
 test.beforeEach(async ({ page }) => {
   test.skip(!testClock, 'the prototype is not in this build (build with VITE_TEST_CLOCK=1)');
@@ -72,7 +72,7 @@ test('every one of the 500 cells can be touched, from afar, from above and from 
   }
   // Near, the four corners are where the buttons of the flat map used to be. The small map brings them.
   await button(page, 'К королю').tap();
-  await expect.poll(async () => (await rested(page)).far).toBeLessThan(30);
+  await settled(async () => (await rested(page)).far).toBeLessThan(30);
   const small = page.locator('.deep-small');
   for (const cell of [0, WIDTH - 1, CELLS - WIDTH, CELLS - 1]) {
     const box = await small.boundingBox();
@@ -80,7 +80,7 @@ test('every one of the 500 cells can be touched, from afar, from above and from 
     const [column, row] = [cell % WIDTH, Math.floor(cell / WIDTH)];
     await page.touchscreen.tap(box.x + ((column + 0.5) / WIDTH) * box.width, box.y + ((row + 0.5) / (CELLS / WIDTH)) * box.height);
     // A cell at the edge comes into the middle of the picture too: then nothing can lie over it.
-    await expect.poll(async () => placeOf(await rested(page), 1, cell).map((part) => Math.round(part * 100))).toEqual([50, 50]);
+    await settled(async () => placeOf(await rested(page), 1, cell).map((part) => Math.round(part * 100))).toEqual([50, 50]);
     const near = await places(page, ALL);
     expect(near.length).toBeLessThan(CELLS);
     expect(near.map((place) => place.cell)).toContain(cell);
