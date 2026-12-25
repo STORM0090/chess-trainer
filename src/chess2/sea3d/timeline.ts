@@ -19,12 +19,17 @@ export interface Move extends Timed {
   id: number;
   kind: number;
   owner: Owner;
-  /** The cells it passes, the first and the last among them. */
+  /**
+   * The cells it passes, the first and the last among them. Of a way that begins or ends in the fog it is only
+   * what the player sees; a single cell twice is a jump on the spot.
+   */
   path: number[];
   /** Whom it strikes without coming to that cell, and what share of the way it is then. */
   lunge?: { cell: number; share: number };
   /** It comes out of the fog, or goes into it. */
   dim: { from: boolean; to: boolean };
+  /** The cell in the fog at whose border it is dissolved. */
+  edge?: number;
 }
 /** Somebody is gone. */
 export interface Loss extends Timed {
@@ -86,12 +91,45 @@ export function waterWay(terrain: Uint8Array, taken: (cell: number) => boolean, 
   return path;
 }
 
+/** All cells of a straight way; none when it is not straight. */
+function lineOf(from: number, to: number): number[] {
+  const [dx, dy] = [xOf(to) - xOf(from), yOf(to) - yOf(from)];
+  const long = Math.max(Math.abs(dx), Math.abs(dy));
+  if (dx * dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return [];
+  return Array.from({ length: long + 1 }, (_, i) => from + (i * dx) / long + ((i * dy) / long) * WIDTH);
+}
+
+/**
+ * What the player sees of a way with one end in the fog: the cells in sight and the first one in the fog, at whose
+ * border the piece is dissolved. The rest would tell where the piece is, and so would the direction of a leap: of
+ * that nothing is left but a jump on the cell that is known. `cells` are none when the way is not straight.
+ */
+function inSight(cells: readonly number[], known: number, seen: (cell: number) => boolean): { path: number[]; edge?: number } {
+  const isBack = cells[0] !== known;
+  const outwards = isBack ? [...cells].reverse() : cells;
+  const last = outwards.findIndex((cell, i) => i > 0 && !seen(cell));
+  if (last < 0) return { path: [known, known] };
+  const path = outwards.slice(0, last + 1);
+  return { path: isBack ? path.reverse() : path, edge: outwards[last] as number };
+}
+
 const farOf = (path: readonly number[]): number => path.slice(1).reduce((sum, cell, i) => sum + Math.hypot(xOf(cell) - xOf(path[i] as number), yOf(cell) - yOf(path[i] as number)), 0);
 
 /** Two cells one way and one the other. */
 const isLeap = (from: number, to: number): boolean => Math.abs(xOf(from) - xOf(to)) * Math.abs(yOf(from) - yOf(to)) === 2;
 
 export const isShip = (kind: number): boolean => kind === FRIGATE || kind === PIRATE_SHIP;
+
+/**
+ * What the player has noticed of an order, without what it would tell of a ship in the fog: whoever goes on board
+ * there, or comes ashore from there, takes a step like any other, to the eye and to the ear.
+ */
+export function discreet(happened: readonly Happening[], before: State, after: State): Happening[] {
+  const isHidden = (cell: number): boolean => before.seen[0][cell] !== 1 && after.seen[0][cell] !== 1;
+  return happened.map((event) =>
+    (event.what === 'board' || event.what === 'land') && event.owner !== 0 && (isHidden(event.at) || (event.from !== undefined && isHidden(event.from))) ? { ...event, what: 'go' } : event,
+  );
+}
 
 /**
  * The play of one order. `before` and `after` are the battle as the player sees it; `terrain` is the
@@ -104,6 +142,8 @@ export function playOf(happened: readonly Happening[], before: State, after: Sta
   /** Who struck last, and when it hits. */
   let blow: { from: number; at: number } | undefined;
   const seen = (cell: number): boolean => before.seen[0][cell] === 1 || after.seen[0][cell] === 1;
+  /** Whether the player knows who stands there. */
+  const knows = (cell: number): boolean => (pieceAt(before, cell) ?? pieceAt(after, cell)) !== undefined;
   const loud = (at: number): void => void (bang ??= at);
   /** A mockingbird does what somebody beside it can: a ring flies over from there. */
   const echo = (cell: number, fits: (kind: number) => boolean): void => {
@@ -130,16 +170,24 @@ export function playOf(happened: readonly Happening[], before: State, after: Sta
         const [leaps, soars] = [isLeap(from, goal), isFarLeap(from, goal)];
         if (leaps || soars) echo(from, (one) => baseOf(one) === KNIGHT);
         else if (xOf(from) === xOf(goal) || yOf(from) === yOf(goal)) echo(from, (one) => baseOf(one) === ROOK || one === QUEEN);
-        const path = ship ? waterWay(terrain, (cell) => before.board[cell] !== 0 && cell !== goal, from, goal) : [from, goal];
+        const all = ship ? waterWay(terrain, (cell) => before.board[cell] !== 0 && cell !== goal, from, goal) : [from, goal];
         const isShort = goal !== at;
-        // It turns back to where it came from, or stops one cell before.
-        if (isShort) path.push(at);
+        // Whoever has struck is seen from then on: when it is back where it came from, that is no secret.
+        const dim = { from: !seen(from) && before.pieces[id] === undefined && !(from === at && after.pieces[id]), to: after.pieces[id] === undefined };
+        const known = dim.from && from !== goal ? goal : dim.to && !isShort && !seen(at) ? from : undefined;
+        let { path, edge }: ReturnType<typeof inSight> = known === undefined ? { path: all } : inSight(ship ? all : lineOf(from, goal), known, seen);
+        if (known !== undefined && !ship) path = [path[0] as number, path.at(-1) as number];
+        if (isShort) {
+          // It turns back to where it came from, or stops one cell before: that cell is known now.
+          if (known !== undefined && (edge === undefined || edge === at)) [path, edge] = [[at, goal], undefined];
+          path.push(at);
+        }
         const way: Way = ship ? 'sail' : soars ? 'soar' : leaps ? 'leap' : 'hop';
         const there = farOf(isShort ? path.slice(0, -1) : path);
         const far = farOf(path);
-        const long = ship ? 520 + 300 * far : way === 'soar' ? 1150 : 380 + 95 * far;
+        // Half of a way into the fog is not seen: the other half has to be long enough to be noticed.
+        const long = ship ? 520 + 300 * far : way === 'soar' ? 1150 : (380 + 95 * far) * (known === undefined ? 1 : 1.7);
         const share = isShort ? there / far : 1;
-        const seenThere = after.pieces[id] !== undefined;
         acts.push({
           act: 'move',
           way,
@@ -149,11 +197,12 @@ export function playOf(happened: readonly Happening[], before: State, after: Sta
           path,
           at: clock,
           long,
-          dim: { from: !seen(from) && before.pieces[id] === undefined, to: !seenThere },
+          dim,
+          ...(edge === undefined ? {} : { edge }),
           ...(isShort ? { lunge: { cell: goal, share } } : {}),
         });
         const contact = clock + long * (isShort ? share * 0.9 : ship ? 0.62 : CONTACT);
-        blow = struck ? { from, at: contact } : undefined;
+        blow = struck ? { from: path[0] as number, at: contact } : undefined;
         if (struck) loud(contact);
         clock += long;
         return;
@@ -195,7 +244,7 @@ export function playOf(happened: readonly Happening[], before: State, after: Sta
         if (what === 'pull') {
           const siren = at + Math.sign(xOf(at) - xOf(from)) + WIDTH * Math.sign(yOf(at) - yOf(from));
           echo(siren, (one) => one === SIREN);
-          acts.push({ act: 'sight', what: 'song', cell: from, at: clock, long: 1300, from: siren });
+          acts.push({ act: 'sight', what: 'song', cell: from, at: clock, long: 1300, ...(knows(siren) ? { from: siren } : {}) });
           clock += 380;
         }
         const long = what === 'pull' ? 520 + 90 * distance(from, at) : 520;
@@ -233,7 +282,7 @@ export function playOf(happened: readonly Happening[], before: State, after: Sta
       }
       case 'freeze': {
         if (from !== undefined) echo(from, (one) => one === FROST);
-        acts.push({ act: 'sight', what: 'frost', cell: at, at: clock, long: 1100, ...(from === undefined ? {} : { from }), ...(id === undefined ? {} : { id }) });
+        acts.push({ act: 'sight', what: 'frost', cell: at, at: clock, long: 1100, ...(from === undefined || !knows(from) ? {} : { from }), ...(id === undefined ? {} : { id }) });
         loud(clock + 380);
         clock += 950;
         return;

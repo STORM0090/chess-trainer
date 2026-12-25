@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BISHOP, KING, PAWN, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
 import { CELLS, HEIGHT, WIDTH, cellNamed, kingCell, seaMap } from '../src/chess2/sea/map.ts';
-import { around, between, cellUnder, fitted, isInSight, kept, leaned, middleOf, outlineOf, pinched, placeOf, pushed, SLANT, towards, viewOf, whole, type Eye } from '../src/chess2/sea3d/camera.ts';
+import { beginning, between, cellUnder, fitted, isInSight, kept, leaned, middleOf, outlineOf, pinched, placeOf, pushed, SLANT, towards, viewOf, whole, type Eye } from '../src/chess2/sea3d/camera.ts';
 import { tallOf } from '../src/chess2/sea3d/board.ts';
 import { pick, type Body } from '../src/chess2/sea3d/pick.ts';
 import { project, rayAt } from '../src/ui/board3d/camera.ts';
@@ -46,13 +46,26 @@ describe('the eye over the big map', () => {
     }
   });
 
-  it('begins with the own army', () => {
-    const own = ['f7', 'm7', 'f6', 'm6', 'c5'].map(cellNamed);
+  it('begins with the own army, near enough to tell its pieces apart', () => {
+    const own = ['g7', 'n7', 'g6', 'n6', 'k6'].map(cellNamed);
+    const king = cellNamed('k6');
     for (const aspect of SHAPES) {
-      const eye = around(own, aspect);
+      const eye = beginning(own, king, aspect);
       for (const cell of own) expect(inside(placeOf(eye, aspect, cell))).toBe(true);
       expect(eye.far).toBeLessThan(whole(aspect).far);
+      // Whoever has gone far away does not draw the eye away from the others.
+      const later = beginning([...own, cellNamed('d19')], king, aspect);
+      expect(later.far).toBeCloseTo(eye.far, 5);
+      expect(inside(placeOf(later, aspect, king))).toBe(true);
+      // And with the king alone it does not come too near.
+      const alone = beginning([king], king, aspect);
+      expect(alone.far).toBeGreaterThan(eye.far * 0.7);
+      expect(inside(placeOf(alone, aspect, king))).toBe(true);
     }
+    // On a phone eight files fill the width.
+    const phone = SHAPES[0] as number;
+    const [left, right] = ['g6', 'n6'].map((name) => placeOf(beginning(own, king, phone), phone, cellNamed(name))[0]) as [number, number];
+    expect(right - left).toBeGreaterThan(0.8);
   });
 
   it('goes with one finger, and comes closer and turns with two', () => {

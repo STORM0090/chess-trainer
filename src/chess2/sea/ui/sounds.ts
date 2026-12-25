@@ -5,7 +5,8 @@ import { playSound } from '../../../platform/sound';
 import { getStore } from '../../../storage/store';
 import { endFeedback, moveFeedback } from '../../../ui/feedback';
 import { synthesiseSea, type SeaSound } from '../sounds';
-import { isWater, type Happening, type State } from '../state';
+import { kindOf } from '../kinds';
+import type { Happening, State } from '../state';
 
 export function seaSound(name: SeaSound): void {
   if (getStore().data.settings.soundOn) playSound({ name: `sea-${name}`, make: (rate) => synthesiseSea(name, rate) });
@@ -33,7 +34,8 @@ export function heard(happened: readonly Happening[], after: State, own: boolean
   if (special) return seaSound(special[0]);
   if (did('hit')) return;
   if (did('refused')) return;
-  const wet = happened.some(({ what, at }) => what === 'board' || what === 'land' || (what === 'go' && isWater(after.terrain[at] as number)));
+  // Asked is who goes and not where: that may be in the fog.
+  const wet = happened.some(({ what, kind }) => what === 'board' || what === 'land' || (what === 'go' && kind !== undefined && kindOf(kind).home === 'water'));
   if (wet) seaSound('splash');
   if (did('go', 'board', 'land', 'pull', 'block')) {
     if (!wet) moveFeedback({ sound: 'move', capture: false }, own);

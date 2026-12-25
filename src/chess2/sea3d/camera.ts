@@ -5,7 +5,7 @@
 import { groundOf, project, rayAt, SLOPE, within, type View } from '../../ui/board3d/camera.ts';
 import type { Vec } from '../../ui/piece3d/shape.ts';
 import { RIM } from '../world/picture.ts';
-import { HEIGHT, WIDTH, xOf, yOf } from '../sea/map.ts';
+import { HEIGHT, WIDTH, distance, xOf, yOf } from '../sea/map.ts';
 
 export interface Eye {
   /** The place on the ground in the middle of the picture. */
@@ -79,10 +79,10 @@ const CORNERS: Vec[] = [-1, 1].flatMap((x) =>
 export const whole = (aspect: number, yaw = 0, pitch = SLANT): Eye => fitted(CORNERS, yaw, pitch, aspect);
 
 /** All these cells, with room for the pieces that stand there, low in the picture: before an army there is more to see than behind it. */
-export function around(cells: readonly number[], aspect: number): Eye {
+function around(cells: readonly number[], aspect: number): Eye {
   const places = cells.flatMap((cell): Vec[] => {
     const [x, z] = middleOf(cell);
-    return [-0.7, 0.7].flatMap((dx): Vec[] => [[x + dx, 0, z - 0.7], [x + dx, 0, z + 0.7], [x + dx * 0.5, 1.4, z]]);
+    return [-0.6, 0.6].flatMap((dx): Vec[] => [[x + dx, 0, z - 0.7], [x + dx, 0, z + 0.7], [x + dx * 0.5, 1.4, z]]);
   });
   const middle = kept(fitted(places, 0, SLANT, aspect), aspect);
   let eye = middle;
@@ -93,6 +93,21 @@ export function around(cells: readonly number[], aspect: number): Eye {
     eye = next;
   }
   return eye;
+}
+
+/**
+ * The first look: the own army, so near that one knows a bishop from a pawn. It is never farther away than the
+ * eight files of an army need; whoever has gone farther from the king than that is left out.
+ */
+export function beginning(own: readonly number[], king: number, aspect: number): Eye {
+  const files = Array.from({ length: 8 }, (_, i) => king - 4 + i);
+  const { far } = around([...files, ...files.map((cell) => cell - WIDTH)], aspect);
+  const near = [...own].sort((a, b) => distance(a, king) - distance(b, king));
+  for (; near.length > 1; near.pop()) {
+    const eye = around(near, aspect);
+    if (eye.far <= far * 1.02) return kept({ ...eye, far: Math.max(eye.far, far * 0.8) }, aspect);
+  }
+  return kept({ ...around([king], aspect), far: far * 0.8 }, aspect);
 }
 
 /** Keeps the eye above the map. Any cell can be brought into the middle, but from far away the whole map stays in the picture. */

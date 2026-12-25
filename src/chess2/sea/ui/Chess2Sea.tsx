@@ -6,7 +6,7 @@ import { Choice } from '../../../ui/Choice';
 import { endFeedback, pickFeedback } from '../../../ui/feedback';
 import { lazyScreen } from '../../../ui/lazy';
 import { isFlat, keepFlat } from '../../sea3d/flat';
-import { playOf } from '../../sea3d/timeline';
+import { discreet, playOf } from '../../sea3d/timeline';
 import { CLASSIC, isArmy, type Army } from '../army';
 import { SeaBot } from '../ask';
 import { SKILLS, type Skill } from '../bot';
@@ -128,8 +128,10 @@ function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }:
 
   const marks = useMemo((): Marked[] => {
     const last = happened.find(({ what, owner }) => what === 'go' && owner !== 0);
+    // Who has gone into the fog is out of sight: their new cell is not marked.
+    const isInSight = last && (view.seen[0][last.at] === 1 || pieceAt(view, last.at)?.id === last.id);
     return [
-      ...(last ? [{ cell: last.at, kind: 'last' as const }] : []),
+      ...(last && isInSight ? [{ cell: last.at, kind: 'last' as const }] : []),
       ...(touched !== undefined && piece ? [{ cell: touched, kind: 'chosen' as const }] : []),
       ...(touched !== undefined && !piece ? [{ cell: touched, kind: 'spot' as const }] : []),
       ...(piece?.owner === 0 && piece.kind === PAWN ? [{ cell: kingCell(view.map, 1), kind: 'walls' as const }] : []),
@@ -350,18 +352,18 @@ export function Chess2Sea() {
   const advance = (before: Game, one: Order): boolean => {
     const { record, state } = before;
     const after = play(state, one);
-    const happened = shown(state, after, 0);
-    const view = viewFor(after, 0);
+    const [old, view] = [viewFor(state, 0), viewFor(after, 0)];
+    const happened = discreet(shown(state, after, 0), old, view);
     const own = state.side === 0;
     const words = newsOf(happened, view);
-    const sighted = sightedText(viewFor(state, 0), view);
+    const sighted = sightedText(old, view);
     // The news of the bot's turn stay until the player's next order.
     const fresh = own || state.left === ORDERS;
     const now = Date.now();
     const spent = own ? Math.min(LONGEST_THOUGHT_MS, now - since.current) : 0;
     since.current = now;
     // In 3D a blow takes its time: it is heard when it is seen, and the next order waits for its end.
-    const { long, bang } = isDeep.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? playOf(happened, viewFor(state, 0), view, state.map.terrain) : { long: 0, bang: 0 };
+    const { long, bang } = isDeep.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? playOf(happened, old, view, state.map.terrain) : { long: 0, bang: 0 };
     playedUntil.current = now + long;
     if (bang > 0) setTimeout(() => heard(happened, after, own), bang);
     else heard(happened, after, own);

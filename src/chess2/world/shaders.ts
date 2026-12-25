@@ -104,12 +104,16 @@ vec3 shown(vec3 c) {
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
 }
-/** For every place: how much cloud lies on it, and how much of the mist over land that is known but not seen now. */
+/** How much fog lies on every place. */
 uniform sampler2D veil;
-/** What is only remembered is pale and dim. */
-vec3 misty(vec3 c, vec2 p) {
-  float mist = textureLod(veil, p / size + .5, 0.).g;
-  return mix(c, mix(vec3(dot(c, vec3(.3, .55, .15))), c, .42) * vec3(.5, .54, .6) + vec3(.03, .036, .046), mist);
+/** The colour of the haze, as the screen shows it; the last number is 0 when there are thick clouds instead. */
+uniform vec4 haze;
+/** The land in the haze is paler, and the haze lies low: summits stand out of it. clear is how much of it a mark drives away. */
+vec3 misty(vec3 c, vec3 p, float clear) {
+  float much = haze.w * textureLod(veil, p.xz / size + .5, 0.).r;
+  if (much <= 0.) return c;
+  much *= (.56 + .3 * (noise(vec3(p.x * .5 + time * .05, p.z * .5 + time * .03, 2.)) - .5)) * mix(1., .62, smoothstep(.1, 1.2, p.y)) * (1. - clear);
+  return mix(mix(c, vec3(dot(c, vec3(.3, .55, .15))), much), haze.rgb, much);
 }`;
 
 const SWELL = `
@@ -131,6 +135,8 @@ vec4 cellAt(vec2 p) {
 
 /** Marks on a cell, for land and water. */
 const MARKS = `
+/** So much of the haze is driven away where something is marked. */
+const float CLEAR = .55;
 uniform vec3 walking[${MOST.walking}];
 /** A line around a castle: its middle, how far it runs from there, and 1 when it is shown. */
 uniform vec4 walls;
@@ -350,7 +356,7 @@ void main() {
   c = shown(c);
   // Who has acted in this turn is pale, and without a shine.
   c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.66, .68, .72) + .06, extra.x);
-  c = misty(c, place.xz);
+  c = misty(c, place, 0.);
   // A piece that is chosen has a bright edge, whatever stands behind it.
   c = mix(c, own.w < 0. ? vec3(1., .12, .06) : vec3(1., .83, .35), abs(own.w) * (.12 + .75 * pow(1. - max(dot(n, v), 0.), 2.)));
   colour = vec4(c, 1);
@@ -413,7 +419,7 @@ void main() {
   n = normalize(n + bump * vec3(noise(vec3(p * 38., 7.)) - .5, 0, noise(vec3(p * 38., 9.)) - .5));
   float seen = lit(place + vec3(0, .012, 0), .0042);
   Surface s = Surface(base, n, 0., 0., 0.);
-  colour = vec4(misty(shown(shine(s, normalize(eye - place), here.y * beside(p, cell.y), seen)), p), 1);
+  colour = vec4(misty(shown(shine(s, normalize(eye - place), here.y * beside(p, cell.y), seen)), place, cell.z > .5 ? CLEAR : 0.), 1);
 }`;
 
 /* Water */
@@ -514,17 +520,18 @@ void main() {
     vec2 way = hulls[i].zw / span, off = p - hulls[i].xy;
     vec2 local = vec2(dot(off, way), dot(off, vec2(-way.y, way.x)));
     float hull = length(vec2(local.x * .5, local.y)) - .2;
-    float ring = smoothstep(.11, 0., abs(hull - .03));
+    // Of a ship that dissolves in the fog the foam goes too.
+    float ring = smoothstep(.11, 0., abs(hull - .03)) * smoothstep(0., .3, span);
     float wake = (span - 1.) * smoothstep(.0, -.3, local.x) * smoothstep(-1.9, -.4, local.x) * smoothstep(.07, .0, abs(abs(local.y) - .1 + local.x * .16) - .02);
     white = max(white, max(ring * smoothstep(.4, .7, net + ring * .2), clamp(wake, 0., 1.) * smoothstep(.45, .8, net + .06)) * .9);
-    c *= 1. - .45 * smoothstep(.16, -.05, hull);
+    c *= 1. - .45 * smoothstep(.16, -.05, hull) * smoothstep(0., .3, span);
   }
   // A few white caps out at sea.
   white = max(white, smoothstep(.74, .83, a.z + .16 * (b.z - .5)) * smoothstep(.5, .8, net) * smoothstep(.4, .9, here.w) * .7);
   white = clamp(white * lace, 0., 1.);
   Surface s = Surface(foam, normalize(vec3(-slope.x, 1.6, -slope.y)), 0., 0., .3);
   c = mix(c, shine(s, v, here.y, seen), white * .92);
-  colour = vec4(misty(shown(c), p), 1);
+  colour = vec4(misty(shown(c), place, marks != 0 ? CLEAR : 0.), 1);
 }`;
 
 /* The frame and the table */
@@ -604,8 +611,9 @@ void main() {
 
 /* Clouds */
 
-/** How high the clouds over the hidden cells go. */
+/** How high the clouds over the hidden cells go, and where the wisps over the haze begin. */
 const TOP = 1.02;
+const WISPS = 0.34;
 
 export const SCREEN_POINTS = `${HEAD}
 in vec2 corner;
@@ -633,31 +641,41 @@ ${LOOK}
 ${FAR}
 uniform sampler3D billow;
 uniform sampler2D veil;
+uniform vec4 haze;
 uniform vec3 cloud, cloudShade, corners[3];
 out vec4 colour;
+/** A few wisps that drift over the haze, only where it is thick: their edges are frayed, and they hide little. */
+float wisps(vec3 p, float hidden) {
+  float deep = smoothstep(.6, 1., hidden);
+  if (deep <= 0.) return 0.;
+  float big = textureLod(billow, vec3(p.x * .075 + p.z * .045 + time * .004, .37, p.z * .19 - p.x * .06 + time * .003), 0.).r;
+  float wisp = smoothstep(.62, .82, big) * deep;
+  if (wisp <= 0.) return 0.;
+  float small = textureLod(billow, vec3(p.x * .42 + p.z * .2, p.y * .9, p.z * .8 - p.x * .25) + time * vec3(.02, -.004, .012), 0.).r;
+  float middle = ${float((TOP + WISPS) / 2)}, half_ = ${float((TOP - WISPS) / 2)};
+  return .3 * clamp(wisp * 1.35 - abs(p.y - middle) / half_ + (small - .6) * 2.6, 0., 1.);
+}
 float thick(vec3 p) {
-  vec2 hidden = textureLod(veil, p.xz / size + .5, 0.).rg;
-  if (hidden.x + hidden.y <= .02) return 0.;
+  float hidden = textureLod(veil, p.xz / size + .5, 0.).r;
+  if (haze.w > .5) return wisps(p, hidden);
+  if (hidden <= .02) return 0.;
   vec3 drift = vec3(time * .021, time * -.004, time * .012);
   float big = textureLod(billow, p * vec3(.31, .4, .31) + drift, 0.).r;
-  float cover = smoothstep(.3, .98, hidden.x + .5 * (big - .62));
-  if (cover + hidden.y <= 0.) return 0.;
+  float cover = smoothstep(.3, .98, hidden + .5 * (big - .62));
+  if (cover <= 0.) return 0.;
   float small = textureLod(billow, p * vec3(1.05, 1.2, 1.05) + drift * 2.3 + .4, 0.).r;
   // Towards the frame the clouds get lower, like a cushion.
   float rim = min(size.x * .5 - abs(p.x), size.y * .5 - abs(p.z));
   float high = cover * (.3 + 1.02 * big) * mix(.42, 1., smoothstep(0., .6, rim));
-  float full = clamp((high - p.y - .12) * 3.4 + (small - .55) * 1.7, 0., 1.) * smoothstep(0., .35, cover);
-  // Mist creeps over the ground that nobody sees now.
-  float creeps = .13 * hidden.y * clamp((.05 + .42 * hidden.y * big - p.y) * 6. + (small - .55) * 1.5, 0., 1.);
-  return max(full, creeps);
+  return clamp((high - p.y - .12) * 3.4 + (small - .55) * 1.7, 0., 1.) * smoothstep(0., .35, cover);
 }
 void main() {
   vec3 way = corners[0] + corners[1] * at.x + corners[2] * at.y;
   way += vec3(lessThan(abs(way), vec3(1e-5))) * 1e-5;
-  vec3 low = vec3(-size.x * .5, ${float(WATER - 0.02)}, -size.y * .5), high = vec3(size.x * .5, ${float(TOP)}, size.y * .5);
+  vec3 low = vec3(-size.x * .5, haze.w > .5 ? ${float(WISPS)} : ${float(WATER - 0.02)}, -size.y * .5), high = vec3(size.x * .5, ${float(TOP)}, size.y * .5);
   vec3 one = (low - eye) / way, two = (high - eye) / way, near_ = min(one, two), far_ = max(one, two);
   float first = max(max(near_.x, near_.y), near_.z), last = min(min(far_.x, far_.y), far_.z), stands = farAt(at * .5 + .5);
-  bool falls = last < stands && far_.y <= min(far_.x, far_.z);
+  bool falls = haze.w < .5 && last < stands && far_.y <= min(far_.x, far_.z);
   last = min(last, stands);
   colour = vec4(0);
   if (last <= first) return;

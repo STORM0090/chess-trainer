@@ -6,7 +6,7 @@ import { PIECES, shapeOf } from '../../ui/piece3d/pieces.ts';
 import type { Shape, Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
 import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, QUEEN, ROOK, SIREN, THUNDERER, baseOf } from '../sea/kinds.ts';
-import { BRIDGE, BUSH, CELLS, ISLAND, ROCK, UNKNOWN, WIDTH, distance, kingCell, xOf, type SeaMap } from '../sea/map.ts';
+import { BRIDGE, BUSH, CELLS, ISLAND, MOUNTAIN, ROCK, UNKNOWN, WIDTH, distance, kingCell, xOf, type SeaMap } from '../sea/map.ts';
 import { isShielded } from '../sea/moves.ts';
 import { RAID_NEWS } from '../sea/pirates.ts';
 import { DAWN, passengersOf, pieceAt, type Happening, type Owner, type Piece, type State } from '../sea/state.ts';
@@ -18,7 +18,7 @@ import { STYLES, type Style } from '../world/styles.ts';
 import { mountainsOf, WATER } from '../world/terrain.ts';
 import { VARIATIONS, variationShape } from '../world/variations.ts';
 import { coarser } from './coarse.ts';
-import { around, between, isInSight, kept, leaned, middleOf, pinched, pushed, SLANT, towards, viewOf, whole, type Eye } from './camera.ts';
+import { beginning, between, isInSight, kept, leaned, middleOf, pinched, pushed, SLANT, towards, viewOf, whole, type Eye } from './camera.ts';
 import { DECK, decorOf, floorOf, leavesOf, luck, mapOf, type Decor, type Fixture, type Phase } from './decor.ts';
 import { bead, coins, ice, krakenArm, krakenHead, leaf, opened, pirate, ring, shard, shell, shield, stump } from './models.ts';
 import { pick, type Body } from './pick.ts';
@@ -83,8 +83,12 @@ const FAR_PX = 25;
 const far = (name: string): string => `${name} from afar`;
 /** So high a shell waits in the air. */
 const HOVER = 1.75;
-/** A mark over land that nobody has seen floats above the clouds. */
+/** A mark on a mountain in the fog, where a way may lead as far as anybody knows, floats above it. */
 const ABOVE = 1.12;
+/** How much haze lies on land that is known but not seen now, and more than that where nobody has been. */
+const THIN = 0.42;
+/** The colour of the haze. */
+const HAZE: Vec = [0.72, 0.76, 0.8];
 
 const TAP_PX = 9;
 const DENSEST = 2.25;
@@ -123,8 +127,6 @@ interface Dust {
   grows: number;
   colour: Vec;
   strength: number;
-  /** It is higher than the clouds. */
-  above: boolean;
 }
 
 interface Pose {
@@ -217,10 +219,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   /** The shadow of the kraken swims from place to place. */
   let shadow: { x: number; z: number; dark: number } | undefined;
 
-  const clouds = new Float32Array(CELLS).fill(1);
-  const mists = new Float32Array(CELLS);
-  const cloudGoal = new Float32Array(CELLS).fill(1);
-  const mistGoal = new Float32Array(CELLS);
+  /** The haze on every cell: 1 where nobody has been, THIN where nobody is now, nothing where something is seen. */
+  const haze = new Float32Array(CELLS).fill(1);
+  const hazeGoal = new Float32Array(CELLS).fill(1);
   /** When the fog of a cell begins to move. */
   const fogFrom = new Float32Array(CELLS);
   let fogMoves = true;
@@ -246,9 +247,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
 
   /* Dust, spray, fire */
 
-  const spray = (at: Vec, many: number, colour: Vec, now: number, more: { above?: boolean; wide?: number; up?: number; out?: number; size?: number; grows?: number; long?: number; strength?: number; weight?: number } = {}): void => {
+  const spray = (at: Vec, many: number, colour: Vec, now: number, more: { wide?: number; up?: number; out?: number; size?: number; grows?: number; long?: number; strength?: number; weight?: number } = {}): void => {
     if (calm.matches) return;
-    const { above = false, wide = 0.15, up = 0.35, out = 0.5, size = 0.07, grows = 1.6, long = 500, strength = 0.5, weight = 1.4 } = more;
+    const { wide = 0.15, up = 0.35, out = 0.5, size = 0.07, grows = 1.6, long = 500, strength = 0.5, weight = 1.4 } = more;
     for (let i = 0; i < many; i++) {
       const angle = (i / many) * 6.283 + Math.random();
       const speed = out * (0.6 + 0.8 * Math.random());
@@ -263,7 +264,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
         grows,
         colour,
         strength,
-        above,
       });
     }
   };
@@ -282,13 +282,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     spray(placeOf(cell, 0.1), many, GOLD, now, { up: 0.9, out: 0.12, wide: 0.32, size: 0.045, grows: 0.2, long: 900, strength: 0.9, weight: -0.2 });
   };
   const blast = (cell: number, now: number): void => {
-    if ((clouds[cell] ?? 0) > 0.5) {
-      // Only a glow in the clouds, and the smoke that comes out of them.
-      const [x, z] = middleOf(cell);
-      spray([x, ABOVE - 0.15, z], 4, [1, 0.62, 0.25], now, { size: 0.75, out: 0.1, up: 0.05, grows: 0.5, long: 420, strength: 0.75, wide: 0.1, weight: 0, above: true });
-      spray([x, ABOVE - 0.05, z], 12, [0.2, 0.18, 0.17], now, { size: 0.24, out: 0.55, up: 0.6, grows: 1.9, long: 1500, strength: 0.32, weight: -0.3, wide: 0.35, above: true });
-      return;
-    }
     if (isWet(cell)) {
       splash(cell, 34, now, 2.2);
       spray(placeOf(cell, 0.1), 5, [0.9, 0.95, 1], now, { size: 0.4, out: 0.1, up: 0.5, strength: 0.5, long: 500 });
@@ -305,10 +298,12 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     const at = (after: number, run: (now: number) => void): void => void cues.push({ at: start + act.at + after, run });
     if (act.act === 'move') {
       const goal = act.path.at(-1) as number;
+      // Where somebody goes into the fog nobody sees them land.
+      const isLost = act.dim.to && (act.edge !== undefined || act.path[0] === goal);
       if (act.way === 'sail') return;
       if (act.lunge) at(act.long * act.lunge.share * 0.9, (now) => spray(placeOf(act.lunge?.cell ?? goal, 0.4), 8, [0.95, 0.85, 0.6], now, { up: 0.7 }));
       if (act.way === 'board') at(act.long, (now) => splash(goal, 10, now, 0.6));
-      else at(act.long, (now) => spray(placeOf(goal, 0.03), act.way === 'soar' ? 22 : 10, isWet(goal) ? FOAM : pieceOnBridge(goal) ? WOOD : SAND, now, { wide: 0.25, out: act.way === 'soar' ? 1 : 0.55 }));
+      else if (!isLost) at(act.long, (now) => spray(placeOf(goal, 0.03), act.way === 'soar' ? 22 : 10, isWet(goal) ? FOAM : pieceOnBridge(goal) ? WOOD : SAND, now, { wide: 0.25, out: act.way === 'soar' ? 1 : 0.55 }));
       if (act.way === 'soar') for (let i = 0; i < 6; i++) at(act.long * (0.12 + 0.12 * i), (now) => feathers(act, now));
       if (act.way === 'pull') for (let i = 0; i < 5; i++) at(act.long * 0.2 * i, (now) => sparkleAlong(act, now));
       return;
@@ -440,7 +435,8 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   const burnt = new Float32Array(CELLS);
   let walking: number[] = [];
   let hulls: number[] = [];
-  let ships: [number, number][] = [];
+  /** Ships, and how much of them is there: the bridges make room for them. */
+  let ships: [x: number, z: number, there: number][] = [];
   /** Everything that throws a shadow and can move: where it is, and a line that changes when its shadow does. */
   let casts = new Map<string, { x: number; z: number; sign: string }>();
   let nextCasts = new Map<string, { x: number; z: number; sign: string }>();
@@ -457,8 +453,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     const name = NAMES[kind] ?? 'p';
     things.push({ shape: isFar ? far(name) : name, x, y, z, size, white: owner === 0, nobody: owner === 2, seed: (id % 23) / 23, glow, gone, ...(tip ? { tip } : {}), ...more, turn });
     const wide = (FEET[base] ?? 0.42) * size;
-    if (still !== undefined) feet[still] = wide;
-    else if (foot) walking.push(x, z, wide * foot);
+    // Whoever dissolves leaves no shade on the ground.
+    if (still !== undefined) feet[still] = wide * (1 - gone);
+    else if (foot) walking.push(x, z, wide * foot * (1 - gone));
     cast(`p${id} ${kind}`, x, z, x, y, z, size, turn, tip?.[0] ?? 0, tip?.[1] ?? 0, gone);
   };
   /** A ship on the swell, with those it carries. */
@@ -492,8 +489,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
         wide: 0.4,
       });
     });
-    hulls.push(x, z, bow[0] * (1 + sailing), bow[1] * (1 + sailing));
-    ships.push([x, z]);
+    const there = 1 - gone;
+    hulls.push(x, z, bow[0] * (1 + sailing) * there, bow[1] * (1 + sailing) * there);
+    ships.push([x, z, there]);
     cast(`s${id}`, x, z, x, y, z, turn, more?.[0] ?? 0, more?.[1] ?? 0, gone, crew.length);
   };
   /** The head and the arms; `up` says how far they are out of the water, `slam` how far the arms have come down. */
@@ -603,12 +601,23 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     if (act.act === 'arrival') arrive(act, share);
   };
 
+  /** How much of somebody is dissolved who comes out of the fog or goes into it. */
+  const lostIn = ({ dim, edge, path }: Move, share: number, x: number, z: number): number => {
+    if (edge !== undefined) {
+      // At the border of the cell in the fog nothing is left.
+      const [ex, ez] = middleOf(edge);
+      return 1 - part(Math.max(Math.abs(x - ex), Math.abs(z - ez)), 0.55, 0.95);
+    }
+    // On the spot it comes down out of nothing, or it is gone before it comes down again.
+    const isJump = path[0] === path.at(-1) && path.length === 2;
+    return Math.max(dim.from ? 1 - (isJump ? part(share, 0.35, 0.7) : part(share, 0.02, 0.4)) : 0, dim.to ? (isJump ? part(share, 0.12, 0.5) : part(share, 0.62, 0.98)) : 0);
+  };
   const march = (move: Move, share: number): void => {
-    const { id, kind, owner, way, dim } = move;
+    const { id, kind, owner, way } = move;
     const who = { id, kind, owner };
-    const gone = Math.max(dim.from ? 1 - part(share, 0.02, 0.4) : 0, dim.to ? part(share, 0.62, 0.98) : 0);
     if (way === 'sail') {
       const { x, z, turn, sailing } = voyage(move, share);
+      const gone = lostIn(move, share, x, z);
       const ship = scene?.view.pieces[id] ?? play?.before.pieces[id];
       return vessel(who, { x, y: 0, z, turn, sailing, gone }, ship && scene ? crewOf(scene.view, ship) : []);
     }
@@ -627,18 +636,19 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       const small = way === 'board' ? 1 - ease(share) : ease(share);
       const lean = 0.3 * Math.sin(share * 6.283);
       const long = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+      const [x, z] = [mix(a[0], b[0], gone_), mix(a[2], b[2], gone_)];
       return figure(who, {
-        x: mix(a[0], b[0], gone_),
+        x,
         y: mix(a[1], b[1], gone_) + 0.7 * arch,
-        z: mix(a[2], b[2], gone_),
+        z,
         size: mix(ABOARD.size, SCALE, small),
         tip: [((b[0] - a[0]) / long) * lean, ((b[2] - a[2]) / long) * lean],
-        gone,
+        gone: lostIn(move, share, x, z),
         foot: small * (1 - 0.7 * arch),
       });
     }
     const { x, y, z, high, tip } = flight(move, share);
-    figure(who, { x, y, z, tip, gone, foot: Math.max(0.2, 1 - 0.7 * high), glow: way === 'pull' ? 0.55 * (1 - share) : 0 });
+    figure(who, { x, y, z, tip, gone: lostIn(move, share, x, z), foot: Math.max(0.2, 1 - 0.7 * high), glow: way === 'pull' ? 0.55 * (1 - share) : 0 });
   };
 
   const lose = (act: Loss, passed: number, before: State | undefined): void => {
@@ -666,12 +676,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       // It heels over and goes down by the bow.
       const down = ease(within(passed / 1700, 0, 1));
       vessel(piece, { x: x + way[0] * 0.18 * push, y: -1.15 * down * down, z: z + way[1] * 0.18 * push, tip: [way[0] * 0.75 * down + 0.4 * down, way[1] * 0.75 * down], glow: -0.35 * (1 - down), gone: part(passed, 1500, 1900) }, before ? passengersOf(before, piece) : []);
-      return;
-    }
-    if ((clouds[at] ?? 0) > 0.5) {
-      // Hidden by the clouds: it is thrown up out of them, so that one sees who it was, and sinks into them again.
-      const share = within(passed / 1100, 0, 1);
-      if (share < 1) figure(piece, { x: x + way[0] * 0.3 * push, y: floorAt(at) + 1.5 * Math.sin(Math.PI * Math.min(1, share * 1.1)), z: z + way[1] * 0.3 * push, tip: [way[0] * 2.4 * share, way[1] * 2.4 * share], gone: part(share, 0.6, 1), glow: -0.5 * Math.exp(-passed / 300) });
       return;
     }
     // It tips over, falls faster and faster, and jumps once when it hits the ground.
@@ -747,7 +751,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
         return;
       case 'shield': {
         const grow = 1 + 0.55 * ease(part(share, 0, 0.35));
-        things.push({ shape: 'shield', x, y: floorAt(cell) + 0.75 * (clouds[cell] ?? 0), z, size: SCALE * grow, turn: facing(cell, from), white: true, seed: 0.5, shine: 1.2 * (1 - share), gone: part(share, 0.45, 1) });
+        things.push({ shape: 'shield', x, y: floorAt(cell), z, size: SCALE * grow, turn: facing(cell, from), white: true, seed: 0.5, shine: 1.2 * (1 - share), gone: part(share, 0.45, 1) });
         return;
       }
       case 'frost': {
@@ -820,9 +824,14 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     const wait = held.get(cell);
     if (wait && now < wait.until) return wait.phase;
     if (wait) held.delete(cell);
+    const ground = view.terrain[cell] ?? UNKNOWN;
+    // Where nobody has been the map tells of the wood; whether it still stands, and what is in a chest, nobody knows.
+    if (ground === UNKNOWN) return map?.terrain[cell] === BUSH ? 'wood' : 'coal';
     // What was a wood and is one no more has burnt.
-    return phaseOf(view.terrain[cell] ?? 0) ?? 'coal';
+    return phaseOf(ground) ?? 'coal';
   };
+  /** Marks on mountains in the fog float: on the ground nobody would see them. */
+  const isAloft = (view: State, cell: number): boolean => view.terrain[cell] === UNKNOWN && map?.terrain[cell] === MOUNTAIN;
 
   /** How many points of the screen a cell takes. */
   const cellSize = (at: Eye): number => canvas.clientHeight / (2 * at.far * SLOPE);
@@ -842,10 +851,10 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       const isTaken = view.board[cell] !== 0 && cell !== view.beast?.at;
       const bit = kind === 'use' && isTaken ? MARK.grip : MARKS[kind];
       if (!bit) continue;
-      if (clouds[cell] === undefined || (clouds[cell] ?? 0) < 0.5) marks[cell] = (marks[cell] ?? 0) | bit;
-      else if (kind !== 'foe' && kind !== 'last') {
+      marks[cell] = (marks[cell] ?? 0) | bit;
+      if (TARGETS.includes(kind) && isAloft(view, cell)) {
         const [x, z] = middleOf(cell);
-        things.push({ shape: 'ring', x, y: ABOVE + 0.03 * Math.sin(time * 2 + cell), z, size: kind === 'spot' ? 0.4 : 0.24, turn: 0, white: true, seed: 0.2, shine: 0.35, wide: 0.5 });
+        things.push({ shape: 'ring', x, y: ABOVE + 0.03 * Math.sin(time * 2 + cell), z, size: 0.24, turn: 0, white: true, seed: 0.2, shine: 0.35, wide: 0.5 });
       }
     }
     for (const { at: cell } of view.shells) marks[cell] = (marks[cell] ?? 0) | MARK.danger;
@@ -884,43 +893,40 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     if (raid && !raid.out && round >= raid.round - RAID_NEWS) {
       const [x, z] = middleOf(raid.at);
       const [y, tip] = [WATER + swellAt(x, z), [0.12 * Math.sin(time * 1.1), 0.1 * Math.sin(time * 0.9)] as [number, number]];
-      const high = Math.max(0, (clouds[raid.at] ?? 0) * 0.55);
-      things.push({ shape: 'barrel', x, y: y - 0.05 + high, z, size: 1.5, turn: 0.4, white: false, nobody: true, seed: 0.3, tip });
-      things.push({ shape: 'flag', x, y: y + 0.32 + high, z, size: 1.7, turn: 0.5, white: false, nobody: true, seed: 0.3, tip });
+      things.push({ shape: 'barrel', x, y: y - 0.05, z, size: 1.5, turn: 0.4, white: false, nobody: true, seed: 0.3, tip });
+      things.push({ shape: 'flag', x, y: y + 0.32, z, size: 1.7, turn: 0.5, white: false, nobody: true, seed: 0.3, tip });
       hulls.push(x, z, 0.25, 0.25);
     }
 
-    // The land itself.
+    // The land itself: it is always the same, so everybody knows it, also where nobody has been.
     for (let cell = 0; cell < CELLS; cell++) {
-      const cloud = clouds[cell] ?? 0;
       const list = byCell[cell];
-      if (!list || cloud >= 0.6 || view.terrain[cell] === UNKNOWN) continue;
+      if (!list) continue;
       const phase = phaseAt(view, cell, now);
       if (phase === 'coal' && map?.terrain[cell] === BUSH) burnt[cell] = 1;
-      const gone = cloud / 0.6;
+      // A chest comes out of the haze when it is found.
+      const gone = phase === 'full' || phase === 'empty' ? part(haze[cell] ?? 0, THIN, 1) : 0;
       const aside = 1 - 0.42 * (parted.get(cell) ?? 0);
       for (const { thing, phase: only, small } of list) {
         if ((only && only !== phase) || (small && isFar)) continue;
+        const fade = only && gone > 0 ? { gone } : {};
         if (only === 'empty') {
           const opening = tails.find(({ act }) => act.act === 'sight' && act.what === 'chest' && act.cell === cell);
           const open = opening ? ease(part(now - opening.at, 0, 480)) : 1;
           const [s, c] = [Math.sin(thing.turn), Math.cos(thing.turn)];
-          things.push({ ...thing, shape: 'lid', y: thing.y + LID.high * thing.size, x: thing.x + s * LID.back * thing.size, z: thing.z + c * LID.back * thing.size, tip: [-s * 1.75 * open, -c * 1.75 * open], ...(gone > 0 ? { gone } : {}) });
+          things.push({ ...thing, shape: 'lid', y: thing.y + LID.high * thing.size, x: thing.x + s * LID.back * thing.size, z: thing.z + c * LID.back * thing.size, tip: [-s * 1.75 * open, -c * 1.75 * open], ...fade });
         }
-        if (only === 'wood' && aside < 1) things.push({ ...thing, size: thing.size * aside, ...(gone > 0 ? { gone } : {}) });
-        else things.push(gone > 0 ? { ...thing, gone } : thing);
+        if (only === 'wood' && aside < 1) things.push({ ...thing, size: thing.size * aside });
+        else things.push(only && gone > 0 ? { ...thing, gone } : thing);
       }
       cast(`f${cell}`, ...middleOf(cell), Math.ceil(gone * 5), phase.length, aside);
     }
     for (const cell of bridges) {
-      const cloud = clouds[cell] ?? 0;
-      if (cloud >= 0.6 || view.terrain[cell] === UNKNOWN) continue;
       const [x, z] = middleOf(cell);
-      // It opens for a ship that comes, and closes behind it.
-      const near = Math.min(9, ...ships.map(([sx, sz]) => Math.hypot(sx - x, sz - z)));
-      const open = 1 - ease(part(near, 0.6, 1.25));
-      for (const half of leavesOf(cell, open)) things.push(cloud > 0 ? { ...half, gone: cloud / 0.6 } : half);
-      cast(`l${cell}`, x, z, open, Math.ceil(cloud * 8));
+      // It opens for a ship that comes, and closes behind it. For one in the fog it does not: that would tell of it.
+      const open = Math.max(0, ...ships.map(([sx, sz, there]) => there * (1 - ease(part(Math.hypot(sx - x, sz - z), 0.6, 1.25)))));
+      things.push(...leavesOf(cell, open));
+      cast(`l${cell}`, x, z, open);
     }
     for (const [cell, start] of scorched) {
       const share = 1 - (now - start) / SCORCH_MS;
@@ -941,7 +947,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
         one.at[k] += one.speed[k] * seconds;
       }
       one.at[1] = Math.max(one.at[1], WATER);
-      return { at: one.at, size: one.size * mix(1, 1 + one.grows, share), colour: one.colour, strength: one.strength * (1 - share), above: one.above };
+      return { at: one.at, size: one.size * mix(1, 1 + one.grows, share), colour: one.colour, strength: one.strength * (1 - share) };
     });
   };
 
@@ -950,11 +956,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   const veil = (view: State, now: number, isDawn: boolean): void => {
     const [home] = view.map.castles;
     for (let cell = 0; cell < CELLS; cell++) {
-      const known = view.terrain[cell] !== UNKNOWN || view.round >= DAWN;
-      // Somebody who must be seen makes a hole in the clouds.
-      const isOpen = known || (view.board[cell] !== 0 && pieceAt(view, cell) !== undefined);
-      cloudGoal[cell] = isOpen ? 0 : 1;
-      mistGoal[cell] = known && !view.seen[0][cell] && view.round < DAWN ? 1 : 0;
+      // Around somebody who must be seen the haze is thin.
+      const isKnown = view.terrain[cell] !== UNKNOWN || pieceAt(view, cell) !== undefined;
+      hazeGoal[cell] = view.seen[0][cell] || view.round >= DAWN ? 0 : isKnown ? THIN : 1;
       fogFrom[cell] = now + (isDawn ? distance(cell, home[4] ?? 0) * 75 : 0);
     }
     fogMoves = true;
@@ -965,17 +969,15 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     const most = calm.matches || !fogDone ? 1 : passed / FOG_MS;
     let changed = false;
     for (let cell = 0; cell < CELLS; cell++) {
-      for (const [is, goal] of [[clouds, cloudGoal], [mists, mistGoal]] as const) {
-        const gap = (goal[cell] ?? 0) - (is[cell] ?? 0);
-        if (gap === 0) continue;
-        if (now < (fogFrom[cell] ?? 0) && !calm.matches) {
-          fogMoves = true;
-          continue;
-        }
-        is[cell] = Math.abs(gap) <= most ? (goal[cell] ?? 0) : (is[cell] ?? 0) + Math.sign(gap) * most;
-        changed = true;
-        if (is[cell] !== goal[cell]) fogMoves = true;
+      const [is, goal] = [haze[cell] ?? 0, hazeGoal[cell] ?? 0];
+      if (is === goal) continue;
+      if (now < (fogFrom[cell] ?? 0) && !calm.matches) {
+        fogMoves = true;
+        continue;
       }
+      haze[cell] = Math.abs(goal - is) <= most ? goal : is + Math.sign(goal - is) * most;
+      changed = true;
+      if (Math.abs(goal - is) > most) fogMoves = true;
     }
     const first = !fogDone;
     fogDone = true;
@@ -1043,7 +1045,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       one.share = calm.matches ? wanted : wanted ? Math.min(1, one.share + passed / 420) : Math.max(0, one.share - passed / 420);
       if (one.share === wanted && !wanted) presence.delete(id);
     }
-    if (blow(now, passed)) picture.fog(clouds, mists);
+    if (blow(now, passed)) picture.fog(haze);
     const { view } = scene;
     let settling = false;
     const towardsGoal = (list: Map<number, number>, key: number, goal: number, pace_: number): void => {
@@ -1142,11 +1144,11 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
 
   const start = (): Eye | undefined => {
     if (!scene || canvas.clientHeight === 0) return undefined;
-    const own = scene.view.pieces.flatMap((piece) => (piece?.owner === 0 ? [piece.at] : []));
-    // A battle that goes on may have pieces everywhere: then it is the king and those around him.
-    const king = kingCell(scene.view.map, 0);
-    const near = own.filter((cell) => distance(cell, king) <= 8);
-    return around(near.length > 0 ? near : [king], aspect());
+    return beginning(
+      scene.view.pieces.flatMap((piece) => (piece?.owner === 0 && piece.kind !== FRIGATE ? [piece.at] : [])),
+      kingCell(scene.view.map, 0),
+      aspect(),
+    );
   };
   const resize = (): void => {
     const [wide, high] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
@@ -1188,7 +1190,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       if (isShip(kind)) return [{ cell: at, x, z, low: WATER, tall: 1, wide: 0.36 }];
       return [{ cell: at, x, z, low: floorAt(at), tall: tallOf(kind), wide: 0.29 }];
     });
-    const floating = (scene?.marks ?? []).filter(({ cell, kind }) => TARGETS.includes(kind) && (clouds[cell] ?? 0) >= 0.5);
+    const floating = (scene?.marks ?? []).filter(({ cell, kind }) => scene && TARGETS.includes(kind) && isAloft(scene.view, cell));
     return [...list, ...floating.map(({ cell }): Body => ({ cell, x: middleOf(cell)[0], z: middleOf(cell)[1], low: ABOVE - 0.1, tall: 0.2, wide: 0.34 }))];
   };
   const tap = (finger: Finger): void => {
@@ -1277,7 +1279,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   };
   const build = (): boolean => {
     if (!decor || !shapes) return false;
-    picture = createPicture(canvas, decor.land, { shadow: 4096, fine: 20, over: true });
+    picture = createPicture(canvas, decor.land, { shadow: 4096, fine: 20, haze: HAZE });
     if (!picture) return false;
     for (const [name, shape] of shapes) picture.shape(name, shape);
     decor.land.kinds.forEach((_, cell) => {

@@ -6,26 +6,26 @@ import { randomArmy } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { shown, viewFor } from '../src/chess2/sea/fog.ts';
 import { BASTION, FRIGATE, FROST, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, SIREN, THUNDERER } from '../src/chess2/sea/kinds.ts';
-import { cellNamed, UNKNOWN } from '../src/chess2/sea/map.ts';
+import { BRIDGE, BUSH, cellNamed, HEIGHT, LAND, UNKNOWN, yOf } from '../src/chess2/sea/map.ts';
 import { newBattle, parseOrder, play } from '../src/chess2/sea/play.ts';
 import type { Happening, State } from '../src/chess2/sea/state.ts';
 import type { Marked } from '../src/chess2/sea/ui/marks.ts';
 import { openBoard, type Board3d } from '../src/chess2/sea3d/board.ts';
 import { cellAt, placeOf, type Eye } from '../src/chess2/sea3d/camera.ts';
-import { playOf } from '../src/chess2/sea3d/timeline.ts';
+import { discreet, playOf } from '../src/chess2/sea3d/timeline.ts';
 import type { Moment, Thing } from '../src/chess2/world/picture.ts';
 import { give, scene } from './chess2-sea-scene.ts';
 
-const seen = vi.hoisted(() => ({ shapes: new Set<string>(), draws: [] as { things: readonly Thing[]; moment: Moment }[], clouds: [] as number[], count: 0 }));
+const seen = vi.hoisted(() => ({ shapes: new Set<string>(), draws: [] as { things: readonly Thing[]; moment: Moment }[], haze: [] as number[], count: 0 }));
 vi.mock('../src/chess2/world/picture.ts', async (original) => ({
   ...(await original<object>()),
   createPicture: () => ({
     ready: () => true,
     shape: (name: string) => void seen.shapes.add(name),
     ground: () => undefined,
-    fog: (clouds: Float32Array) => (seen.clouds = [...clouds]),
+    fog: (haze: Float32Array) => (seen.haze = [...haze]),
     draw: (things: readonly Thing[], moment: Moment) => {
-      seen.draws.push({ things: [...things], moment: { ...moment, marks: moment.marks.slice(), feet: moment.feet.slice() } });
+      seen.draws.push({ things: [...things], moment: { ...moment, marks: moment.marks.slice(), feet: moment.feet.slice(), burnt: (moment.burnt as Float32Array).slice() } });
       if (seen.draws.length > 400) seen.draws.shift();
       seen.count++;
     },
@@ -68,10 +68,11 @@ let speeds: (number | undefined)[];
 let taps: number[];
 let told: Promise<string>;
 
-beforeEach(() => {
+/** A new board on a new canvas; the time begins again. */
+const openNew = (): void => {
   [now, frames, handlers, calm, canvas.dataset, speeds, taps] = [1000, [], new Map(), false, {}, [], []];
   seen.draws.length = 0;
-  seen.clouds = [];
+  seen.haze = [];
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.stubGlobal('window', { devicePixelRatio: 2, matchMedia: () => ({ get matches() { return calm; }, addEventListener: () => undefined }) });
   vi.stubGlobal('document', { hidden: false, addEventListener: () => undefined });
@@ -86,7 +87,8 @@ beforeEach(() => {
   let tell: (state: string) => void;
   told = new Promise((done) => (tell = done));
   board = openBoard(canvas as unknown as HTMLCanvasElement, { tell: (state) => tell(state), speed: (count) => void speeds.push(count), looked: (next) => (eye = next), tap: (cell) => void taps.push(cell) });
-});
+};
+beforeEach(openNew);
 afterEach(() => {
   board.close();
   vi.unstubAllGlobals();
@@ -123,8 +125,10 @@ describe('the whole map in 3D', () => {
     expect(shapes()).toEqual(expect.arrayContaining(['ship', 'thunderer', 'siren', 'petrel', 'bastion', 'wall', 'spire', 'gate']));
     // The shield of the bastion is up.
     expect(shapes()).toContain('shield');
-    // It begins with the own army.
-    for (const piece of state.pieces) if (piece?.owner === 0) for (const part of placeOf(eye, WIDE / HIGH, piece.at)) expect(part > 0 && part < 1).toBe(true);
+    // It begins with the own army, large enough to tell the pieces apart: 48 points of the screen for a cell.
+    for (const piece of state.pieces) if (piece?.owner === 0 && piece.kind !== FRIGATE) for (const part of placeOf(eye, WIDE / HIGH, piece.at)) expect(part > 0 && part < 1).toBe(true);
+    const [left, right] = ['j6', 'k6'].map((name) => placeOf(eye, WIDE / HIGH, cellNamed(name))[0]) as [number, number];
+    expect((right - left) * WIDE).toBeGreaterThan(46);
   });
 
   it('comes to rest when nothing moves, and a finger or an order wakes it', async () => {
@@ -286,6 +290,132 @@ describe('what an order looks like', () => {
   });
 });
 
+/**
+ * Looks at every picture of the last order: on a cell in the fog there may be nothing of a stranger, no piece, no
+ * foam, no shade on the ground, unless the rules show who stands there. Gives back how many pictures had somebody
+ * half dissolved.
+ */
+function betrayed(before: State, after: State): number {
+  const inSight = (cell: number): boolean => before.seen[0][cell] === 1 || after.seen[0][cell] === 1;
+  const told_ = new Set([before, after].flatMap(({ pieces, beast, raid }) => [...pieces.flatMap((piece) => (piece ? [piece.at] : [])), ...(beast ? [beast.at, ...beast.marks] : []), ...(raid ? [raid.at] : [])]));
+  const mayShow = (x: number, z: number): boolean => inSight(cellAt(x, z)) || told_.has(cellAt(x, z));
+  let half = 0;
+  for (const { things, moment } of seen.draws) {
+    const strangers = figures(things).filter(({ white, nobody }) => !white || nobody);
+    half += strangers.some(({ gone = 0 }) => gone > 0) ? 1 : 0;
+    const bad: unknown[] = strangers.filter(({ x, z }) => !mayShow(x, z));
+    for (let i = 0; i < moment.walking.length; i += 3) if (!mayShow(moment.walking[i] as number, moment.walking[i + 1] as number)) bad.push(['a shade', i]);
+    // The whole sea sees the head of the kraken, also while it dives.
+    const heads = things.filter(({ shape }) => shape === 'head');
+    for (let i = 0; i < moment.hulls.length; i += 4) {
+      const [x, z] = [moment.hulls[i] as number, moment.hulls[i + 1] as number];
+      if (!mayShow(x, z) && !heads.some((head) => head.x === x && head.z === z)) bad.push(['foam', i]);
+    }
+    moment.feet.forEach((wide, cell) => {
+      if (wide > 0 && !inSight(cell) && !told_.has(cell)) bad.push(['a foot', cell]);
+    });
+    expect(bad).toEqual([]);
+  }
+  return half;
+}
+
+describe('the fog', () => {
+  const [DARK, THIN] = [1, 0.42];
+
+  it('is a haze over what is not seen now, thicker where nobody has been, and nothing over what is seen', async () => {
+    const start = scene([`0:${ROOK} i10`]);
+    show(start);
+    await told;
+    run(1500);
+    const cells = (state: State, name: string) => [viewFor(state, 0).seen[0][cellNamed(name)], seen.haze[cellNamed(name)]];
+    expect(cells(start, 'i11')).toEqual([1, 0]);
+    expect(cells(start, 'i20')).toEqual([0, DARK]);
+    const after = give(start, 'go:i10-i6');
+    show(after, after.happened);
+    run(3000);
+    const [isSeen, haze] = cells(after, 'i12');
+    expect(isSeen).toBe(0);
+    expect(haze).toBeCloseTo(THIN, 5);
+    expect(cells(after, 'i20')).toEqual([0, DARK]);
+  });
+
+  it('lets the land through that is always there, but no chest and no burnt wood', async () => {
+    const state = scene([`0:${ROOK} i6`]);
+    const wood = state.map.terrain.findIndex((kind, cell) => kind === BUSH && state.known[0][cell] === UNKNOWN);
+    // A shell of the enemy has burnt a wood far away; nobody has seen it.
+    state.terrain[wood] = LAND;
+    show(state);
+    await told;
+    run(1500);
+    const { things, moment } = last();
+    const at = (shape: string) => things.filter((thing) => thing.shape === shape).map(({ x, z }) => cellAt(x, z));
+    // Both castles, all bridges, trees where nobody has been.
+    expect(at('gate').some((cell) => yOf(cell) < HEIGHT / 2)).toBe(true);
+    expect(at('gate').some((cell) => yOf(cell) > HEIGHT / 2)).toBe(true);
+    for (const [cell, kind] of state.map.terrain.entries()) if (kind === BRIDGE) expect(at('leaf')).toContain(cell);
+    expect([...at('pine'), ...at('pine2'), ...at('tree'), ...at('tree2')]).toContain(wood);
+    expect(moment.burnt?.[wood]).toBe(0);
+    for (const shape of ['chest', 'box', 'lid']) expect(at(shape).filter((cell) => state.known[0][cell] === UNKNOWN)).toEqual([]);
+  });
+
+  /** What the picture is told, picture after picture, when the enemy gives this order. */
+  const filmOf = async (start: State, text: string): Promise<unknown[]> => {
+    board.close();
+    openNew();
+    vi.spyOn(Math, 'random').mockImplementation(seededRandom(5));
+    show(start);
+    await told;
+    run(2000);
+    seen.draws.length = 0;
+    const after = play(start, parseOrder(text) as NonNullable<ReturnType<typeof parseOrder>>);
+    const events = discreet(shown(start, after, 0), viewFor(start, 0), viewFor(after, 0));
+    expect(events.map(({ what }) => what)).toContain('go');
+    show(after, events);
+    run(4000);
+    check();
+    betrayed(viewFor(start, 0), viewFor(after, 0));
+    // No dust flies up where somebody lands out of sight; a little of it drifts over the border.
+    const inSight = [start, after].map((state) => state.seen[0]);
+    const isNear = (x: number, z: number): boolean => [-0.3, 0, 0.3].some((dx) => [-0.3, 0, 0.3].some((dz) => inSight.some((cells) => cells[cellAt(x + dx, z + dz)] === 1)));
+    expect(seen.draws.flatMap(({ moment }) => moment.puffs.filter(({ at: [x, , z] }) => !isNear(x, z)))).toEqual([]);
+    return seen.draws.map(({ things, moment }) => ({ ...moment, things, view: undefined }));
+  };
+  const SCOUT = `0:${ROOK} i10`;
+  const enemies = (...pieces: string[]) => scene([SCOUT, ...pieces], { side: 1 });
+
+  it.each([
+    ['a rook goes into it', [`1:${ROOK} i12`], 'go:i12-i16', [`1:${ROOK} i12`], 'go:i12-i19'],
+    ['a rook comes out of it and strikes', [`0:${PAWN} i12`, `1:${ROOK} i16`], 'go:i16-i12', [`0:${PAWN} i12`, `1:${ROOK} i18`], 'go:i18-i12'],
+    ['a knight leaps into it', [`1:${KNIGHT} i12`], 'go:i12-j14', [`1:${KNIGHT} i12`], 'go:i12-k13'],
+    ['a knight leaps out of it', [`1:${KNIGHT} i14`], 'go:i14-j12', [`1:${KNIGHT} k14`], 'go:k14-j12'],
+    ['a knight leaps out of it and strikes', [`0:${PAWN} j12`, `1:${KNIGHT} i14`], 'go:i14-j12', [`0:${PAWN} j12`, `1:${KNIGHT} k14`], 'go:k14-j12'],
+  ])('%s: nobody sees from where, how far or where to', async (_, first, one, second, other) => {
+    const [a, b] = [await filmOf(enemies(...first), one), await filmOf(enemies(...second), other)];
+    expect(a.length).toBeGreaterThan(60);
+    expect(b).toEqual(a);
+  });
+});
+
+describe('a ship in the fog', () => {
+  it('stays a secret when somebody goes on board or comes ashore: it is a step like any other', () => {
+    const state = scene([`0:${KNIGHT} d9`, `1:${KNIGHT} e12`]);
+    const [coast, water] = [cellNamed('e12'), cellNamed('d13')];
+    expect([state.seen[0][coast], state.seen[0][water]]).toEqual([1, 0]);
+    const view = viewFor(state, 0);
+    const id = view.pieces.find((piece) => piece?.at === coast)?.id as number;
+    const gone = { ...view, pieces: view.pieces.map((piece) => (piece?.id === id ? undefined : piece)) };
+    const event = { id, kind: KNIGHT, owner: 1 } as const;
+    const step = (what: 'go' | 'board' | 'land', from: number, at: number): Happening => ({ ...event, what, from, at });
+    expect(discreet([step('board', coast, water)], view, gone)).toEqual([step('go', coast, water)]);
+    expect(discreet([step('land', water, coast)], gone, view)).toEqual([step('go', water, coast)]);
+    // In the open it is what it is, and the own ships are no secret.
+    const open = { ...view, seen: [new Uint8Array(view.seen[0].length).fill(1), view.seen[1]] as State['seen'] };
+    expect(discreet([step('board', coast, water)], open, open)).toEqual([step('board', coast, water)]);
+    const own = { ...step('board', coast, water), owner: 0 } as const;
+    expect(discreet([own], view, gone)).toEqual([own]);
+  });
+});
+
 describe('a whole battle', () => {
   it('is played from the first order to the last, and never shows what the player does not know', async () => {
     const random = seededRandom(11);
@@ -294,6 +424,7 @@ describe('a whole battle', () => {
     await told;
     run(1000);
     const said = new Set<string>();
+    let hidden = 0;
     for (let turn = 0; turn < 44 && !state.end; turn++) {
       for (const order of playTurn(state, 1, random).orders) {
         if (state.end) break;
@@ -301,7 +432,7 @@ describe('a whole battle', () => {
         const before = viewFor(old, 0);
         state = play(old, order);
         const view = viewFor(state, 0);
-        const told_ = shown(old, state, 0);
+        const told_ = discreet(shown(old, state, 0), before, view);
         for (const { what } of told_) said.add(what);
         const { long, bang, acts } = playOf(told_, before, view, state.map.terrain);
         expect(long).toBeLessThan(9000);
@@ -315,10 +446,11 @@ describe('a whole battle', () => {
         const acting = acts.flatMap((act) => (act.act === 'loss' ? [act.piece.id] : act.act === 'sight' ? [] : [act.id]));
         const strangers = figures().filter(({ white, nobody }) => !white || nobody);
         expect(strangers.length).toBeLessThanOrEqual(new Set([...known, ...acting]).size + 6);
+        hidden += betrayed(before, view);
       }
     }
     run(4000);
-    // At rest: exactly the pieces that the view holds, each on its cell, and clouds over all that is unknown.
+    // At rest: exactly the pieces that the view holds, each on its cell, and thick haze over all that is unknown.
     const view = viewFor(state, 0);
     const standing = view.pieces.filter((piece) => piece && piece.ship === 0 && piece.kind !== KRAKEN);
     const drawn = figures().filter(({ size }) => size > 0.4);
@@ -326,8 +458,10 @@ describe('a whole battle', () => {
     const cells = drawn.map(({ x, z }) => cellAt(x, z)).sort();
     expect(cells).toEqual(standing.map((piece) => piece?.at).sort());
     view.terrain.forEach((kind, cell) => {
-      if (kind === UNKNOWN && view.board[cell] === 0 && view.round < 40) expect(seen.clouds[cell]).toBe(1);
+      if (kind === UNKNOWN && view.board[cell] === 0 && view.round < 40) expect(seen.haze[cell]).toBe(1);
     });
     expect(said.size).toBeGreaterThan(5);
+    // It was no test if nobody went into the fog or came out of it.
+    expect(hidden).toBeGreaterThan(20);
   });
 });

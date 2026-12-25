@@ -48,8 +48,6 @@ export interface Puff {
   colour: Vec;
   /** How much it hides. */
   strength: number;
-  /** It is higher than the clouds. */
-  above?: boolean;
 }
 
 /** What changes from frame to frame, apart from the things. */
@@ -81,8 +79,8 @@ export interface Picture {
   shape(name: string, shape: Shape): void;
   /** Makes the land. The posts stand on it and never change their place. */
   ground(posts: readonly Post[]): void;
-  /** How much cloud lies on every cell, and how much mist, 0 to 1. */
-  fog(clouds: Float32Array, mists?: Float32Array): void;
+  /** How much fog lies on every cell, 0 to 1. */
+  fog(strength: Float32Array): void;
   draw(things: readonly Thing[], moment: Moment): void;
   free(): void;
 }
@@ -92,8 +90,8 @@ export interface PictureOptions {
   shadow?: number;
   /** Points of the map of heights along a cell. */
   fine?: number;
-  /** How far clouds reach over the edge of a hidden cell: nothing shows at the edge itself. */
-  over?: boolean;
+  /** The fog is a haze of this colour through which the land is seen, with a few wisps of cloud, instead of clouds that hide everything. */
+  haze?: Vec;
 }
 
 const POINT = 7;
@@ -191,7 +189,7 @@ function rangeOf({ matrix, back }: View): [number, number] {
 
 const fill = (list: readonly number[], length: number): number[] => Array.from({ length }, (_, i) => list[i] ?? 0);
 
-export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 2048, fine = FINE, over = false }: PictureOptions = {}): Picture | undefined {
+export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 2048, fine = FINE, haze }: PictureOptions = {}): Picture | undefined {
   // The edges are made smooth here and not by the canvas: the clouds have to know how far away everything is.
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return undefined;
@@ -242,8 +240,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
   gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, CLOUDS, CLOUDS, CLOUDS, 0, gl.RED, gl.UNSIGNED_BYTE, billows());
   repeat(gl.TEXTURE_3D, gl.LINEAR);
   texture(PLACE.veil);
-  const veil = new Uint8Array(width * height * VEIL * VEIL * 2);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, width * VEIL, height * VEIL, 0, gl.RG, gl.UNSIGNED_BYTE, veil);
+  const veil = new Uint8Array(width * height * VEIL * VEIL);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width * VEIL, height * VEIL, 0, gl.RED, gl.UNSIGNED_BYTE, veil);
   smoothPicture(gl);
   texture(PLACE.letters);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, drawLetters(width, height));
@@ -446,8 +444,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
   };
 
   let cloudy = false;
-  /** The clouds and the mist of every cell as they were given the last time. */
-  const veiled = new Float32Array(width * height * 2);
+  /** The fog of every cell as it was given the last time. */
+  const veiled = new Float32Array(width * height);
   let lampKey = '';
   let lamp: number[] = [];
   let spread: [number, number] = [1, 1];
@@ -473,6 +471,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
     gl.uniform4fv(place('beast'), fill(beast ?? [], 4));
     gl.uniform4fv(place('walls'), walls ? [...walls.slice(0, 3), 1] : [0, 0, 0, 0]);
     gl.uniform2fv(place('range'), rangeOf(view));
+    gl.uniform4fv(place('haze'), haze ? [...haze, 1] : [0, 0, 0, 0]);
     for (const [name, number] of Object.entries(PLACE)) gl.uniform1i(place(name), number);
     for (const [name, value] of Object.entries(style) as [string, number | number[]][]) {
       // `floor` is a function of the language of the shaders.
@@ -585,63 +584,42 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
       choose(sea);
     },
 
-    fog(strength, mists) {
-      const at = (list: Float32Array | undefined, column: number, row: number): number =>
-        list?.[Math.min(height - 1, Math.max(0, row)) * width + Math.min(width - 1, Math.max(0, column))] ?? 0;
+    fog(strength) {
+      const at = (list: Float32Array, column: number, row: number): number =>
+        list[Math.min(height - 1, Math.max(0, row)) * width + Math.min(width - 1, Math.max(0, column))] ?? 0;
       const next = new Uint8Array(width * height);
-      /** Whether a cell has changed since the last time. */
-      const differs = (column: number, row: number): boolean => {
-        const [c, r] = [Math.min(width - 1, Math.max(0, column)), Math.min(height - 1, Math.max(0, row))];
-        return veiled[(r * width + c) * 2] !== at(strength, c, r) || veiled[(r * width + c) * 2 + 1] !== at(mists, c, r);
-      };
       cloudy = false;
       for (let row = 0; row < height; row++) {
         for (let column = 0; column < width; column++) {
-          const around: [number, number, number, number][] = [];
-          let [least, most, moist, dewy] = [1, 0, 1, 0];
+          const around: [number, number, number][] = [];
+          let [least, most, changed] = [1, 0, false];
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
-              const [value, mist] = [at(strength, column + dx, row + dy), at(mists, column + dx, row + dy)];
-              around.push([dx, dy, value, mist]);
-              [least, most, moist, dewy] = [Math.min(least, value), Math.max(most, value), Math.min(moist, mist), Math.max(dewy, mist)];
+              const value = at(strength, column + dx, row + dy);
+              around.push([dx, dy, value]);
+              [least, most, changed] = [Math.min(least, value), Math.max(most, value), changed || value !== at(veiled, column + dx, row + dy)];
             }
           }
-          if (least < 0.99) next[row * width + column] = 1;
-          if (most > 0.01 || dewy > 0.01) cloudy = true;
-          if (!around.some(([dx, dy]) => differs(column + dx, row + dy))) continue;
-          const [same, sameMist] = [least === most, moist === dewy];
+          // Through haze the land is seen.
+          if (haze || least < 0.99) next[row * width + column] = 1;
+          // Wisps of cloud hang only where the haze is thick.
+          if (most > (haze ? 0.6 : 0.01)) cloudy = true;
+          if (!changed) continue;
           for (let y = 0; y < VEIL; y++) {
             for (let x = 0; x < VEIL; x++) {
               const [px, py] = [(x + 0.5) / VEIL, (y + 0.5) / VEIL];
-              let [value, mist] = [over ? most : least, moist];
-              if (!same || !sameMist) {
-                [value, mist] = [over ? 0 : at(strength, column, row), 0];
-                let all = 0;
-                for (const [dx, dy, one_, own] of around) {
-                  const far = Math.hypot(Math.max(dx - px, 0, px - dx - 1), Math.max(dy - py, 0, py - dy - 1));
-                  // Clouds reach over the edge, or the land beyond it would show; or they end before it.
-                  value = over ? Math.max(value, one_ - far * 2.3) : Math.min(value, one_ + far * 2.1);
-                  // The mist flows softly from cell to cell.
-                  const [wx, wy] = [Math.max(0, 1 - Math.abs(dx + 0.5 - px)), Math.max(0, 1 - Math.abs(dy + 0.5 - py))];
-                  mist += own * wx * wy;
-                  all += wx * wy;
-                }
-                mist /= all || 1;
-              }
-              const point = ((row * VEIL + y) * width * VEIL + column * VEIL + x) * 2;
-              veil[point] = Math.round(255 * Math.min(1, Math.max(0, value)));
-              veil[point + 1] = Math.round(255 * mist);
+              let value = at(strength, column, row);
+              // It ends before the edge: nothing of it lies on the next cell.
+              if (least !== most) for (const [dx, dy, other] of around) value = Math.min(value, other + 2.1 * Math.hypot(Math.max(dx - px, 0, px - dx - 1), Math.max(dy - py, 0, py - dy - 1)));
+              veil[(row * VEIL + y) * width * VEIL + column * VEIL + x] = Math.round(255 * Math.min(1, Math.max(0, value)));
             }
           }
         }
       }
-      for (let cell = 0; cell < width * height; cell++) {
-        veiled[cell * 2] = strength[cell] ?? 0;
-        veiled[cell * 2 + 1] = mists?.[cell] ?? 0;
-      }
+      veiled.set(strength);
       gl.activeTexture(gl.TEXTURE0 + PLACE.veil);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width * VEIL, height * VEIL, gl.RG, gl.UNSIGNED_BYTE, veil);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width * VEIL, height * VEIL, gl.RED, gl.UNSIGNED_BYTE, veil);
       if (next.some((value, cell) => value !== open[cell])) {
         open = next;
         choose(ground);
@@ -722,7 +700,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, list.length);
         gl.disable(gl.BLEND);
       };
-      blow(moment.puffs.filter(({ above }) => !above));
+      blow(moment.puffs);
 
       // Four points become one, for the colours and for the distances.
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many);
@@ -747,7 +725,6 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
       gl.uniform2f(programs.whole.place('coarse'), ...(cloudy ? small : ([0, 0] as const)));
       gl.bindVertexArray(table);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      blow(moment.puffs.filter(({ above }) => above));
       gl.enable(gl.DEPTH_TEST);
     },
 
