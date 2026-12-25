@@ -37,7 +37,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
 | Chess 2, the showcase in 3D | Where the models come from, how the picture is made, what was decided without the owner |
 | Chess 2, the sea map with a chess army | Pawns, variations, what a chest and the pirates do without coins, what the matches changed |
-| Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog |
+| Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog, how the haze keeps its secrets |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1109,8 +1109,8 @@ is in `docs/CHESS2.md`, section 13. Decided without asking:
   cell wins over the edge of a body. A second touch at the same place gives the cell behind. `tests/chess2-sea3d-camera.test.ts` checks all
   500 cells at five distances, three screen shapes and four angles, `e2e/chess2-sea3d.spec.ts` presses them in a browser.
 - **The bot's next order waits** until the animation of the last one is over. Sounds come with the blow, not with the order.
-- **What the player may not know is not animated.** The play is made from the view of the player before and after the order. A piece hit in the
-  fog is shown for that moment only, since the rules tell what was hit.
+- **What the player may not know is not animated.** The play is made from the view of the player before and after the order. How a way into
+  the fog is cut: see "The fog is a haze" below.
 - **Rest.** 60 pictures a second while something moves, 30 when not, none after 7.5 seconds without a touch. Water and trees
   stand still then. With "reduce motion" a picture is drawn only when something changes.
 - **From afar the pieces have fewer triangles** (`coarse.ts` joins points that lie close together), made on the phone, so nothing more is loaded.
@@ -1121,6 +1121,26 @@ is in `docs/CHESS2.md`, section 13. Decided without asking:
 - **Sight.** Knight, petrel and siren see three cells (the owner's word). All matches were played again: battles are three to four rounds shorter, in round 6
   the player sees 21 % of the bot's pieces instead of 8 %, two bastions fell from 53 to 46 %, the side with the kraken rose from 55 to 58 %.
   Nothing else was changed after that.
+
+### The fog is a haze
+
+2026-12-25, the owner's word after seeing the map: not a white sheet but a half-transparent haze through which the land shows, weaker where one
+has been, none where something is seen, a few wisps of cloud on top; the first camera closer. Rules, bot and matches unchanged. Decided without asking:
+
+- **The land under the haze is drawn from the original map**, not from the view: the map is the same in every battle. What can change there is
+  not shown: no chest before it has been seen, and a wood that was burnt out of sight still stands.
+- **The haze belongs to the land, not to the air.** The shaders of land, water and things mix it in (`misty`), thinner towards the
+  summits; only the wisps go through the slower pass of the clouds. The showcase keeps its thick clouds.
+- **A way with one end in the fog is cut** (`inSight` in `timeline.ts`). Of a straight way and of a voyage only the cells in sight and the first one in
+  the fog are left, and the piece is dissolved at that border; the length of the play depends on those cells only, or it would tell how far
+  the piece has gone. A leap has a direction that names its other end, so it is shown as a jump on the cell in sight.
+- **Boarding or leaving a ship in the fog** is turned into an ordinary step before the board, the sounds and the news get it (`discreet`).
+- **The mark of the enemy's last move** is left out when that cell is in the fog, on the flat map too.
+- **The first look** fits the eight files of an army and leaves the frigate out: with it a cell was 33 points wide, now it is 51.
+- **Left as they are:** the small map stays grey where nobody has been, because it says what is explored. Ways into the unknown are still marked
+  beyond a mountain that shows through the haze: the rules call that land unknown.
+- **A correction:** the description said that the blast of an own shell is seen in the fog. By the rules (`shown`) it is not; the text is corrected, the
+  rules are not touched.
 
 ## Known open points
 

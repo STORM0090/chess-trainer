@@ -13,14 +13,15 @@ An unfinished battle goes on in 3D.
 | Automatic tests (CI, phone-sized screen) | see the runs of `chess2` on GitHub | | |
 | Looked at on the desktop, the screen size of the S24 | Done | 2026-12-25 | Start, whole map, from above, on its side, a tablet; every animation picture by picture |
 | Speed on the desktop (GTX 1660 SUPER) | Done | 2026-12-25 | 60 frames with the whole map open; `docs/CHESS2.md`, section 13 |
-| Samsung S24 Ultra, Chrome (A to D) | Waiting | | |
+| The haze and the first camera, looked at on the desktop | Done | 2026-12-25 | Start, round 9, whole map; enemies that go into the haze and come out of it, picture by picture |
+| Samsung S24 Ultra, Chrome (A to D, F) | Waiting | | |
 | iPad Pro (M5), Safari (E) | Waiting | | |
 
 ## A. Samsung S24 Ultra: the map and the camera
 
 | # | Step | Expected |
 | --- | --- | --- |
-| A1 | Open the address, "В бой". | Your army in the lower half, clouds ahead. **How long until the map is there?** |
+| A1 | Open the address, "В бой". | Your army in the lower half, eight files wide, haze ahead. **How long until the map is there?** |
 | A2 | One finger, then two. | One moves the map. Two bring it closer, turn it and lean it. |
 | A3 | "Вся карта", "Вид сверху" (twice), "К королю", the small map. | Each one does what it says, nothing lies over the map. |
 | A4 | Touch cells at the edges and in the corners, from afar and from near. | The touched cell has a frame. A cell behind a tall piece: touch the same place again, or look from above. |
@@ -52,11 +53,22 @@ An unfinished battle goes on in 3D.
 | D1 | "Плоская карта", reload, then the round button "3D". | The same battle on the flat map, it stays flat after the reload, and comes back in 3D. |
 | D2 | "Сегодня", "Ловушки", "Задачи", "Ещё". | The trainer is as before. |
 
+## F. Samsung S24 Ultra: the haze and the first camera
+
+| # | Step | Expected |
+| --- | --- | --- |
+| F1 | A new battle. | A knight and a bishop are told apart at once. The frigate is out of the picture; the small map shows it. |
+| F2 | "Вся карта". | Coasts, mountains, both castles and the bridges show through the haze, with a few wisps on top. No enemy, no ship, no chest there. |
+| F3 | Send a rook or a knight ahead, then go back. | The haze goes where it arrives. Behind it a weaker haze comes back. |
+| F4 | Touch a rook, a bishop or a queen with ways into the haze. | The rings in the haze are easy to see. A ring over a mountain floats above it. |
+| F5 | Wait until an enemy goes into the haze or strikes out of it. | It dissolves at the border. A knight goes up and is gone, or comes down from above. No shadow and no foam stays in the haze. |
+| F6 | Your word. | **Is the haze too thick, too thin, or right? Is the camera near enough?** |
+
 ## E. iPad Pro (M5), Safari
 
 | # | Step | Expected |
 | --- | --- | --- |
-| E1 | A1 to B3, upright and on its side. | As on the phone. |
+| E1 | A1 to B3 and F1 to F4, upright and on its side. | As on the phone. |
 
 ## Not tested
 
