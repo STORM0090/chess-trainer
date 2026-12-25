@@ -36,6 +36,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the prototype of the duel (stage 1) | Where the code is, how it stays apart from the trainer, what the document left open, what the measurements say |
 | Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
 | Chess 2, the showcase in 3D | Where the models come from, how the picture is made, what was decided without the owner |
+| Chess 2, the sea map with a chess army | Pawns, variations, what a chest and the pirates do without coins, what the matches changed |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1020,7 +1021,7 @@ to it. The rules are in section 11 of `docs/CHESS2.md` (Russian), what follows i
 - **New pieces** beyond the document: scout, turtle, diver, fire ship, catapult, miner, lamplighter.
 - **The kraken** costs the bot no points: in the matches the blows on its head make up for what it drags down. It strikes at the
   end of the bot's next turn, so the player has a whole turn after the card. The setup has "Без козыря" and "Кракен" instead of a
-  level number, so the two can be compared. The other six trumps are only described (section 11.9).
+  level number, so the two can be compared. The other six trumps are only described (section 11.8).
 - **The weaker bots** give orders without a look at the answer: the boatswain every second one, the ship's boy four of five. The
   first numbers (12 % and 30 %) made no difference, the captain won 53 % against the boatswain; then 81 %, and 69 % since the sight
   is short. Blurring the weighing
@@ -1060,6 +1061,38 @@ map stays flat until the owner has chosen. What it shows is in `docs/CHESS2.md`,
 - **Moves by touch are chess moves on this land** (nobody but ships goes to sea, mountains stop everybody but the knight). It is a
   toy to look at the animations, not the rules of part 2. Kings can be taken.
 - **Reserved words of the shader language** stopped the first picture twice (`long`, `cast`); `tests/chess2-world.test.ts` looks for them.
+
+## Chess 2, the sea map with a chess army
+
+2026-12-25, branch `chess2`, part 2 of the owner's new direction: rules simpler and closer to chess. The rules are in section 11 of
+`docs/CHESS2.md` (Russian). It takes the place of what "the big sea map" above says about armies, coins, scouts and new pieces; the
+fog, the map, the ends, the camera and the kraken stay. The owner gave the army, the six variations and what goes away; decided
+without asking:
+
+- **The line-up is that of chess**, the king in the middle of his castle. King and queen are not changed. Two of a kind are allowed
+  (two bastions, say): the matches (section 11.9) show no pair that decides a battle.
+- **A pawn at a wall steps aside.** Mountains, water and the edge of the map close the way of half of the pawns for good. Of four rules
+  tried in 240 battles each, a step to the side along the barrier was chosen: twice as many pawn steps, a third more promotions, it
+  is not mixed up with a blow, and a piece in the way is still a blockade.
+- **Pawns become officers in the castle or right at its walls**, the player chooses one of four. On the last row of the map they
+  would stand in the water. Pawns do not go on board, or ships would carry them there.
+- **The bastion has its shield up only when it has not moved in its turn.** First the shield was always up: two bastions won 66 % of the
+  battles against two rooks, since one could walk into the castle and stay. A longer rest, no shield in the enemy castle and a shield
+  lost by taking changed nothing (66 to 67 %).
+- **The thunderer** shoots at any cell two to six away, not only at those in sight: the place is the player's guess. A shell takes
+  whoever stands there, own pieces too, but no king, and gives no check.
+- **The siren** cannot be used to pull and take in one turn: with three orders that would be a queen for nothing. **The frost** protects
+  what it freezes. **The mockingbird** learns from strangers too, but not from kings, pawns and ships.
+- **A chest brings back the dearest lost piece but a queen**, or a pawn when there is nobody. The free frigate after six rounds without
+  one stays, since there is no shop any more.
+- **Pirates**: the first ship between rounds 12 and 18 by the lot, then every twenty rounds, always two of them.
+- **Guards**: the bot keeps at most half of its officers at home. Before that everybody guarded in the end, and a third of the battles
+  went to the count.
+- **Saved battles** have version 6; a battle of the older rules is given up with a notice. The journal reads the older entries and
+  marks them.
+- **3D models of the variations** (`src/chess2/world/variations.ts`) are the points of the officer as they are plus one thing of gold,
+  iron or ice, made in code, our own work. A test holds them to it. They stand on the showcase, the map itself stays flat until the
+  owner has chosen a look. They are loaded with the showcase and nowhere else.
 
 ## Known open points
 

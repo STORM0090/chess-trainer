@@ -1,5 +1,7 @@
 # QA checklist: Chess 2, stage 2, the big sea map
 
+**Out of date since 2026-12-25:** the rules have changed, use `CHESS2-4.md`. Kept as the record of stage 2.
+
 Address: https://storm0090.github.io/chess-trainer/preview/chess2/#/chess2/sea
 
 A map of 20×25 with sea around it, fog, a fleet, pirates, an army of one's own and the kraken. The duel of stage 1 is still at
