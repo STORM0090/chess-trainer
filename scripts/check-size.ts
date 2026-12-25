@@ -26,8 +26,8 @@ const BUDGET = {
 
 /** The files of the hidden mode, by their names; vite.config.ts keeps the same ones out of the cache list. */
 const CHESS2 = /^assets\/chess2[^/]*\.(js|css)$/i;
-/** Texts from its rules, its storage and its words. No other script may have them. */
-const CHESS2_MARKS = ['Not a legal order', '#chess2', 'Прототип дуэли', 'Not an order of the big map', 'Большая морская карта', 'Pirate Kit 2.1'];
+/** Texts from its rules, its storage, its words and its styles. No other script or style sheet may have them. */
+const CHESS2_MARKS = ['Not a legal order', '#chess2', 'Прототип дуэли', 'Not an order of the big map', 'Большая морская карта', 'Pirate Kit 2.1', '.world-stage', '.sea-board'];
 
 const PRECACHED = /\.(js|css|html|svg|png|webmanifest|txt)$/;
 
@@ -46,6 +46,7 @@ const precached = files.filter(
 );
 const precacheKiB = precached.reduce((sum, file) => sum + statSync(join(DIST, file)).size, 0) / KIB;
 
+const styles = files.filter((file) => file.endsWith('.css'));
 const scripts = files.filter((file) => file.endsWith('.js') && !file.startsWith('engine/'));
 const largest = scripts
   .map((file) => ({ file, size: gzipKB(join(DIST, file)) }))
@@ -87,7 +88,7 @@ const wrong = [
   ...(hidden.length === 0 ? ['no files of Chess 2 were found: their names have changed'] : []),
   ...hidden.filter((file) => startup.includes(file)).map((file) => `${file} is loaded at the start`),
   ...hidden.filter((file) => installed.includes(file)).map((file) => `${file} is installed for offline use`),
-  ...scripts
+  ...[...scripts, ...styles]
     .filter((file) => !CHESS2.test(file) && CHESS2_MARKS.some((mark) => readFileSync(join(DIST, file), 'utf8').includes(mark)))
     .map((file) => `${file} holds a part of Chess 2`),
 ];

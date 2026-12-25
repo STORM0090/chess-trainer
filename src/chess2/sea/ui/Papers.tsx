@@ -23,6 +23,8 @@ const List = ({ title, lines }: { title: string; lines: readonly string[] }) => 
 /** Every variation right after the officer it moves like. */
 const PIECES = [KING, QUEEN, ROOK, BASTION, THUNDERER, BISHOP, MOCKINGBIRD, FROST, KNIGHT, PETREL, SIREN, PAWN, FRIGATE, PIRATE, PIRATE_SHIP];
 
+const isPirate = (kind: number): boolean => kind === PIRATE || kind === PIRATE_SHIP;
+
 export function Rules() {
   const text = sea.rules;
   return (
@@ -40,7 +42,7 @@ export function Rules() {
       <div class="duel-pieces">
         {PIECES.map((kind) => (
           <p key={kind}>
-            <img class="sea-sign" src={signUrl(kind, kind === PIRATE || kind === PIRATE_SHIP ? 2 : 0)} alt="" width={44} height={44} loading="lazy" />
+            <img class={isPirate(kind) ? 'sea-sign sea-sign-pirate' : 'sea-sign'} src={signUrl(kind, isPirate(kind) ? 2 : 0)} alt="" width={44} height={44} loading="lazy" />
             <span>
               <strong>
                 {pieceName(kind)}

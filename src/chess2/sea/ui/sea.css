@@ -153,6 +153,11 @@
   background: #2f6fe0;
 }
 
+/* As on the map. */
+.sea-sign-pirate {
+  background: #4a0d14;
+}
+
 .sea-ready {
   display: grid;
   grid-template-columns: 1fr 1fr;
