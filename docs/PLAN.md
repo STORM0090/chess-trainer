@@ -20,7 +20,7 @@ project; `docs/DECISIONS.md` keeps the reasons. Every stage has its own branch, 
 | M8b (batch 5 texts only; merged into `main`, 2026-12-22) | Explanations, batch 5 | read `docs/explanations/batch-5.md` | small |
 | M10 to M13, traps T1 and T2 (approved 2026-12-23; M10 built) | Sounds, clocks, styles, StormTrack with a 3D piece, 16 traps | section "Stages after the first release" | |
 | M9 (merged into `main`, `v0.11.0`, 2026-12-23) | Game review: one own game, move by move, with badges, the best move and "Найди сам" | `docs/QA/M9.md` | medium |
-| M8c (on hold; after M13) | Basic mates and simple pawn endgames against the engine | to be written | large |
+| M8c (short form, owner's word of 2026-12-26) | Mate with the queen, mate with the rook, a pawn to promotion | `docs/DECISIONS.md` | small |
 
 Dependencies that need the owner's approval when their stage starts: `@playwright/test` (M2,
 the smoke test; approved and added on 2026-11-13), `idb` and `ts-fsrs` (M3; approved and added on
@@ -289,7 +289,7 @@ resigned game does; for Black the piece is the mirror one (g1, g8); skins show o
 screen (the style "Реалистичный", which would have shown them too, was taken out later); bullet does not move the bot level. The owner's six corrections are
 worked in below. Each stage still starts only after an "ok".
 
-`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`; T1, M11, M12, M14 and M15 as `v0.12.0` (2026-12-25). Order of the next stages:
+`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`; T1, M11, M12, M14 and M15 as `v0.12.0` (2026-12-25); M13 and T2 as `v0.13.0` (2026-12-26). Order of the next stages:
 
 | # | Stage | Branch | Why here |
 | --- | --- | --- | --- |
@@ -300,7 +300,7 @@ worked in below. Each stage still starts only after an "ok".
 | 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models). In `main` since 2026-12-26 |
 | parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Passed on the S24, in `main` (2026-12-24) |
 | parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Passed on the S24, in `main` (2026-12-24) |
-| 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
+| 6 | M8c: basic mates and pawn endgames | `m8c` | In a short form on the owner's word of 2026-12-26: queen mate, rook mate, one pawn |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand. Both in `main` since 2026-12-26 |
 
 Since 2026-12-23 the visual part of M12 and M13, M14 and M15 are made in a parallel chat (branches `m12`, `m14`, `m15`,
