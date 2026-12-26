@@ -1335,7 +1335,8 @@ result and the review, never again after the first find. Decided while building:
 - **It is remembered beside the database**, in `localStorage` (`src/storage/door.ts`), like the lever was. The progress file is untouched.
 - **The card has a picture of what the player saw**, taken out of the canvas when the sea is still. No file for it in the app.
 - **The card gets everything ready while "Ещё" is open**, on a canvas nobody sees: without that the chip needed longer for its programs than the whole turn takes. Measured on the
-  desktop: 1.7 s from the tap to the first page of Chess 2; with the processor made four times slower 2.2 s.
+  desktop: 1.7 s from the tap to the first page of Chess 2; with the processor made four times slower 2.2 s. A device that draws too slowly for that breaks the turn off
+  after 2.6 s: in CI, without a graphics chip, it had gone on for more than twenty.
 - **Long work in small steps** (`world/steps.ts`). The relief and the ripples of the sea took up to 0.6 s in one piece with the processor made four times slower, just when the
   buttons of the result appear. Now they rest every 6 ms. What is left there: 0.3 s once for the start of WebGL and 0.3 s for the longest sound.
 - **A scene that is closed early waits for the chip before it is freed.** Giving up a context while its programs are being made held up the page for three seconds on Windows.

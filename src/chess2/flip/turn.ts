@@ -22,6 +22,8 @@ const [BEFORE, AFTER] = [0.2, 0.3];
 const PACE = 1.1;
 /** From the first picture to the sea. */
 export const TURN_SECONDS = BEFORE + (SLAMS + AFTER) / PACE;
+/** On a slow device the pictures come late, and the board goes slower: after so many seconds nobody waits for its end. */
+const LONGEST = 2.6;
 const DENSEST = 2;
 const SLICE = 1 / 60;
 const UP = [0, 1, 0] as const;
@@ -141,7 +143,7 @@ export async function prepareTurn(canvas: HTMLCanvasElement, signal: AbortSignal
 
   return (shown) => new Promise<void>((done, fail) => {
     fit(canvas, Math.min(DENSEST, window.devicePixelRatio));
-    let before = 0;
+    let [before, began] = [0, 0];
     const tick = (at: number): void => {
       if (signal.aborted) return done();
       try {
@@ -151,9 +153,12 @@ export async function prepareTurn(canvas: HTMLCanvasElement, signal: AbortSignal
       } catch (error) {
         return fail(error instanceof Error ? error : new Error(String(error)));
       }
-      if (before === 0) shown();
+      if (before === 0) {
+        shown();
+        began = at;
+      }
       before = at;
-      if (story > SLAMS + AFTER) done();
+      if (story > SLAMS + AFTER || at - began > LONGEST * 1000) done();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
