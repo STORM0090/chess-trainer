@@ -1,1 +1,0 @@
-function e(e,t){let n=t;for(let{from:t,to:r,flags:i}of e){if(!n)return;let e=t[1];n===t?n=r:n===r||i.includes(`e`)&&n===`${r[0]}${e}`?n=void 0:i.includes(`k`)&&n===`h${e}`?n=`f${e}`:i.includes(`q`)&&n===`a${e}`&&(n=`d${e}`)}return n}export{e as t};

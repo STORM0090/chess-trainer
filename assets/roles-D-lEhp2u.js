@@ -1,0 +1,1 @@
+import{i as e,n as t}from"./jsxRuntime-CVw8ILKf.js";import{mt as n,pt as r}from"./store-DB_HzkS6.js";var i=(i,a=`white`)=>t(e.storm.name,{piece:e.pieces.names[r(i)],square:n(i,a)}),a=(e,t)=>{let n=i(e,t);return n.charAt(0).toLocaleLowerCase(`ru`)+n.slice(1)},o={p:`pawn`,n:`knight`,b:`bishop`,r:`rook`,q:`queen`,k:`king`};export{i as n,a as r,o as t};
