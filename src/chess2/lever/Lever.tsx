@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { moveFeedback } from '../../ui/feedback';
 import { createGrip } from './grip.ts';
 import type { Point } from './king.ts';
@@ -16,7 +16,8 @@ export function Lever({ down = false, label, gives }: { down?: boolean; label: s
   latest.current = gives;
   const start = useRef<() => void>(undefined);
 
-  useEffect(() => {
+  // Before the first picture: whoever sees the lever, or hears its name, can move it at once.
+  useLayoutEffect(() => {
     const element = button.current;
     if (!element) return;
     const picture = leverPicture(true);

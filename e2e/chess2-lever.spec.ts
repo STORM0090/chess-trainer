@@ -388,15 +388,38 @@ test('the spare door: four screws, a cover, a lever; and the same lever leads ba
   expect(problems).toEqual([]);
 });
 
-test('the lever works without a finger, and Chess 2 has its own header', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await finishGame(page);
-  await page.goto('./#/more');
+/** Turns all the screws out with the key. */
+async function unscrewByKey(page: Page): Promise<void> {
   for (const n of [1, 2, 3, 4]) {
     const screw = button(page, `Винт ${n}`);
     await screw.focus();
     for (let i = 0; i < 6 && (await screw.isEnabled()); i++) await page.keyboard.press('Enter');
   }
+}
+
+test('the lever can be moved from the moment it is there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await finishGame(page);
+  await page.goto('./#/more');
+  await expect(page.locator('.shield')).toBeVisible();
+  // What Enter does, before the browser has drawn the lever once.
+  await page.evaluate(() => {
+    new MutationObserver((_, watcher) => {
+      const lever = document.querySelector<HTMLElement>('.lever');
+      if (!lever) return;
+      watcher.disconnect();
+      lever.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await unscrewByKey(page);
+  await atHome(page);
+});
+
+test('the lever works without a finger, and Chess 2 has its own header', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await finishGame(page);
+  await page.goto('./#/more');
+  await unscrewByKey(page);
   await button(page, 'Рычаг: потянуть вниз').press('Enter');
   await atHome(page);
   await page.getByRole('link', { name: /Морская карта/ }).tap();
