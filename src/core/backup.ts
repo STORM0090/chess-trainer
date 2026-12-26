@@ -101,7 +101,7 @@ function isObject(value: unknown): value is Json {
 }
 
 function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 /** The largest time a Date can hold. Anything above is not a real time. */

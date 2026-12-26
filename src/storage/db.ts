@@ -160,14 +160,16 @@ export async function savePuzzle(puzzle: PuzzleStat, tactics: TacticsState, day:
 
 /**
  * Changes the numbers of StormTrack as they are stored now, not as this page remembers them: a game
- * that was finished in another tab stays counted.
+ * that was finished in another tab stays counted. Gives back what is stored now.
  */
-export async function changeStorm(change: (storm: StormState) => StormState): Promise<void> {
+export async function changeStorm(change: (storm: StormState) => StormState): Promise<StormState> {
   const db = await database();
   const tx = db.transaction('settings', 'readwrite');
   const stored = (await tx.store.get(STORM_KEY)) as StormState | undefined;
-  await tx.store.put(change(stored ?? emptyStorm()), STORM_KEY);
+  const next = change(stored ?? emptyStorm());
+  await tx.store.put(next, STORM_KEY);
   await tx.done;
+  return next;
 }
 
 export async function saveTactics(tactics: TacticsState): Promise<void> {
