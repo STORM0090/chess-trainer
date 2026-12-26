@@ -29,6 +29,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
+| Basic endings (M8c, short) | Solved tables instead of the engine, what is not stored, starts, advice texts |
 | New traps, T2 | Lines on demand, what of a trap file goes into the app, places and lines of the eight traps |
 | Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
@@ -738,6 +739,26 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
   T2 of the same size would leave about 3 kB. Owner's decision (2026-12-23): the limit is not raised; the lines
   of the traps load on demand before T2 (`docs/PLAN.md`, "16 new traps").
 
+## Basic endings (M8c, short form, 2026-12-26)
+
+The owner asked for a short form: mate with the queen, mate with the rook, a pawn to promotion.
+
+- **Black is not the engine but a solved table** (`src/core/endings.ts`). The plan said "against the engine". Three men are few enough to solve every
+  position on the phone when the screen opens (0.1 to 0.35 s on the desktop, up to a second with a processor four times slower), backwards from the goal. So Black always
+  defends as well as possible, the hints are exact, a move that lets the win go is noticed at once and with its reason, nothing has to be downloaded, and it works offline at once.
+- **How it is checked:** the longest mates (10 and 16 moves) and the numbers of won positions with a pawn (124,960 and 97,604) are the published ones; random
+  positions are compared with chess.js move by move.
+- **The player is always White** and stands at the bottom. Queen and rook: the black king in the middle, the mate 8 or 14 moves away or more. Pawn: no pawn on the edge (there the advice
+  about the king in front does not hold), at least 7 moves to go, and at most two moves that win.
+- **The goal with the pawn is a promotion that wins**, not the mate after it: that is the first exercise.
+- **The exercise stops when the win is gone**, with "Вернуть ход". It also stops at a position that comes three times and after fifty moves.
+- **Nothing is stored and nothing counts** for the day, the streak or the level of the bot, and StormTrack does not count: the format of the progress file stays 12. If the owner
+  wants a mark for what was mastered, that is format 13.
+- **The advice was checked with the tables**: the king on the sixth rank in front of its pawn wins in all 330 positions, whoever moves, **but only with a pawn from b to g**. The first text did not say so; the
+  owner found it (2026-12-26: Ka6, a5 against Kc8 is a draw). The exercises have no pawn on the edge, the text names the exception, a test holds both; with the kings opposite each other below that Black
+  to move loses and White to move does not win.
+- Sizes: precache 1184 of 1,200 KiB, start-up scripts 104.5 of 130 kB. The limits are not raised.
+
 ## New traps, T2 (2026-12-26)
 
 - **The start gets an index, not the traps.** `shared/trap-index.ts` makes it from the trap files, a small plugin in
@@ -1310,7 +1331,7 @@ The owner's word of 2026-12-26: the shield, the wires and the lever look foreign
   Left: 10 (6 high, 4 moderate). `tar` is still listed: the fix is in 8.x, and Capacitor CLI
   8.6.2 asks for `^7.5.3`; forcing 8.x under it is not done. `plist` waits for Capacitor too.
   Before `v0.12.0` (2026-12-25): 5 left (`tar` high; `glob`, `minimatch`, `workbox-build`, `vite-plugin-pwa` moderate), still 0 in
-  what is shipped.
+  what is shipped. Before `v0.13.0` (2026-12-26): the same 5, 0 in what is shipped.
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
   data for opponent mistakes yet.
 - Reproducibility of verify across machines: confirmed on 2026-11-13. The manual workflow

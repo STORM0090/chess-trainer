@@ -18,6 +18,7 @@ import { GameBoard } from '../board/GameBoard';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { endFeedback } from '../feedback';
 import { ClockFace } from '../play/ClockFace';
+import { GameMoves } from '../play/GameMoves';
 import { useHint } from '../play/useHint';
 import { useTrack, type Track } from '../play/useTrack';
 import { openReview } from '../report/review-state';
@@ -568,21 +569,6 @@ function endText(end: GameEnd, side: Side): string {
   if (end.kind === 'resign') return t.play.end.resigned;
   if (end.kind === 'time') return end.winner === side ? t.play.end.botTime : t.play.end.youTime;
   return end.winner === side ? t.play.end.youMate : t.play.end.botMate;
-}
-
-/** Moves of the game with numbers, wrapping onto several rows. */
-function GameMoves({ history }: { history: string[] }) {
-  if (history.length === 0) return <p class="movelist movelist-empty">{t.traps.startPosition}</p>;
-  return (
-    <ol class="movelist">
-      {history.map((san, index) => (
-        <li key={index} class="movelist-item">
-          {index % 2 === 0 && <span class="move-number">{index / 2 + 1}.</span>}
-          <span class={`move${index === history.length - 1 ? ' move-current' : ''}`}>{san}</span>
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 interface Recorded {

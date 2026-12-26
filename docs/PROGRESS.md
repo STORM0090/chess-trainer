@@ -28,8 +28,9 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M12 styles, M13 StormTrack: the visual part | `m12` | made in a parallel chat; passed on the S24 on 2026-12-23. Then, on the owner's word: only the look "Механизм" stays, the style "Реалистичный" is gone. Merged into `main` after `m11` (2026-12-24), `v0.12.0` (2026-12-25); iPad and Windows not checked. The format of the progress file is 9 |
 | M14 winter mode | `m14` from `m12` | parallel chat. Built and reviewed by a fresh context on 2026-12-23; on 2026-12-24, on the owner's word, uneven prints with lumps of snow, reviewed again. Passed on the S24 as a part of M15, merged into `main` after `m12` (2026-12-24), `v0.12.0` (2026-12-25); iPad and Windows not checked. The format of the progress file is 10 |
 | M15 3D board | `m15` from `m14` | parallel chat. Built and reviewed by a fresh context on 2026-12-23, uneven prints on 2026-12-24, reviewed again; passed on the S24 (2026-12-24). At the merge the move ahead came to the 3D board. Merged into `main` after `m14` (2026-12-24), `v0.12.0` (2026-12-25) on the owner's word after the list of checks for the site root; iPad and Windows not checked. The format of the progress file is 11 |
-| M13 StormTrack counts | `m13` from `main` | passed on the S24 (on the preview of `traps-2`), merged into `main` (2026-12-26), no release yet; iPad and Windows not checked. The format of the progress file is 12 |
-| Traps T2: lines on demand, eight new traps | `traps-2` from `m13` | texts read and passed on the S24, merged into `main` after `m13` (2026-12-26), no release yet; iPad and Windows not checked |
+| M13 StormTrack counts | `m13` from `main` | passed on the S24 (on the preview of `traps-2`), merged into `main` (2026-12-26), `v0.13.0` (2026-12-26); iPad and Windows not checked. The format of the progress file is 12 |
+| Traps T2: lines on demand, eight new traps | `traps-2` from `m13` | texts read and passed on the S24, merged into `main` after `m13` (2026-12-26), `v0.13.0` (2026-12-26); iPad and Windows not checked |
+| M8c in a short form: queen mate, rook mate, a pawn to promotion | `m8c` | passed on the S24, merged into `main` (2026-12-26), no release yet; iPad and Windows not checked. The size limits are not raised |
 | Chess 2, stage 1: the prototype of the duel | `chess2` | parallel chat. Built on 2026-12-24, the owner's ok is for this stage only. **Waits for the owner's ten games on the S24** (`docs/QA/CHESS2-1.md`); not to be merged, no release, stage 2 needs its own ok. The progress file is untouched, its format stays 11 |
 | Chess 2, stage 2: the big sea map | `chess2` | parallel chat. Built on 2026-12-24 in four parts (map and fog; fleet, pirates, coins; pieces and armies; the kraken), the owner's ok is for this stage only. The same day, on the owner's word: short sight, and a scout that is seen while it watches. The owner played it: too far from chess, see part 2 of the new direction below. The other six trumps are only described. Not to be merged, no release. The progress file is untouched |
 | Chess 2, new direction, part 1: the showcase in 3D | `chess2` | parallel chat. Built on 2026-12-25 on the owner's word of 2026-12-24: an 8×8 piece of the sea map in 3D with three looks, `#/chess2/3d` (`docs/QA/CHESS2-3D.md`). The owner chose "Кабинет" on 2026-12-25 |
@@ -37,7 +38,6 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | Chess 2, the whole sea map in 3D | `chess2` | parallel chat. Built on 2026-12-25 on the owner's word of the same day: the look "Кабинет", every cell in reach, an animation for every order and ability, sight 3 for knights, petrels and sirens. The flat map stayed behind a button until the 3D one was accepted. The same day, on the owner's word: the fog is a haze through which the land shows, the first camera is closer. The owner's checks on the S24 passed on 2026-12-26 (`docs/QA/CHESS2-5.md`). The same day, on the owner's word: every piece but the pawn sees three cells, a long move ends where an unseen enemy comes into sight, no marks beyond a mountain in the haze. **The owner accepted the 3D map on 2026-12-26**; the flat one is gone. Not to be merged, no release. The progress file is untouched |
 | Chess 2, stage 3: the lever and the look | `chess2` | parallel chat. Built on 2026-12-26 on the owner's word of the same day, with `main` (M13, T2) taken in first: a haze that opens in a round front, a message when 3D does not start, the lever under the own king and behind a shield in "Ещё", the name "Chess 2", its colours and first page. **Waits for the owner's check on the S24** (`docs/QA/CHESS2-6.md`). Not to be merged, no release, the next stage needs its own ok. The progress file is untouched |
 | Chess 2, the turned board: a prototype of another door | `chess2` | parallel chat. Built on 2026-12-26 on the owner's word of the same day, on a page of its own, `#/chess2/flip`: after a lost game screws in the corners, the king as a sword in the stone, the board turns over, the sea is on its back. The game, the lever and the shield are unchanged. **Waits for the owner's ok** (`docs/QA/CHESS2-7.md`). Not to be merged, no release |
-| M8c basic mates, pawn endgames | none | on hold; after M13 |
 
 ## Next
 
@@ -72,7 +72,9 @@ Step 11, on the owner's "ok" of 2026-12-26: M13, then T2, each on its own branch
 phone; a release only on the owner's word.** M13 is built on `m13`: 592 unit tests, reviewed by a fresh context (two faults with two open tabs, fixed), start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
 T2 is built on `traps-2`, which goes on from `m13` (both change `PlayScreen.tsx`): 595 unit tests, 48 traps, start-up scripts 102.5 of 130 kB,
 precache 1168 of 1200 KiB. The owner passed both on the S24 on 2026-12-26; `m13`, then `traps-2` went into `main`.
-**No release and no APK until the owner says so. Next: the owner decides on the release and on M8c.**
+The owner released them as `v0.13.0` on 2026-12-26. M8c in a short form is built on `m8c`: 607 unit tests, start-up scripts 104.5 of 130 kB,
+precache 1184 of 1200 KiB. The owner passed it on the S24 on 2026-12-26 and had it merged into `main`.
+**No release until the owner says so. Next: the owner installs the APK 0.13.0 over 0.12.0 and decides on the next step.**
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
@@ -110,7 +112,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 - 2026-12-24: `m11`, `m12`, `m14`, `m15` merged into `main`, with the move ahead on the 3D board.
 - 2026-12-25: `v0.12.0`: T1, M11, the visual part of M12 and M13, M14, M15.
 - 2026-12-26: APK 0.12.0 installed over 0.11.0, everything works. M13 (StormTrack counts) and T2 (lines on demand, eight traps)
-  built, passed on the S24 and merged into `main` without a release.
+  built, passed on the S24 and merged into `main`; `v0.13.0` (2026-12-26).
 - 2026-12-26: `main` taken into `chess2`; there the flat sea map went and the lever came (stage 3 of `docs/CHESS2.md`), then a prototype of another door, the turned board (section 14).
 - 2026-12-26, later: the lever took long touches of a king who could move, so he did not castle. Now it is there only while the own king has no legal move.
 

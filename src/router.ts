@@ -1,3 +1,4 @@
+import { isEnding, type Ending } from '../shared/endings.ts';
 import { isPuzzleTheme, type PuzzleTheme } from '../shared/puzzle-types.ts';
 
 /** Hash-based routes. GitHub Pages has no SPA fallback, so the path never changes. */
@@ -21,6 +22,8 @@ export type Route =
   | { name: 'puzzles' }
   | { name: 'puzzleTest' }
   | { name: 'puzzleTheme'; theme: PuzzleTheme }
+  | { name: 'endings' }
+  | { name: 'ending'; ending: Ending }
   | { name: 'board' }
   | { name: 'pieces' }
   | { name: 'style' }
@@ -36,6 +39,7 @@ export type Route =
 const TRAP = /^trap\/([a-z0-9-]+)$/;
 const MODE = /^trap\/([a-z0-9-]+)\/(learn|chain|review)$/;
 const THEME = /^puzzles\/theme\/([A-Za-z0-9]+)$/;
+const ENDING = /^endings\/([a-z]+)$/;
 const PLAY_TRAP = /^play\/trap\/([a-z0-9-]+)$/;
 
 /** Turns `location.hash` (for example "#/trap/legal-mate") into a route. */
@@ -58,6 +62,9 @@ export function parseRoute(hash: string): Route {
   if (path === 'puzzles/test') return { name: 'puzzleTest' };
   const theme = THEME.exec(path)?.[1];
   if (isPuzzleTheme(theme)) return { name: 'puzzleTheme', theme };
+  if (path === 'endings') return { name: 'endings' };
+  const ending = ENDING.exec(path)?.[1];
+  if (isEnding(ending)) return { name: 'ending', ending };
   if (path === 'board') return { name: 'board' };
   if (path === 'pieces') return { name: 'pieces' };
   if (path === 'style') return { name: 'style' };
@@ -103,6 +110,9 @@ export function routeHref(route: Exclude<Route, { name: 'notFound' }>): string {
       return `#/play/trap/${route.id}`;
     case 'puzzleTheme':
       return `#/puzzles/theme/${route.theme}`;
+    case 'ending':
+      return `#/endings/${route.ending}`;
+    case 'endings':
     case 'games':
     case 'report':
     case 'play':
