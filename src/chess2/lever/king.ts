@@ -2,6 +2,9 @@
 // swipes to the side makes him fall; the square under him opens and a lever comes up. Both are needed: a
 // swipe alone turns the 3D board, and a long touch alone may be a player who thinks.
 //
+// All this is there only while the king has no legal move, as at the start of a game. A king who can
+// move is never touched here: he may be held for as long as the player likes, and then moved.
+//
 // The game goes on all the while. When nobody touches the lever, the hatch closes and the king stands up.
 
 import type { Square } from 'chess.js';
@@ -14,6 +17,7 @@ import { deepBody } from './deep.ts';
 import { flatBody } from './flat.ts';
 import { createGrip, type Grip } from './grip.ts';
 import { leverSound } from './sounds.ts';
+import { isKingStuck } from './stuck.ts';
 import { closing, CLOSES_MS, LANDS_MS, LOOSE_MS, opening, OPENS_MS, PATIENCE_MS, STANDS, TREMBLES_MS, unrest, type Pose } from './times.ts';
 
 export interface Point {
@@ -42,6 +46,10 @@ export interface Host {
   /** The box around the board. */
   box: HTMLElement;
   king(): Square;
+  /** The position on the board. */
+  fen(): string;
+  /** A move ahead can be made now: the king may be held for that. */
+  ahead(): boolean;
   /** Black sits in front. */
   black(): boolean;
   /** The 3D board, when it is the one that is seen. */
@@ -94,6 +102,14 @@ export function watchKing(host: Host): () => void {
   let pose: Pose = STANDS;
   let frame = 0;
 
+  /** The last answer: a finger asks once for every picture. */
+  let known: { fen: string; stuck: boolean } | undefined;
+  const sleeps = (): boolean => {
+    const fen = host.fen();
+    if (known?.fen !== fen) known = { fen, stuck: isKingStuck(fen, host.black() ? 'b' : 'w') };
+    return !known.stuck || host.ahead();
+  };
+
   const rest = (): void => {
     state = { name: 'rest' };
     grip = undefined;
@@ -129,6 +145,8 @@ export function watchKing(host: Host): () => void {
       case 'rest':
         return;
       case 'held': {
+        // The bot has moved meanwhile, and the king can go somewhere.
+        if (sleeps()) return rest();
         const held = now - state.at;
         const { size } = body.king();
         const gone = (state.now.x - state.from.x) / size;
@@ -208,6 +226,7 @@ export function watchKing(host: Host): () => void {
   };
 
   const begin = (event: PointerEvent): void => {
+    if (sleeps()) return;
     const stage = host.stage();
     const canvas = box.querySelector<HTMLElement>('.board3d canvas');
     const made = stage && canvas ? deepBody(stage, canvas, host.king(), host.black()) : flatBody(box, host.king(), host.black());

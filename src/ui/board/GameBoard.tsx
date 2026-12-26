@@ -42,8 +42,9 @@ export function GameBoard({ waiting, track, ply, king, children, ...board }: Gam
   const black = board.orientation === 'black';
   // The secret of the hidden mode comes when a game begins. Without it the game is whole.
   const box = useRef<HTMLDivElement>(null);
-  const secret = useRef({ king, black, shown });
-  secret.current = { king, black, shown };
+  const now = { king, black, shown, fen: board.fen, ahead: board.premove === true && board.turnColor !== board.orientation };
+  const secret = useRef(now);
+  secret.current = now;
   useEffect(() => {
     if (!TRIAL || !king) return;
     let stop: (() => void) | undefined;
@@ -54,6 +55,8 @@ export function GameBoard({ waiting, track, ply, king, children, ...board }: Gam
         stop = watchKing({
           box: box.current,
           king: () => secret.current.king ?? king,
+          fen: () => secret.current.fen,
+          ahead: () => secret.current.ahead,
           black: () => secret.current.black,
           stage: () => (secret.current.shown ? stage.current : undefined),
         });

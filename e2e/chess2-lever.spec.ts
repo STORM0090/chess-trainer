@@ -69,6 +69,24 @@ async function topple(page: Page, king: Place, size: number, way = 1): Promise<v
   await one.up();
 }
 
+/** The game stands where White may castle: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6. */
+async function castlingGame(page: Page): Promise<void> {
+  await scriptedBot(page, ['e7e5', 'b8c6', 'g8f6']);
+  await finishGame(page);
+  await newGame(page);
+  for (const [i, move] of ['e2e4', 'g1f3', 'f1c4'].entries()) {
+    await playMove(page, move, 'white');
+    await expect(page.locator('.movelist-item')).toHaveCount(2 * i + 2);
+  }
+}
+
+/** White has castled, and no lever was in the way. */
+async function castled(page: Page): Promise<void> {
+  await expect(page.locator('.movelist-item').nth(6)).toHaveText(/O-O/);
+  expect(await state(page)).toBeNull();
+  await expect(page.locator('.lever-stage')).toHaveCount(0);
+}
+
 const isOpen = (page: Page) => expect.poll(() => state(page), { timeout: 30_000 }).toBe('open');
 
 async function atHome(page: Page): Promise<void> {
@@ -195,16 +213,71 @@ test('a game before the first finished one holds no secret, nor does a quick swi
   await expect(page.locator('.board piece.king.white:not(.ghost)')).toHaveAttribute('style', /^(?!.*rotate)/);
 });
 
+test('a king who can move is held for long and dragged two squares: he castles', async ({ page }) => {
+  await castlingGame(page);
+  const { king, size } = await kingAt(page);
+  const one = await finger(page);
+  await one.down(king);
+  await page.waitForTimeout(1300);
+  await one.along(king, [king[0] + 2 * size, king[1]]);
+  await page.waitForTimeout(300);
+  expect(await state(page)).toBeNull();
+  await one.up();
+  await castled(page);
+});
+
+test('a king who can move is held for long and let go: he stays chosen, and a tap castles', async ({ page }) => {
+  await castlingGame(page);
+  const { king, size } = await kingAt(page);
+  const one = await finger(page);
+  await one.down(king);
+  await page.waitForTimeout(1300);
+  // He does not even tremble.
+  await expect(page.locator('.board piece.king.white:not(.ghost)')).toHaveAttribute('style', /^(?!.*rotate)/);
+  await one.up();
+  await expect(page.locator('.board square.selected')).toBeVisible();
+  await page.touchscreen.tap(king[0] + 2 * size, king[1]);
+  await castled(page);
+});
+
+test('bullet: a king who is held for long makes his move ahead', async ({ page }) => {
+  await scriptedBot(page, ['e7e5']);
+  await finishGame(page);
+  await page.evaluate(() => (window.holdBot = true));
+  await page.goto('./#/board');
+  await page.goto('./#/play');
+  await page.getByRole('radio', { name: 'Пуля' }).tap();
+  await page.getByRole('radio', { name: 'Белые' }).tap();
+  await button(page, 'Начать партию').tap();
+  await playMove(page, 'g1f3', 'white');
+  // He has no legal move, but he may take back whatever the bot takes on d1.
+  const { king, size } = await kingAt(page);
+  const one = await finger(page);
+  await one.down(king);
+  await page.waitForTimeout(1300);
+  await one.along(king, [king[0] - size, king[1]]);
+  await page.waitForTimeout(300);
+  await one.up();
+  expect(await state(page)).toBeNull();
+  await expect(page.locator('.board square.current-premove').filter({ visible: true })).toHaveCount(2);
+});
+
 test.describe('on the 3D board', () => {
   const canvas = (page: Page) => page.locator('.board3d canvas[role=img]');
 
-  /** Where a place over the square e1 is on the page. */
-  async function overKing(page: Page, height: number, near = 0): Promise<Place> {
+  /** Where a place over a square is on the page; the board stands as at first. */
+  async function over(page: Page, square: 'e1' | 'g1', height: number, near = 0): Promise<Place> {
     const box = await canvas(page).boundingBox();
     if (!box) throw new Error('The 3D board is not on the page');
-    const [x, z] = spotOf('e1', false);
+    const [x, z] = spotOf(square, false);
     const [across, down] = project(viewOf(HOME as Camera, 1), [x, height, z + near]);
     return [box.x + across * box.width, box.y + down * box.height];
+  }
+
+  async function open3D(page: Page): Promise<void> {
+    await button(page, '3D-доска').tap();
+    await expect.poll(() => canvas(page).getAttribute('data-rest'), { timeout: 60_000 }).toContain('yaw');
+    await canvas(page).scrollIntoViewIfNeeded();
   }
 
   test('the same lever comes out of the same square', async ({ page }) => {
@@ -212,19 +285,47 @@ test.describe('on the 3D board', () => {
     const problems = watchForErrors(page);
     await finishGame(page);
     await newGame(page);
-    await button(page, '3D-доска').tap();
-    await expect.poll(() => canvas(page).getAttribute('data-rest'), { timeout: 60_000 }).toContain('yaw');
-    await canvas(page).scrollIntoViewIfNeeded();
-    await topple(page, await overKing(page, 0.5), 45);
+    await open3D(page);
+    await topple(page, await over(page, 'e1', 0.5), 45);
     await isOpen(page);
     // The ball stands behind the joint and a little under one square high.
-    const knob = await overKing(page, 0.89, -0.63);
+    const knob = await over(page, 'e1', 0.89, -0.63);
     const one = await finger(page);
     await one.down(knob);
     await one.along(knob, [knob[0], knob[1] + 110]);
     await one.up();
     await atHome(page);
     expect(problems).toEqual([]);
+  });
+
+  test('a king who can move is held for long and swiped: the board turns, as from any other place', async ({ page }) => {
+    test.setTimeout(150_000);
+    await castlingGame(page);
+    await open3D(page);
+    const [king, to] = [await over(page, 'e1', 0.5), await over(page, 'g1', 0.5)];
+    const one = await finger(page);
+    await one.down(king);
+    await page.waitForTimeout(1300);
+    await one.along(king, to);
+    // Long enough for a slow picture.
+    await page.waitForTimeout(2500);
+    expect(await state(page)).toBeNull();
+    await one.up();
+    await expect(button(page, 'Вернуть вид')).toBeEnabled();
+    expect(await state(page)).toBeNull();
+    await expect(page.locator('.movelist-item')).toHaveCount(6);
+  });
+
+  test('a king who can move is held for long and let go: he stays chosen, and a tap castles', async ({ page }) => {
+    test.setTimeout(150_000);
+    await castlingGame(page);
+    await open3D(page);
+    const one = await finger(page);
+    await one.down(await over(page, 'e1', 0.5));
+    await page.waitForTimeout(1300);
+    await one.up();
+    await page.touchscreen.tap(...(await over(page, 'g1', 0)));
+    await castled(page);
   });
 });
 

@@ -1,7 +1,9 @@
+import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { createGrip, GIVES, strained } from '../src/chess2/lever/grip.ts';
 import { ballAt } from '../src/chess2/lever/picture.ts';
 import { LEVER_SOUND_NAMES, synthesiseLever } from '../src/chess2/lever/sounds.ts';
+import { isKingStuck } from '../src/chess2/lever/stuck.ts';
 import { CLOSES_MS, closing, hopOf, LANDS_MS, LOOSE_MS, opening, OPENS_MS, STANDS, tilted, TREMBLES_MS, unrest, type Pose } from '../src/chess2/lever/times.ts';
 import { GAIN } from '../src/platform/sound.ts';
 
@@ -18,6 +20,42 @@ function played(act: (grip: ReturnType<typeof createGrip>, ms: number) => void, 
   }
   return { places, last: places.at(-1) ?? -1, given, grip };
 }
+
+describe('the king over the lever', () => {
+  const after = (...moves: string[]) => {
+    const chess = new Chess();
+    for (const move of moves) chess.move(move);
+    return chess.fen();
+  };
+
+  it('is there at the start of a game, for both sides and whoever is to move', () => {
+    for (const color of ['w', 'b'] as const) {
+      expect(isKingStuck(after(), color)).toBe(true);
+      expect(isKingStuck(after('Nf3'), color)).toBe(true);
+    }
+    expect(isKingStuck(after('e4'), 'b')).toBe(true);
+  });
+
+  it('is not there when the king can castle or step, in his own turn or before it', () => {
+    const moves = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'];
+    expect(isKingStuck(after(...moves), 'w')).toBe(false);
+    expect(isKingStuck(after(...moves, 'Nf6'), 'w')).toBe(false);
+    expect(isKingStuck(after(...moves), 'b')).toBe(false);
+    // Castling and the step beside it are all he has.
+    const castles = 'rnbqk2r/ppppppbp/5np1/8/8/5NP1/PPPPPPBP/RNBQK2R';
+    for (const turn of ['w', 'b']) {
+      expect(isKingStuck(`${castles} ${turn} KQkq - 4 4`, 'w')).toBe(false);
+      expect(isKingStuck(`${castles} ${turn} KQkq - 4 4`, 'b')).toBe(false);
+    }
+  });
+
+  it('counts legal moves only, and may be asked while the other king is in check', () => {
+    // The queen looks at d2 too.
+    expect(isKingStuck(after('d3', 'c5', 'a3', 'Qa5+'), 'w')).toBe(true);
+    expect(isKingStuck(after('Nc3', 'a6', 'Nd5', 'a5', 'Nxc7+'), 'w')).toBe(true);
+    expect(isKingStuck(after('e4', 'e5', 'Bc4', 'a6', 'Bxf7+'), 'w')).toBe(false);
+  });
+});
 
 describe('the feel of the lever', () => {
   it('follows the finger at first, and resists more and more after that', () => {
