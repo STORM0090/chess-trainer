@@ -42,6 +42,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, sight and long moves | Sight 3, why a long move is cut short, what the player is told, the king, the land behind the haze, what the bot had to learn |
 | Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog, how the haze keeps its secrets |
 | Chess 2, the lever and the look (stage 3) | The merge of M13 and T2, the haze that opens in a round front, no flat map, how the king falls, the two doors, what stays out of the trainer |
+| Chess 2, the turned board (prototype) | Why nothing of it exists before the mate, how two boards become one, how the pieces fall, what is computed when |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1272,6 +1273,26 @@ the place of the map says so and offers another try; the battle is saved as befo
   neither in the start nor in the offline list; they come when a game begins after the first finished one, or in "Ещё". Without a network nothing is shown.
   A style sheet that several of these files share gets its name from the source file: hence `chess2-lever.css`. `npm run check:size` catches a file that slips through.
 - **Size.** Precache 1176.8 of 1200 KiB (1173.0 after the merge), start-up scripts 104.9 of 130 kB. Chess 2 is 470 KiB. Limits unchanged.
+
+## Chess 2, the turned board (prototype)
+
+The owner's word of 2026-12-26: the shield, the wires and the lever look foreign and have no chess joke in them. A prototype on a page of its own first
+(`#/chess2/flip`, `src/chess2/flip/`), the game unchanged. Decided without asking:
+
+- **The secret is made after the mate, not before.** No listener, no canvas, no work while the game goes on, so it cannot cost a move. The game of the page is a position
+  in which every one of the 27 moves of White is answered by mate; a test plays them all.
+- **One picture over the page.** A second canvas shows the same board at the same place, point for point, and takes over from the board of the trainer. So neither
+  `stage.ts` nor `scene.ts` had to learn anything. It is not modal until the first screw is touched.
+- **The board steps back when the screws come.** At full width the near corners are 10 points from the edge of the screen, where Android takes a swipe for "back".
+- **Winding, not angle.** The camera moves while a finger turns a screw, so the change of direction of the finger counts as well as the angle around the screw (`winding.ts`).
+- **The sea is drawn by the shaders of the sea map as they are.** They get the camera, the lamp, the eye and the sun as seen from the back of the board.
+- **The fall is a small simulation of its own** (`bodies.ts`): fixed steps of 1/240 s, a seed, balls against the table and against each other, sleep. The board drives everybody
+  out of its way before it lands. About 1 ms of work in a picture on the desktop; the same start always gives the same fall.
+- **Everything heavy is computed in the silence after the mate**: the relief and the ripples of the sea take a quarter of a second, the sounds as much. Before that they fell into the
+  turning of the screws. The sea is drawn once in a corner of the picture, or the graphics chip would finish its programs in the middle of the flight.
+- **Measured on the desktop** at the size and density of the S24, the processor made two times slower: no picture of the flight took over 5 ms. Not measured on the phone;
+  the last line of the scene tells it there.
+- **Size.** Precache 1176.4 of 1200 KiB, start-up scripts 105.2 of 130 kB. Chess 2 is 525 KiB. Limits unchanged.
 
 ## Known open points
 
