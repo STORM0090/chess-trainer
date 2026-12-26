@@ -1,0 +1,1 @@
+import{t as e}from"./jsxRuntime-Dtjot19O.js";function t({label:t,names:n,texts:r,chosen:i,choose:a,kind:o,picture:s}){return e(`div`,{class:o,role:`radiogroup`,"aria-label":t,children:n.map(t=>e(`button`,{type:`button`,role:`radio`,"aria-checked":t===i,class:`button${t===i?` button-chosen`:``}`,onClick:()=>a(t),children:[s?.(t),r[t]]},t))})}export{t};
