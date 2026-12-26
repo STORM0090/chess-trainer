@@ -1,0 +1,1 @@
+import{t as e}from"./build-info-DfSNX2R2.js";var[t,n]=[`${e}#door`,`${e}#door-photo`],r=e=>{try{return localStorage.getItem(e)}catch{return null}},i=(e,t)=>{try{localStorage.setItem(e,t)}catch{}},a=()=>r(t)!==null,o=()=>i(t,`1`),s=()=>r(n)??void 0,c=e=>i(n,e);function l(){try{localStorage.removeItem(t),localStorage.removeItem(n)}catch{}}export{c as a,o as i,s as n,l as r,a as t};
