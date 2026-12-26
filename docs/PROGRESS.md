@@ -62,7 +62,7 @@ scripts 124.6 of 130 kB, precache 1151 of 1200 KiB. The owner released it as
 `v0.12.0` on 2026-12-25. The owner installed the APK 0.12.0 over 0.11.0 on 2026-12-26: everything works.
 
 Step 11, on the owner's "ok" of 2026-12-26: M13, then T2, each on its own branch. **Before a merge into `main` the owner gets a checklist for the
-phone; a release only on the owner's word.** M13 is built on `m13`: 586 unit tests, start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
+phone; a release only on the owner's word.** M13 is built on `m13`: 592 unit tests, reviewed by a fresh context (two faults with two open tabs, fixed), start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
 **Next: the owner's pass of `docs/QA/M13.md`; T2 on `traps-2`** (begins with the trap lines on demand).
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).

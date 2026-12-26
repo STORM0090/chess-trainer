@@ -44,6 +44,8 @@ const untouched = (): StormPiece => ({ taken: { p: 0, n: 0, b: 0, r: 0, q: 0 }, 
 export const stormPiece = ({ pieces }: StormState, start: Start): StormPiece => pieces[start] ?? untouched();
 
 export const totalOf = ({ taken }: StormPiece): number => CAPTURED.reduce((sum, kind) => sum + taken[kind], 0);
+/** What all the pieces took together. */
+export const totalOfAll = ({ pieces }: StormState): number => Object.values(pieces).reduce((sum, piece) => sum + totalOf(piece), 0);
 
 /** What was captured most often, at most two kinds; of equal numbers the more valuable comes first. */
 export function favourites({ taken }: StormPiece): { kind: Capture; count: number }[] {

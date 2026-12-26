@@ -968,6 +968,9 @@ Built on 2026-12-26. The plan is in `docs/PLAN.md`, "M13"; this is what it did n
 - **The other pieces have no counter on the screen**, only the numbers in the list; so it is always clear which one counts.
 - **Totals** hold five numbers (pawns to queens) and the best game, no dates and no list of games.
 - **Two tabs**: the change is made to what is stored in the database, in one transaction, not to what the page remembers. A game finished in another tab stays counted.
+  A change that could not be written waits in a list for the next write; the page never writes its whole memory over the database. An import asks the database what is there
+  just before it replaces everything. (Review by a fresh context, 2026-12-26: before that, any failed write, or an old file loaded in a tab left open, could take back the games of another tab.)
+  The import says when the numbers stay and when the file has fewer. Left as it is: 0.12.0 still open in a tab, importing a file there, removes the numbers.
 - **Format 12** of the progress file: `storm` with the active piece and a record for each piece with which something was done
   (`tests/fixtures/backup-format-12.json`, from the real build). Numbers that cannot be (a best game of more than 15 captures, or more than the total) make the file
   "damaged", like everywhere else. **A file of format 11 or older knows nothing of StormTrack, so importing it leaves the numbers on the device as they are**, the
