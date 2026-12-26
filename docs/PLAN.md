@@ -297,7 +297,7 @@ worked in below. Each stage still starts only after an "ok".
 | 2 | M9: game review, now also for games with the bot | `m9` | Approved earlier; section "M9" |
 | 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
 | 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23; in `main` |
-| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
+| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models). Built on 2026-12-26 |
 | parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Passed on the S24, in `main` (2026-12-24) |
 | parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Passed on the S24, in `main` (2026-12-24) |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
@@ -336,6 +336,7 @@ file, as now.
 | M11 clocks (measured) | +8 | +0.5 |
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
+| M13 counting, skins, badge (measured, on top of the row above) | +13 | +0.9 |
 | 16 traps | +39 | +11 |
 | M14 winter (measured) | +19 | +1.2 |
 | M15 3D board (measured) | +36 | +0.4 |
@@ -481,6 +482,9 @@ Checklist: the badge beside the board is easy to read on the phone, on both boar
 every capture and only for this piece; a game with captures and a take-back, counted by hand; a game with Black; resignation;
 a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
 export and import.
+
+Built on 2026-12-26. Not in the plan before: the amber mark is on the 3D board too, because the counter under a piece is hardly
+seen from above; the panel after a game says what was added (`docs/DECISIONS.md`, "StormTrack counts (M13)").
 
 ### M14: winter mode
 

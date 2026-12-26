@@ -28,7 +28,8 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M12 styles, M13 StormTrack: the visual part | `m12` | made in a parallel chat; passed on the S24 on 2026-12-23. Then, on the owner's word: only the look "Механизм" stays, the style "Реалистичный" is gone. Merged into `main` after `m11` (2026-12-24), `v0.12.0` (2026-12-25); iPad and Windows not checked. The format of the progress file is 9 |
 | M14 winter mode | `m14` from `m12` | parallel chat. Built and reviewed by a fresh context on 2026-12-23; on 2026-12-24, on the owner's word, uneven prints with lumps of snow, reviewed again. Passed on the S24 as a part of M15, merged into `main` after `m12` (2026-12-24), `v0.12.0` (2026-12-25); iPad and Windows not checked. The format of the progress file is 10 |
 | M15 3D board | `m15` from `m14` | parallel chat. Built and reviewed by a fresh context on 2026-12-23, uneven prints on 2026-12-24, reviewed again; passed on the S24 (2026-12-24). At the merge the move ahead came to the 3D board. Merged into `main` after `m14` (2026-12-24), `v0.12.0` (2026-12-25) on the owner's word after the list of checks for the site root; iPad and Windows not checked. The format of the progress file is 11 |
-| Traps T2 | none | plan approved; after the owner has read T1. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
+| M13 StormTrack counts | `m13` from `main` | built on 2026-12-26, waits for the owner's checklist `docs/QA/M13.md`. The format of the progress file is 12 |
+| Traps T2 | `traps-2` | the owner's "ok" of 2026-12-26, after M13. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
 ## Next
@@ -58,8 +59,11 @@ is in `main` (2026-12-24). 386 unit tests, 40 browser tests; start-up scripts 12
 952 of 1200 KiB. Step 10, the owner's order of 2026-12-24: `m12`, `m14` and
 `m15` into `main`, one after the other, each with `main` taken in and green checks; done on 2026-12-24. 573 unit tests; start-up
 scripts 124.6 of 130 kB, precache 1151 of 1200 KiB. The owner released it as
-`v0.12.0` on 2026-12-25. **Next: the owner installs the APK 0.12.0 over 0.11.0 and looks at the 3D board in it (the WebView of Android
-has not shown it to anybody yet). After that, on the owner's word, M13 and T2** (T2 begins with the trap lines on demand).
+`v0.12.0` on 2026-12-25. The owner installed the APK 0.12.0 over 0.11.0 on 2026-12-26: everything works.
+
+Step 11, on the owner's "ok" of 2026-12-26: M13, then T2, each on its own branch. **Before a merge into `main` the owner gets a checklist for the
+phone; a release only on the owner's word.** M13 is built on `m13`: 586 unit tests, start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
+**Next: the owner's pass of `docs/QA/M13.md`; T2 on `traps-2`** (begins with the trap lines on demand).
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
@@ -95,6 +99,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 - 2026-12-23: texts of T1 read, passed on the S24; `traps-1` merged into `main` without a release. M11 built on `m11`.
 - 2026-12-24: `m11`, `m12`, `m14`, `m15` merged into `main`, with the move ahead on the 3D board.
 - 2026-12-25: `v0.12.0`: T1, M11, the visual part of M12 and M13, M14, M15.
+- 2026-12-26: APK 0.12.0 installed over 0.11.0, everything works. M13 (StormTrack counts) built on `m13`.
 
 ## Working notes
 
