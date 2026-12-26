@@ -289,7 +289,7 @@ resigned game does; for Black the piece is the mirror one (g1, g8); skins show o
 screen (the style "Реалистичный", which would have shown them too, was taken out later); bullet does not move the bot level. The owner's six corrections are
 worked in below. Each stage still starts only after an "ok".
 
-`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`. Order of the next stages:
+`v0.9.0` is installed on the S24 and works; M10 is in `main` as `v0.10.0`, M9 as `v0.11.0`; T1, M11, M12, M14 and M15 as `v0.12.0` (2026-12-25). Order of the next stages:
 
 | # | Stage | Branch | Why here |
 | --- | --- | --- | --- |
@@ -297,11 +297,11 @@ worked in below. Each stage still starts only after an "ok".
 | 2 | M9: game review, now also for games with the bot | `m9` | Approved earlier; section "M9" |
 | 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
 | 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23; in `main` |
-| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models) |
+| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models). In `main` since 2026-12-26 |
 | parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Passed on the S24, in `main` (2026-12-24) |
 | parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Passed on the S24, in `main` (2026-12-24) |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
-| in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand |
+| in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand. Both in `main` since 2026-12-26 |
 
 Since 2026-12-23 the visual part of M12 and M13, M14 and M15 are made in a parallel chat (branches `m12`, `m14`, `m15`,
 each from the one before); on the owner's word all of it went into `main` after M11, on 2026-12-24.
@@ -336,6 +336,7 @@ file, as now.
 | M11 clocks (measured) | +8 | +0.5 |
 | M12 five new piece sets, boards in CSS | +125 | +1 |
 | M13 renderer 8, knight model 49, screen 12 | +69 | 0 (loaded with the screen) |
+| M13 counting, skins, badge (measured, on top of the row above) | +13 | +0.9 |
 | 16 traps | +39 | +11 |
 | M14 winter (measured) | +19 | +1.2 |
 | M15 3D board (measured) | +36 | +0.4 |
@@ -482,6 +483,9 @@ every capture and only for this piece; a game with captures and a take-back, cou
 a closed game; change the piece and back; turning is smooth and the phone stays cool; the number after
 export and import.
 
+Built on 2026-12-26. Not in the plan before: the amber mark is on the 3D board too, because the counter under a piece is hardly
+seen from above; the panel after a game says what was added (`docs/DECISIONS.md`, "StormTrack counts (M13)").
+
 ### M14: winter mode
 
 The owner's task of 2026-12-23. The winter is on by itself from 1 December to 15 January; it can be switched off in the
@@ -596,7 +600,7 @@ after the mistake. Stockfish 19.0.1, full network, 2,000,000 nodes; the label by
   texts and sources come when a trap is opened. Offline everything still works from the precache. **The limit
   of the start-up scripts stays 130 kB, it is not raised**; after T1 they are at 120.3 kB. That also holds for M11,
   which comes before T2. Tests: a trap page, Learn, a review and the bot practice offline after a fresh
-  install; the size check.
+  install; the size check. **Done on 2026-12-26** (102.1 kB before the new traps; `docs/DECISIONS.md`, "New traps, T2").
 - Each batch: 8 trap files with texts in `docs/explanations/`, a review by a fresh context, then
   the owner reads. **Into `main` only after the owner's "ok".** The counting script joins `scripts/`
   with T1, so the numbers can be repeated. The CI workflows get the branch names `traps-*`.

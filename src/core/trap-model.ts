@@ -2,7 +2,8 @@
 
 import { Chess, DEFAULT_POSITION, type Square } from 'chess.js';
 import { parseMovetext, sideOfPly, type MoveMark, type Side } from '../../shared/movetext.ts';
-import type { Expect, LineExplanation, LineResult, LineTag, TrapFile } from '../../shared/trap-types.ts';
+import type { AppResult, AppTrap } from '../../shared/trap-index.ts';
+import type { Expect, LineExplanation, LineTag } from '../../shared/trap-types.ts';
 import type { PromotionPiece } from './chess-helpers';
 
 export const START_FEN = DEFAULT_POSITION;
@@ -35,7 +36,7 @@ export interface CompiledLine {
   main: boolean;
   expect: Expect;
   steps: Step[];
-  result: LineResult | undefined;
+  result: AppResult | undefined;
   /** The reviewed Russian text about the line, when it is written. */
   explanation: LineExplanation | undefined;
 }
@@ -50,7 +51,7 @@ export interface Exercise {
 }
 
 export interface CompiledTrap extends Exercise {
-  file: TrapFile;
+  file: AppTrap;
   main: CompiledLine;
 }
 
@@ -84,7 +85,7 @@ function compileLine(moves: string): Step[] {
   });
 }
 
-export function compileTrap(file: TrapFile): CompiledTrap {
+export function compileTrap(file: AppTrap): CompiledTrap {
   const lines: CompiledLine[] = file.lines.map((line, index) => ({
     index,
     startFen: START_FEN,

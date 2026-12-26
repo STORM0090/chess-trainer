@@ -29,10 +29,12 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
+| New traps, T2 | Lines on demand, what of a trap file goes into the app, places and lines of the eight traps |
 | Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
 | The 3D board (M15) | Where it is, what a tap means, the camera, how it is drawn, what it costs, format 11, the merge with M11 |
+| StormTrack counts (M13) | What counts and when it is written, the mark, the badge, skins, format 12 |
 | Chess 2, the prototype of the duel (stage 1) | Where the code is, how it stays apart from the trainer, what the document left open, what the measurements say |
 | Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
 | Chess 2, the showcase in 3D | Where the models come from, how the picture is made, what was decided without the owner |
@@ -734,6 +736,29 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
   T2 of the same size would leave about 3 kB. Owner's decision (2026-12-23): the limit is not raised; the lines
   of the traps load on demand before T2 (`docs/PLAN.md`, "16 new traps").
 
+## New traps, T2 (2026-12-26)
+
+- **The start gets an index, not the traps.** `shared/trap-index.ts` makes it from the trap files, a small plugin in
+  `vite.config.ts` puts it into the build as `virtual:trap-index`: id, title, kind, side, stage, order, batch, reliability and the length of
+  the chain, which the plan of a session needs. No generated file to keep up to date. Each trap is a file of its own, loaded by
+  `useTrap` / `loadTrap` (`src/content/traps.ts`) and kept in memory; the service worker installs all of them.
+- **The session waits for all its traps before it starts.** An item that cannot be played is marked as finished for good, so a file that
+  is late or does not come must not look like that. When a file does not come, the screen says so and offers to start again.
+- **Only what the app reads goes into the app** (`appTrap`): no sources, notes, English texts or engine details. That saved about 45 KiB of
+  the precache; without it the eight traps would have left 9 KiB of the 1200. The files in `content/traps/` are unchanged.
+- **The page of the very first visit is not served by the service worker** (as before, it is so for every part that loads later):
+  whoever goes offline without starting the app again gets the message with the button. From the second start on everything is there.
+- **Places.** Stage 1: the two pins of a queen (`scandinavian-qc6`, `center-game-qc3`), one blow each; the other six in stage 5, the two
+  beautiful ones last. All after the old ones (T1).
+- **Titles.** Only "Greco's Trap" is a name from a source (Wikipedia, Giuoco Piano: 9...Bxc3 after the games of Greco); the move 10.Ba3 is James
+  Aitken's, by the same article. The other seven are descriptions, and the note in the file says so.
+- **One label differs from the plan:** Greco is "risky", not "solid": after 8...Bxc3 9.d5 White has -0.26.
+- **The main line follows what players of 800 to 1200 answer most often** (Vienna 4...Qd6, Scotch 7...c5), except in the Modern Defence, where
+  6...Kf6 allows the mate; 6...Ke8 and 6...Kf8 lose the queen and are lines of their own.
+- **Review of the texts by a fresh context** (2026-12-26): 75 texts; six with an error, all corrected ("the best is to take the bishop" was not the best; squares missing
+  in the mate; "the only defence"). Its claims were checked with chess.js before the change.
+- The counts of the plan were repeated with `npm run count:traps`: the same numbers.
+
 ## Clocks, take-back, hints, a move ahead (M11)
 
 Approved in `docs/PLAN.md`, "M11"; built 2026-12-23. What the plan did not say:
@@ -793,8 +818,7 @@ Built in a parallel chat, before M11, on the owner's word. The plan and the mock
   (`npm run build:knight`). It draws only while something moves. Without WebGL there is the flat piece of
   the classic set.
 - **The counter of StormTrack** (`src/ui/piece3d/storm/`) is a file of its own, loaded when it is wanted. Until M13
-  counts, it can be seen on the pieces screen with a switch and the example number 147, and only where the test clock
-  is: previews and test builds (`TRIAL` in `build-info.ts`).
+  counts, it could be seen on the pieces screen with a switch and the example number 147, in previews and test builds only.
 - **Sizes** after the choice, with T1: precache 1,084 of 1,200 KiB (before: 1,123 without T1), start-up scripts
   122.1 of 130 kB. The budget is not raised.
 - **Every working folder has its own port for the browser tests**, and a server that is already running is
@@ -892,9 +916,8 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   not active.
 - **One look for all styles**: wood, as on the screen "Фигуры". The styles of M12 are flat pictures; five sets of 3D pieces would be a stage
   of their own.
-- **StormTrack**: until M13 the king's knight of the player stands on "Механизм" with the example 147, in previews only (`TRIAL`).
-  `src/core/track.ts` follows the piece through the moves of the game, so a take-back brings it back too. M13 has to put the
-  chosen piece and its count there (`useStorm` in `GameBoard.tsx`).
+- **StormTrack**: `src/core/track.ts` follows the piece through the moves of the game, so a take-back brings it back too. Until M13 it
+  was the king's knight with the example 147, in previews only.
 - **The winter** takes the same numbers as the usual board (`src/core/snow.ts`). On the ground lies a cloth with the heights of
   `winter/ground.ts`, on a piece everything that looks up is white. From straight above nothing else would be seen of it, and White would look
   like Black: so above the foot the snow goes as the camera comes over the board (between 60 and 75 degrees; the first view has 52).
@@ -951,6 +974,39 @@ The owner's rules are in `docs/PLAN.md`, "M15: the 3D board". What they left ope
   have made with a 3D board that is opened anew: lumps that stay, a foot that is not followed, a step that is not drawn. Eleven more faults put in on purpose are all found.
 - **Sizes**: precache 1,142 KiB (M14: 1,104), the limit of 1,200 is not raised; start-up scripts 123.7 of 130 kB (M14: 123.3). The
   board is a file of 33 kB (14 gzipped), loaded with the first tap on "3D"; the pieces, the counter and the snow were there before.
+
+## StormTrack counts (M13)
+
+Built on 2026-12-26. The plan is in `docs/PLAN.md`, "M13"; this is what it did not say.
+
+- **Where it is**: `src/core/storm.ts` (places, numbers), `src/core/track.ts` (`follow`: where a piece is and what it captured),
+  `src/ui/play/useTrack.ts` (the piece in a game), `src/ui/play/StormBadge.tsx` (badge and "+1").
+- **The count comes from the moves of the finished game**, not from events on the way. So a take-back cannot leave a wrong number, and nothing
+  has to be undone. It is written in the same moment as the result of the game. The game belongs to the piece that was chosen when it began.
+- **Nobody counts until the player has chosen a piece.** Then there is no badge and no mark; the screen before a game offers the choice.
+  The button "Больше не считать" ends it, the numbers stay.
+- **All levels and all time controls count**, bullet and games with a hint too: those rules are for the level of the bot, and StormTrack measures nothing.
+- **The name of the piece is its place**: "Конь g1", in a game with Black "Конь g8". The king can be chosen too, it captures as well.
+- **The mark** is an amber round sign in a corner of the square: top right on the usual board (the numbers of the ranks are on the left), near right on the 3D board,
+  where the piece itself hides the far side. The hints are green rings and arrows, so it cannot be taken for one. It was planned for the
+  usual board only; from above the counter under the piece is hardly seen, so the 3D board has it too (`MARK.storm`).
+- **The badge** shows the number from before the game, and the new one as soon as the game is over. The drums on the 3D board turn on to the new
+  number then, each forward only. The panel after the game says it in words. The badge stays when the piece was taken.
+- **A pawn that becomes a queen** gets a new counter of the right size on the 3D board, made at that moment; until then the queen stands without.
+- **Skins** are code in the shader of the single piece (`skins.ts`), no pictures: marble, gold, neon, malachite, and the wood of before. Black has its own
+  variant of each. The counter stays brass. A skin belongs to its piece. Skins are not on the boards (the owner's decision).
+- **The other pieces have no counter on the screen**, only the numbers in the list; so it is always clear which one counts.
+- **Totals** hold five numbers (pawns to queens) and the best game, no dates and no list of games.
+- **Two tabs**: the change is made to what is stored in the database, in one transaction, not to what the page remembers. A game finished in another tab stays counted.
+  A change that could not be written waits in a list for the next write; the page never writes its whole memory over the database. An import asks the database what is there
+  just before it replaces everything. (Review by a fresh context, 2026-12-26: before that, any failed write, or an old file loaded in a tab left open, could take back the games of another tab.)
+  The import says when the numbers stay and when the file has fewer. Left as it is: 0.12.0 still open in a tab, importing a file there, removes the numbers.
+- **Format 12** of the progress file: `storm` with the active piece and a record for each piece with which something was done
+  (`tests/fixtures/backup-format-12.json`, from the real build). Numbers that cannot be (a best game of more than 15 captures, or more than the total) make the file
+  "damaged", like everywhere else. **A file of format 11 or older knows nothing of StormTrack, so importing it leaves the numbers on the device as they are**, the
+  same rule as for the exercises from own games. IndexedDB stays at version 4: a new key `storm` in `settings`.
+- **`TRIAL` is gone**: nothing of M13 is shown in previews only, apart from the test clock. (The branch `chess2` has the flag again, for Chess 2 alone.)
+- **Sizes**: precache 1,165 of 1,200 KiB, start-up scripts 125.5 of 130 kB. The limits are not raised.
 
 ## Chess 2, the prototype of the duel (stage 1)
 
@@ -1188,6 +1244,8 @@ the haze. The rules are in `docs/CHESS2.md`, 11.4, the numbers in 11.9. Decided 
   Updated the same day in the lock file only: `cross-spawn` 7.1.2, `terser` 5.51.4, `tar` 7.5.24.
   Left: 10 (6 high, 4 moderate). `tar` is still listed: the fix is in 8.x, and Capacitor CLI
   8.6.2 asks for `^7.5.3`; forcing 8.x under it is not done. `plist` waits for Capacitor too.
+  Before `v0.12.0` (2026-12-25): 5 left (`tar` high; `glob`, `minimatch`, `workbox-build`, `vite-plugin-pwa` moderate), still 0 in
+  what is shipped.
 - The Lichess opening explorer API requires OAuth2 (it answers 401), so there is no frequency
   data for opponent mistakes yet.
 - Reproducibility of verify across machines: confirmed on 2026-11-13. The manual workflow

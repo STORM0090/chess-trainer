@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "id": "scandinavian-qc6",
+  "kind": "trap",
+  "title": {
+    "ru": "Скандинавская защита: связка ферзя",
+    "en": "Scandinavian Defence: the pinned queen"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 1,
+  "order": 7,
+  "stageReason": "One quiet move, but a plain pin on the queen; a reply to 1...d5.",
+  "idea": {
+    "ru": "Ферзь встал на c6 на одну диагональ со своим королём: слон b5 связывает его.",
+    "en": "The queen on c6 stands on one diagonal with its king: the bishop on b5 pins it."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "pin",
+    "fork"
+  ],
+  "batch": 3,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Qxb5 5.Nxb5",
+      "explanation": {
+        "ru": "Слон с b5 нападает на ферзя, а уйти с диагонали ферзь не может: за ним стоит король e8. Если ферзь возьмёт слона, конь c3 заберёт ферзя.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 817,
+        "best": "b8a6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Qxb5 5.Nxb5 c6 6.Nc7+",
+      "explanation": {
+        "ru": "После размена ваш конь с b5 нападает на пешку c7. Если чёрные этого не заметили, он берёт её с шахом и нападает на ладью a8. Здесь пешка ушла на c6, и конь прыгает на c7 так же.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 1025,
+        "best": "e8d8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Bd7 5.Bxc6",
+      "explanation": {
+        "ru": "Чёрные закрыли короля слоном, но ферзь остался под ударом: слон берёт ферзя, его возьмут в ответ. Вы выиграли ферзя за слона.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 759,
+        "best": "b8c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Bg4 5.Qxg4",
+      "explanation": {
+        "ru": "Чёрные в ответ напали на вашего ферзя. Просто возьмите слона g4: чёрный ферзь c6 всё ещё связан и никуда не денется.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 1026,
+        "best": "e7e6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4",
+      "explanation": {
+        "ru": "Ферзь уходит на a5 и не попадает под связку. Вы занимаете центр ходом d4, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 66,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qd8 4.d4",
+      "explanation": {
+        "ru": "Ферзь вернулся домой, ловушки нет. Вы уже вывели коня и ставите пешку на d4: по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 79,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qe6+ 4.Be2",
+      "explanation": {
+        "ru": "Ферзь даёт шах с e6. Закройтесь слоном на e2: потом конь или пешка нападут на ферзя, и по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 120,
+        "best": "g7g6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qe5+ 4.Be2",
+      "explanation": {
+        "ru": "От шаха с e5 закрывает тот же слон на e2. Ферзь стоит в центре, и следующим ходом на него нападёт конь с f3 или пешка с d4: по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 96,
+        "best": "c7c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qd6 4.d4",
+      "explanation": {
+        "ru": "С d6 ферзь не стоит на одной линии с королём, и связать его нечем. Занимайте центр: ход d4, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 61,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6 4.Nd5? Qxd5",
+      "explanation": {
+        "ru": "Так нельзя: конь пошёл на d5 за пешкой c7, но ферзь с c6 просто забирает его. Сначала смотрите на связку: слон на b5.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -683,
+        "best": "g1f3",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Scandinavian Defense (revision 1383150160)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Scandinavian_Defense&oldid=1383150160"
+    },
+    {
+      "label": "Lichess opening name: Scandinavian Defense (B01)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. Wikipedia gives 3...Qa5, 3...Qd6 and 3...Qd8 as the main choices; the punishment of 3...Qc6 is engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 2,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": 61,
+    "reliability": "solid",
+    "problems": []
+  }
+}

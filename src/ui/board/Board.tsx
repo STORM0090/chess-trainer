@@ -40,6 +40,8 @@ export interface BoardProps {
   silent?: boolean;
   /** A hint drawn over the board: `piece` circles one square, `move` draws an arrow. */
   hint?: BoardHint;
+  /** The square of the StormTrack piece: it has a small amber mark. */
+  counts?: Square | undefined;
   /** Snow on squares and pieces, in winter; without it snow only falls. */
   snow?: Snow | undefined;
 }
@@ -69,6 +71,7 @@ function positionConfig(props: BoardProps): Config {
       dests: props.dests as BoardDests,
       showDests: true,
     },
+    highlight: { custom: new Map(props.counts ? [[props.counts, 'storm-mark']] : []) },
     premovable: { enabled: props.premove === true },
   };
 }
@@ -91,7 +94,7 @@ export function Board(props: BoardProps) {
       // Lights the target square under the finger; `:hover` does that for a mouse only.
       jsHover: true,
       animation: { enabled: true, duration: 180 },
-      highlight: { lastMove: true, check: true },
+      highlight: { ...positionConfig(props).highlight, lastMove: true, check: true },
       draggable: { enabled: true, showGhost: true },
       selectable: { enabled: true },
       // The user cannot draw; the app draws hints.

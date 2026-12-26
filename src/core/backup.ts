@@ -32,6 +32,7 @@ import {
   type TacticsState,
   type TestRecord,
 } from './tactics';
+import { CAPTURED, emptyStorm, MOST_IN_A_GAME, SKINS, STARTS, type Skin, type Start, type StormState, type Taken } from './storm';
 import { TOP_LEVEL } from '../../shared/puzzle-types.ts';
 
 export const BACKUP_APP = 'chess-trainer';
@@ -43,12 +44,15 @@ export const BACKUP_APP = 'chess-trainer';
  * (M10) added the switches for sounds and vibration, and the volume of the sounds. Format 8
  * (M11) added the time control of the bot game. Format 9 (M12) added the styles of the
  * pieces and of the board. Format 10 (M14) added the switches of the winter mode. Format 11
- * (M15) added the 3D board and how the player left it turned.
+ * (M15) added the 3D board and how the player left it turned. Format 12 (M13) added the
+ * numbers of StormTrack.
  */
-export const BACKUP_FORMAT = 11;
+export const BACKUP_FORMAT = 12;
 
 /** The first format with exercises from the player's own games. */
 const FORMAT_WITH_OWN = 6;
+/** The first format with the numbers of StormTrack. */
+const FORMAT_WITH_STORM = 12;
 
 export interface BackupFile {
   app: typeof BACKUP_APP;
@@ -97,7 +101,7 @@ function isObject(value: unknown): value is Json {
 }
 
 function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 /** The largest time a Date can hold. Anything above is not a real time. */
@@ -363,7 +367,35 @@ function readTactics(value: unknown): TacticsState | undefined {
   return { level: value.level, test, recent: value.recent, updatedAt: value.updatedAt };
 }
 
+/** Every number must be possible: a best game is a part of the total. */
+function readStorm(value: unknown): StormState | undefined {
+  if (!isObject(value) || !isObject(value.pieces)) return undefined;
+  const isStart = (name: unknown): name is Start => STARTS.includes(name as Start);
+  if (!(value.active === null || isStart(value.active))) return undefined;
+  const storm: StormState = { active: value.active, pieces: {} };
+  for (const [start, piece] of Object.entries(value.pieces)) {
+    if (!isStart(start) || !isObject(piece) || !isObject(piece.taken)) return undefined;
+    const { best, skin } = piece;
+    const counts = piece.taken;
+    if (!CAPTURED.every((kind) => isCount(counts[kind]))) return undefined;
+    const taken = Object.fromEntries(CAPTURED.map((kind) => [kind, counts[kind]])) as Taken;
+    const total = CAPTURED.reduce((sum, kind) => sum + taken[kind], 0);
+    if (!isCount(best) || best > MOST_IN_A_GAME || best > total || (best === 0 && total > 0)) return undefined;
+    if (!SKINS.includes(skin as Skin)) return undefined;
+    storm.pieces[start] = { taken, best, skin: skin as Skin };
+  }
+  return storm;
+}
+
 function readData(value: unknown, format: number): AppData | undefined {
+  const older = readOlder(value, format);
+  if (!older) return undefined;
+  const storm = format < FORMAT_WITH_STORM ? emptyStorm() : readStorm((value as Json).storm);
+  return storm && { ...older, storm };
+}
+
+/** Everything but the numbers of StormTrack. */
+function readOlder(value: unknown, format: number): Omit<AppData, 'storm'> | undefined {
   if (!isObject(value) || !isObject(value.traps) || !Array.isArray(value.games)) return undefined;
   const traps: Record<string, TrapProgress> = {};
   for (const [id, raw] of Object.entries(value.traps)) {
@@ -433,13 +465,14 @@ function withoutOrphans(puzzles: Record<string, PuzzleStat>, own: Record<string,
  * What an import writes. A file of format 5 or older knows nothing about exercises from own
  * games, also when an older build saved it from a database that has them. So it does not
  * remove them: they stay as they are on the device. What the file remembers about one of
- * them (its attempts and card) is used.
+ * them (its attempts and card) is used. The same goes for StormTrack and files before format 12.
  */
 export function importResult(file: { data: AppData; format: number }, current: AppData): AppData {
-  if (file.format >= FORMAT_WITH_OWN) return file.data;
-  const { own, ownRemoved } = current;
+  if (file.format >= FORMAT_WITH_STORM) return file.data;
+  const { own, ownRemoved, storm } = current;
+  if (file.format >= FORMAT_WITH_OWN) return { ...file.data, storm };
   const kept = Object.fromEntries(Object.entries(current.puzzles).filter(([id]) => Object.hasOwn(own, id)));
-  return { ...file.data, own, ownRemoved, puzzles: withoutOrphans({ ...kept, ...file.data.puzzles }, own) };
+  return { ...file.data, storm, own, ownRemoved, puzzles: withoutOrphans({ ...kept, ...file.data.puzzles }, own) };
 }
 
 /**

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { allTraps, getTrap } from '../src/content/traps';
+import { allTraps, getTrap, loadTrap } from '../src/content/traps';
+import { chainLength } from '../src/core/chain';
 import { hintLevelForErrors, judgeMove, knownMistakes, learnQueue } from '../src/core/learn';
 import { commonPrefix, fenAtPly, positionKey, START_FEN } from '../src/core/trap-model';
+
+await Promise.all(allTraps().map(({ id }) => loadTrap(id)));
 
 function trap(id: string) {
   const found = getTrap(id);
@@ -12,7 +15,7 @@ function trap(id: string) {
 describe('trap content in the app', () => {
   it('loads every verified trap, ordered by stage', () => {
     const traps = allTraps();
-    expect(traps.length).toBe(40);
+    expect(traps.length).toBe(48);
     const stages = traps.map((file) => file.stage);
     expect(stages).toEqual([...stages].sort((a, b) => a - b));
     // Inside a stage the `order` field decides: 1, 2, 3 with no gaps and no repeats.
@@ -33,6 +36,24 @@ describe('trap content in the app', () => {
       'early-queen-nd4',
     ]);
     expect(getTrap('no-such-trap')).toBeUndefined();
+  });
+
+  it('knows from the index what the file of the trap says', async () => {
+    expect(await loadTrap('no-such-trap')).toBeUndefined();
+    for (const entry of allTraps()) {
+      const { file, side } = trap(entry.id);
+      expect(entry, entry.id).toEqual({
+        id: file.id,
+        kind: file.kind,
+        title: file.title,
+        side,
+        stage: file.stage,
+        order: file.order,
+        ...(file.batch === undefined ? {} : { batch: file.batch }),
+        reliability: file.verification?.reliability,
+        length: chainLength(trap(entry.id)),
+      });
+    }
   });
 
   it('compiles the main line of the Legal Trap', () => {

@@ -17,7 +17,7 @@ import {
   viewOf,
   type Camera,
 } from '../src/ui/board3d/camera.ts';
-import { trackPiece } from '../src/core/track';
+import { follow } from '../src/core/track';
 import { changed, gone, isMoving, menOf, poseOf, sameMen, settled, spotOf, squareAt, type Man } from '../src/ui/board3d/men.ts';
 import { outlineOf, sightOf, tapOn, type Outline, type Sight, type Standing } from '../src/ui/board3d/pick.ts';
 import { PIECES, shapeOf, type Piece } from '../src/ui/piece3d/pieces.ts';
@@ -404,7 +404,7 @@ describe('a piece that is followed through a game', () => {
   const after = (start: Square, ...sans: string[]) => {
     const chess = new Chess();
     for (const san of sans) chess.move(san);
-    return trackPiece(chess.history({ verbose: true }), start);
+    return follow(chess.history({ verbose: true }), start).at;
   };
 
   it('is where its moves have led it', () => {

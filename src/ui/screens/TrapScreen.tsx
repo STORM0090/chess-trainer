@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Chess, type Square } from 'chess.js';
 import { turnColor, type Dests } from '../../core/chess-helpers';
-import { getTrap } from '../../content/traps';
 import { commonPrefix, fenAtPly, type CompiledTrap } from '../../core/trap-model';
 import { markSeen } from '../../core/progress';
 import { fmt, t } from '../../i18n';
@@ -13,6 +12,7 @@ import { GamesPanel, ProgressPanel } from '../trap/ProgressPanel';
 import { ReliabilityBadge } from '../trap/ReliabilityBadge';
 import { useTrapAccess } from '../trap/access';
 import { LineNotes } from '../trap/LineNotes';
+import { WithTrap } from '../trap/WithTrap';
 import {
   divergenceLabel,
   formatEval,
@@ -23,22 +23,10 @@ import {
 const NO_DESTS: Dests = new Map();
 const AUTOPLAY_MS = 1100;
 
-export function MissingTrap() {
-  return (
-    <div class="screen">
-      <h1 class="screen-title">{t.traps.missing}</h1>
-      <a class="button button-primary" href={routeHref({ name: 'traps' })}>
-        {t.traps.toList}
-      </a>
-    </div>
-  );
-}
-
 /** View mode: step through any line of a trap. Nothing is checked here. */
 export function TrapScreen({ id }: { id: string }) {
-  const trap = getTrap(id);
   // The key resets the position when the user opens another trap.
-  return trap ? <TrapView key={id} trap={trap} /> : <MissingTrap />;
+  return <WithTrap id={id}>{(trap) => <TrapView key={id} trap={trap} />}</WithTrap>;
 }
 
 function TrapView({ trap }: { trap: CompiledTrap }) {
@@ -91,13 +79,13 @@ function TrapView({ trap }: { trap: CompiledTrap }) {
   return (
     <div class="screen board-screen trap-screen">
       <div class="trap-head">
-        <h1 class="screen-title">{trap.file.title.ru}</h1>
+        <h1 class="screen-title">{trap.file.title}</h1>
         <p class="trap-meta">
           <span class={`side-dot side-dot-${trap.side}`} aria-hidden="true" />
           {t.traps.kind[trap.file.kind]} {t.traps.side[trap.side]}
           <ReliabilityBadge reliability={reliability} />
         </p>
-        <p class="trap-idea">{trap.file.idea.ru}</p>
+        <p class="trap-idea">{trap.file.idea}</p>
         {trap.file.rare && <p class="trap-idea hint-text">{t.traps.rare}</p>}
       </div>
 

@@ -33,11 +33,11 @@ export function ProgressPanel({ trap, access }: { trap: CompiledTrap; access: Tr
 
       {!unlocked && (
         <>
-          {blocker && <p>{fmt(t.progress.locked, { title: blocker.title.ru })}</p>}
+          {blocker && <p>{fmt(t.progress.locked, { title: blocker.title })}</p>}
           <p class="hint-text">{t.progress.lockedHelp}</p>
           {blocker && (
             <a class="button" href={routeHref({ name: 'trap', id: blocker.id })}>
-              {blocker.title.ru}
+              {blocker.title}
             </a>
           )}
         </>

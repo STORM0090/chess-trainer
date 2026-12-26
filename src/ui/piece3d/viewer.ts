@@ -2,14 +2,14 @@
 // Draws only while something changes, so a piece that stands still costs no battery.
 
 import { shapeOf, type Piece } from './pieces.ts';
-import { createRenderer, type Colour, type Look, type Renderer } from './renderer.ts';
+import { createRenderer, type Finish, type Look, type Renderer } from './renderer.ts';
 import type { Shape } from './shape.ts';
 import { follow, glide, greeting, isStill, pushed, release, STILL, type Spin, type Touch } from './spin.ts';
 import { watchSize } from '../watch-size.ts';
 
 export interface Viewer {
   /** With a number the piece stands on its StormTrack counter. */
-  show(piece: Piece, colour: Colour, number?: number): void;
+  show(piece: Piece, finish: Finish, number?: number): void;
   close(): void;
 }
 
@@ -37,9 +37,9 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
   let renderer: Renderer | undefined;
   let shown: Awaited<ReturnType<typeof dressed>> | undefined;
   let wanted: string | undefined;
-  let colour: Colour = 'white';
-  /** The colour chosen last. A piece that is still loading comes in this one. */
-  let nextColour: Colour = 'white';
+  let finish: Finish = { colour: 'white', skin: 'wood' };
+  /** Colour and skin chosen last. A piece that is still loading comes in these. */
+  let nextFinish = finish;
   let spin: Spin = calm ? STILL : greeting();
   let finger: number | undefined;
   let touches: Touch[] = [];
@@ -48,7 +48,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
 
   const tick = (now: number): void => {
     if (before > 0 && finger === undefined) spin = glide(spin, Math.min(0.05, (now - before) / 1000));
-    renderer?.draw(spin, colour);
+    renderer?.draw(spin, finish);
     const more = finger === undefined && !isStill(spin);
     before = more ? now : 0;
     frame = more ? requestAnimationFrame(tick) : 0;
@@ -114,7 +114,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
     // A new size empties the picture: it is drawn again at once, before anyone sees that.
     canvas.width = width;
     canvas.height = height;
-    renderer?.draw(spin, colour);
+    renderer?.draw(spin, finish);
   };
 
   start();
@@ -124,9 +124,9 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
   return {
     show(piece, chosen, number) {
       const name = [piece, number].join();
-      nextColour = chosen;
+      nextFinish = chosen;
       if (!renderer || name === wanted) {
-        colour = nextColour;
+        finish = nextFinish;
         wake();
         return;
       }
@@ -135,7 +135,7 @@ export function openViewer(canvas: HTMLCanvasElement, tell: (state: ViewerState)
         .then((made) => {
           if (closing.signal.aborted || wanted !== name) return;
           renderer?.show(made.shape, made.look);
-          colour = nextColour;
+          finish = nextFinish;
           shown = made;
           wake();
           tell('ready');

@@ -1,6 +1,6 @@
 // Russian texts derived from trap data: evaluations, line titles, move numbers.
 
-import type { LineResult } from '../../../shared/trap-types.ts';
+import type { AppResult } from '../../../shared/trap-index.ts';
 import { commonPrefix, type CompiledLine, type CompiledTrap, type Step } from '../../core/trap-model';
 import { localDaysBetween } from '../../core/days';
 import { fmt, t } from '../../i18n';
@@ -31,7 +31,7 @@ function verdict(cp: number): string {
 }
 
 /** A full sentence about how a line ends. */
-export function resultText(result: LineResult | undefined): string {
+export function resultText(result: AppResult | undefined): string {
   if (!result) return '';
   const texts = t.traps.result;
   if (result.end === 'checkmate') return texts.checkmate;
@@ -48,7 +48,7 @@ export function resultText(result: LineResult | undefined): string {
 }
 
 /** The same in two or three words, for the list of lines. */
-export function resultShort(result: LineResult | undefined): string {
+export function resultShort(result: AppResult | undefined): string {
   if (!result) return '';
   const texts = t.traps.result.short;
   if (result.end === 'checkmate') return texts.checkmate;

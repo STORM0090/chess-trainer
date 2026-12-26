@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allTraps, getTrap } from '../src/content/traps';
+import { allTraps, getTrap, loadTrap } from '../src/content/traps';
 import {
   blowDepths,
   chainLength,
@@ -13,6 +13,8 @@ import {
   type ChainState,
 } from '../src/core/chain';
 import { commonPrefix } from '../src/core/trap-model';
+
+await Promise.all(allTraps().map(({ id }) => loadTrap(id)));
 
 function trap(id: string) {
   const found = getTrap(id);

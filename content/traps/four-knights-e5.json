@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "id": "four-knights-e5",
+  "kind": "trap",
+  "title": {
+    "ru": "Дебют четырёх коней: пешка гонит коня",
+    "en": "Four Knights Game: the pawn chases the knight"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 13,
+  "stageReason": "A quiet pawn move, then a double attack by the queen; six setup moves.",
+  "idea": {
+    "ru": "Ход b6 открыл дорогу к ладье a8. Пешка e5 гонит коня, и ферзь с f3 нападает сразу на коня и на ладью.",
+    "en": "The move b6 opened the way to the rook on a8. The pawn on e5 chases the knight, and from f3 the queen attacks the knight and the rook at once."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "fork",
+    "hangingPiece"
+  ],
+  "batch": 3,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Bc5 8.Qf4 Nh5 9.Qf3 g6 10.Qxa8",
+      "explanation": {
+        "ru": "Пешка e5 нападает на коня. Слон c5 отгоняет ферзя на f4, а конь на h5 нападает на него ещё раз. Ферзь отходит на f3 и бьёт сразу f7, коня h5 и ладью a8: от всего не защититься, и ладья ваша.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 739,
+        "best": "e8g8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Nh5 8.Be2 g6 9.Bxh5",
+      "explanation": {
+        "ru": "Конь ушёл на край доски, и слон с e2 нападает на него. Пешка g6 не спасает: слон берёт коня, а если пешка возьмёт слона, ход e6 откроет вашему ферзю ладью h8. По оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 654,
+        "best": "c8b7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Qe7 8.Be3",
+      "explanation": {
+        "ru": "Ферзь с e7 связал вашу пешку e5: она прикрывает короля. Слон на e3 закрывает короля, и пешка снова грозит взять коня f6.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 648,
+        "best": "f6g8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Nd5 8.Qxd5",
+      "explanation": {
+        "ru": "Конь прыгнул на d5, где его никто не защищает: ферзь забирает его и нападает на ладью a8.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 727,
+        "best": "c7c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6 7.e5 Ng8 8.Be3",
+      "explanation": {
+        "ru": "Лучший ответ: конь вернулся на g8, ничего не потеряв. Но ваши фигуры уже в игре, а чёрные дома: по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 371,
+        "best": "f8c5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 d6 7.Bf4",
+      "explanation": {
+        "ru": "Чёрные играют d6: пешка держит поле e5, и сразу прогнать коня не выйдет. Вы выводите слона на f4, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 125,
+        "best": "f8e7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 c5 7.Qd3",
+      "explanation": {
+        "ru": "Чёрные гонят ферзя пешкой c5, он отходит на d3. Но поле d5 чёрные пешкой уже не защитят, туда может встать ваш конь: по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 277,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 exd4 5.Nxd4 Bb4 6.Nxc6 bxc6 7.Bd3",
+      "explanation": {
+        "ru": "Чёрные берут пешкой, а не конём: ваш ферзь на d4 не выходит, и ловушки нет. После размена коней и хода слона на d3 позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 3,
+        "best": "d7d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6 7.e5 Qe7 8.Qe4? Nxe4",
+      "explanation": {
+        "ru": "Так нельзя: ферзь пошёл на e4 нападать на ладью a8, а конь f6 просто забирает его. Пешка e5 была связана и коня не била, поэтому сначала слон на e3.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -845,
+        "best": "c3e4",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Four Knights Game (revision 1391839419)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Four_Knights_Game&oldid=1391839419"
+    },
+    {
+      "label": "Lichess opening name: Four Knights Game: Scotch Variation (C47)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. Wikipedia names 4.d4 as the Scotch Variation; the punishment of 6...b6 is engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 6,
+    "blowMoves": 4,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": 3,
+    "reliability": "solid",
+    "problems": []
+  }
+}

@@ -35,5 +35,8 @@ export const TEST_CLOCK = testClockAllowed(
   import.meta.env.VITE_TEST_CLOCK,
 );
 
-/** Things that are not finished are shown in the same builds and nowhere else. */
+/**
+ * Chess 2 is not finished: it exists in the same builds as the test clock and nowhere else.
+ * The site root and the APK do not know its addresses.
+ */
 export const TRIAL = TEST_CLOCK;

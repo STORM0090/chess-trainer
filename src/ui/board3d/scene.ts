@@ -63,6 +63,8 @@ export interface Scene {
    * that look, and is left out when the chip refuses it.
    */
   shape(name: Figure['shape'], shape: Shape, look?: Look): Promise<void>;
+  /** Changes numbers of the look of a shape. */
+  retell(name: Figure['shape'], values: Look['values']): void;
   /** Whether this shape can be drawn. */
   has(name: Figure['shape']): boolean;
   /** Who sits in front: the letters of the frame go with it. */
@@ -287,6 +289,13 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     },
 
     has: (name) => stock.has(name),
+
+    retell(name, values) {
+      const one = stock.get(name);
+      if (!one?.look) return;
+      Object.assign(one.look.values, values);
+      told.delete(one.program);
+    },
 
     async shape(name, shape, look) {
       const program = look ? makeProgram(gl, MEN_POINTS, menColours(look.code), MAN) : plain;

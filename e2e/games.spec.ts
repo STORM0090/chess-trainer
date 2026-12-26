@@ -60,7 +60,7 @@ test('own games become exercises, and no name is kept', async ({ page }) => {
   await page.getByRole('button', { name: 'Сохранить файл' }).tap();
   const text = await readFile(await (await downloading).path(), 'utf8');
   const file = JSON.parse(text);
-  expect(file.format).toBe(11);
+  expect(file.format).toBe(12);
   const [exercise] = Object.values(file.data.own) as { moves: string; played: string }[];
   expect(exercise).toMatchObject({ moves: 'c6d4 f3f7', played: 'a3' });
   expect(Object.keys(exercise ?? {}).sort()).toEqual(['addedAt', 'fen', 'id', 'loss', 'moves', 'played']);

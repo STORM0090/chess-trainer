@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { PuzzleEntry } from '../../../shared/puzzle-types.ts';
 import { usePuzzles } from '../../content/puzzles';
-import { getTrap } from '../../content/traps';
+import { getTrap, loadTrap } from '../../content/traps';
 import { chainLength, nextChainStep, reviewLine } from '../../core/chain';
 import { sessionProgress, streakState, type SessionItem } from '../../core/daily';
 import { dayKey, type DayKey } from '../../core/days';
@@ -25,6 +25,7 @@ import {
   useStore,
 } from '../../storage/store';
 import { LineDrill, type DrillResult } from '../drill/LineDrill';
+import { Loading } from '../Loading';
 import { PoolNotice, PuzzleHead } from '../puzzle/PuzzleParts';
 import { buildSessionPlan, isPlayable } from '../session/plan';
 import { TrapHead } from '../trap/access';
@@ -66,13 +67,23 @@ function Session({ puzzles }: { puzzles: PuzzleEntry[] }) {
   // It is stored after the first render: a component must not change the store while it
   // renders.
   const [started, setStarted] = useState<{ date: DayKey; index: number; empty: boolean }>();
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const now = appNow();
     const { data } = getStore();
     const day = startSession(buildSessionPlan(data, today(now), puzzles, now));
-    setStarted({ date: day.date, index: nextPlayable(day.date, 0, puzzles), empty: day.session === null });
+    // All its traps first: an item is skipped for good when it cannot be played, not when a file is late.
+    const traps = (day.session ?? []).filter(({ kind }) => kind !== 'puzzle').map(({ id }) => loadTrap(id));
+    let alive = true;
+    Promise.all(traps).then(
+      () => alive && setStarted({ date: day.date, index: nextPlayable(day.date, 0, puzzles), empty: day.session === null }),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
   }, []);
-  if (!started) return <p class="hint">{t.loading}</p>;
+  if (!started) return <Loading failed={failed} />;
   if (started.empty) return <EmptySession />;
   return <SessionItems puzzles={puzzles} date={started.date} first={started.index} />;
 }

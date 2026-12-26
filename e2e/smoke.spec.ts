@@ -16,10 +16,10 @@ test('the list and the View screen work on a phone screen', async ({ page }) => 
 
   await page.goto('./#/traps');
   await expect(page.getByRole('heading', { level: 1, name: 'Ловушки' })).toBeVisible();
-  await expect(page.locator('.trap-card')).toHaveCount(40);
-  await expect(page.getByText('Освоено 0 из 40')).toBeVisible();
+  await expect(page.locator('.trap-card')).toHaveCount(48);
+  await expect(page.getByText('Освоено 0 из 48')).toBeVisible();
   // Only the first trap of the ladder is open for practice.
-  await expect(page.locator('.trap-card-locked')).toHaveCount(39);
+  await expect(page.locator('.trap-card-locked')).toHaveCount(47);
   await expectNoSidewaysScroll(page);
 
   // Viewing is open for every trap, also for a closed one.
@@ -98,7 +98,7 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
   const card = page.locator('.trap-card', { hasText: 'Дурацкий мат' }).first();
   await expect(card).toContainText('Изучена');
   await expect(page.getByText(/Новая ловушка откроется, когда вы повторите «Дурацкий мат»/)).toBeVisible();
-  await expect(page.locator('.trap-card-locked')).toHaveCount(39);
+  await expect(page.locator('.trap-card-locked')).toHaveCount(47);
 
   // The review opens the next day: move the app's clock instead of waiting.
   await page.goto('./#/data');
@@ -133,7 +133,7 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
   expect(download.suggestedFilename()).toMatch(/^chess-trainer-\d{4}-\d{2}-\d{2}\.json$/);
   const path = await download.path();
   const file = JSON.parse(await readFile(path, 'utf8'));
-  expect(file).toMatchObject({ app: 'chess-trainer', format: 11 });
+  expect(file).toMatchObject({ app: 'chess-trainer', format: 12 });
   expect(file.data.traps['fools-mate']).toMatchObject({ chainDepth: 2, reviews: 1 });
   expect(file.data.traps['fools-mate'].masteredAt).not.toBeNull();
 
@@ -169,8 +169,8 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
   await expect(page.getByText('Данные из файла загружены.')).toBeVisible();
   await page.reload();
   await page.getByRole('link', { name: 'Ловушки' }).tap();
-  await expect(page.getByText('Освоено 1 из 40')).toBeVisible();
-  await expect(page.locator('.trap-card-locked')).toHaveCount(38);
+  await expect(page.getByText('Освоено 1 из 48')).toBeVisible();
+  await expect(page.locator('.trap-card-locked')).toHaveCount(46);
 
   // "Я это знаю": the second trap is learned without the chain and the third one opens.
   // The card, not the button of the top block: that one starts the chain.
@@ -184,14 +184,16 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
   await expect(page.getByText(/Вы отметили, что знаете эту ловушку/)).toBeVisible();
   await expect(page.getByText(/Следующее повторение: завтра/)).toBeVisible();
   await page.getByRole('link', { name: 'Ловушки' }).tap();
-  await expect(page.getByText('Освоено 1 из 40')).toBeVisible();
-  await expect(page.locator('.trap-card-locked')).toHaveCount(37);
+  await expect(page.getByText('Освоено 1 из 48')).toBeVisible();
+  await expect(page.locator('.trap-card-locked')).toHaveCount(45);
   await expect(page.getByRole('link', { name: /Детский мат\s*Начать цепочку/ })).toBeVisible();
 
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
 test('the entry test sets the level and puzzles are served by theme', async ({ page }) => {
+  // The whole entry test and more puzzles: some 20 seconds, more on a busy machine.
+  test.setTimeout(60_000);
   const problems = watchForErrors(page);
   const puzzles = await loadPuzzles();
 

@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "id": "greco-trap-ba3",
+  "kind": "trap",
+  "title": {
+    "ru": "Ловушка Греко: слон на a3",
+    "en": "Greco's Trap: the bishop on a3"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 18,
+  "stageReason": "Nine setup moves, two pawns and a rook given away, and the key move is quiet.",
+  "idea": {
+    "ru": "Слон с a3 не даёт чёрному королю рокировать. Пока чёрные едят ладью a1, другая ваша ладья даёт шах по линии e.",
+    "en": "The bishop on a3 stops the black king from castling. While Black takes the rook on a1, your other rook checks on the e-file."
+  },
+  "sacrifice": "rook",
+  "prerequisites": [
+    "pin",
+    "sacrifice"
+  ],
+  "batch": 3,
+  "rare": true,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3? 10.Ba3 Bxa1 11.Re1+ Ne7 12.Bxe7 Qxe7 13.Rxe7+",
+      "explanation": {
+        "ru": "Слон с a3 не даёт королю рокировать. Чёрные съели ладью a1, и другая ваша ладья даёт шах по линии e. Конь закрывает короля, слон берёт коня, ферзь берёт слона, и ладья забирает ферзя. Если король возьмёт ладью, ферзь даст шах с e1 и заберёт слона a1.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 719,
+        "best": "e8e7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3? 10.Ba3 d6 11.Rc1",
+      "explanation": {
+        "ru": "Чёрные закрывают слону дорогу пешкой d6. Ладья уходит с удара и сама нападает на слона c3, по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 429,
+        "best": "c3a5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3 10.Ba3 d5 11.Bb5",
+      "explanation": {
+        "ru": "Лучший ответ: пешка d5 нападает на слона c4. Слон отходит на b5 и связывает коня c6. У чёрных две лишние пешки, но их король застрял в центре: по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 303,
+        "best": "c3a1",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 d5 10.cxb4 dxc4 11.Re1+",
+      "explanation": {
+        "ru": "Чёрные не жадничают, а нападают пешкой на слона c4. Слонов вы меняете, ладья даёт шах, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 3,
+        "best": "c6e7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Bxc3 9.d5",
+      "explanation": {
+        "ru": "Чёрные берут на c3 слоном, а не конём. Не отыгрывайте фигуру сразу: пешка d5 нападает на коня c6. Чёрные впереди по материалу, но позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -26,
+        "best": "c3f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O O-O 9.d5",
+      "explanation": {
+        "ru": "Чёрные рокируют, и король в безопасности: ловушки нет. Пешка d5 нападает на коня c6, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 44,
+        "best": "b4c3",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3 10.Ba3 d5 11.Bxd5? Qxd5",
+      "explanation": {
+        "ru": "Так нельзя: слон берёт пешку d5, а ферзь забирает слона. Уводите слона на b5, там он связывает коня.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -483,
+        "best": "a1c1",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Giuoco Piano (revision 1391899827)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Giuoco_Piano&oldid=1391899827"
+    },
+    {
+      "label": "Lichess opening name: Italian Game: Giuoco Piano, Aitken Variation (C54)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "Wikipedia names 9...Bxc3 \"Greco's trap\" after the games of Gioachino Greco (10.Qb3); 10.Ba3 was proposed by James Aitken. The lines after 10.Ba3 are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 9,
+    "blowMoves": 4,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": -26,
+    "reliability": "risky",
+    "problems": []
+  }
+}

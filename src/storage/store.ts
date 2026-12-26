@@ -30,6 +30,8 @@ import {
 } from '../core/progress';
 import { MAX_OWN, type OwnExercise } from '../core/own-games';
 import type { Grade } from '../core/schedule';
+import { chooseStorm, countStorm, dressStorm, type Skin, type Start, type StormState } from '../core/storm';
+import type { Capture } from '../core/track';
 import {
   newOwnStat,
   applyPuzzleStat,
@@ -276,6 +278,40 @@ export function recordBotGame(level: number, result: GameResult, rated = true): 
   return next;
 }
 
+type StormChange = (storm: StormState) => StormState;
+/** Changes that are not in the database yet. A write that fails leaves them for the next one. */
+let unsavedStorm: StormChange[] = [];
+let stormWrite: Promise<unknown> = Promise.resolve();
+const withUnsaved: StormChange = (storm) => unsavedStorm.reduce((before, change) => change(before), storm);
+
+function changeStorm(change: StormChange): void {
+  setData({ ...state.data, storm: change(state.data.storm) });
+  persist(() => {
+    unsavedStorm.push(change);
+    // One write after the other, so no change is stored twice and their order stays.
+    const write = stormWrite.then(async () => {
+      if (unsavedStorm.length === 0) return;
+      const count = unsavedStorm.length;
+      const stored = await db.changeStorm(withUnsaved);
+      unsavedStorm = unsavedStorm.slice(count);
+      // With the games that were finished in another tab.
+      setData({ ...state.data, storm: withUnsaved(stored) });
+    });
+    stormWrite = write.catch(() => undefined);
+    return write;
+  });
+}
+
+/** This piece counts from now on, or none. */
+export const chooseStormPiece = (start: Start | null): void => changeStorm((storm) => chooseStorm(storm, start));
+
+export const setStormSkin = (start: Start, skin: Skin): void => changeStorm((storm) => dressStorm(storm, start, skin));
+
+/** Adds what a piece captured in a finished game. */
+export function recordStorm(start: Start, captures: Capture[]): void {
+  if (captures.length > 0) changeStorm((storm) => countStorm(storm, start, captures));
+}
+
 /** Records a spaced review of a learned trap. Does nothing when the review is not due. */
 export function recordReview(id: string, grade: Grade): void {
   const now = appNow();
@@ -360,13 +396,22 @@ export function finishSessionItem(date: DayKey, index: number, clean: boolean | 
   persist(() => db.saveDay(next));
 }
 
-/** Replaces everything with imported data. Resolves to `false` when it could not be saved. */
-export async function replaceData(data: AppData): Promise<boolean> {
+/**
+ * Replaces everything with imported data. `make` gets what is on the device now, also from another
+ * tab, for what the import has to leave alone. Resolves to `false` when it could not be saved.
+ */
+export async function replaceData(make: (current: AppData) => AppData): Promise<boolean> {
   // The database of a newer build is not overwritten from here.
   if (state.storage === 'newer') return false;
+  let data = make(state.data);
   if (state.storage === 'saved' || state.storage === 'failed') {
     try {
+      await stormWrite;
+      const stored = await db.loadAll();
+      // After a write that failed this page knows more than the database; of StormTrack it knows what is missing there.
+      data = make(state.storage === 'saved' ? stored : { ...state.data, storm: withUnsaved(stored.storm) });
       await db.replaceAll(data);
+      unsavedStorm = [];
     } catch {
       publish({ ...state, storage: 'failed' });
       return false;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { previousInLadder } from '../shared/ladder.ts';
-import { allTraps } from '../src/content/traps';
+import { allTraps, loadTrap } from '../src/content/traps';
 import { emptyProgress, trapInHand, unlockedIds, type TrapProgress } from '../src/core/progress';
 
 const NOW = new Date(2026, 11, 23, 12).getTime();
@@ -24,10 +24,17 @@ describe('new traps in the ladder', () => {
   const now = allTraps();
   const first = now.filter((trap) => trap.batch === undefined);
 
-  it('is about eight traps put among the first 32', () => {
+  it('is about two deliveries of eight traps put among the first 32', async () => {
     expect(first).toHaveLength(32);
     expect(now.filter((trap) => trap.batch === 2)).toHaveLength(8);
-    expect(now.filter((trap) => trap.rare).map((trap) => trap.id)).toEqual(['tennison-bg6', 'froms-gambit-mate']);
+    expect(now.filter((trap) => trap.batch === 3)).toHaveLength(8);
+    const files = await Promise.all(now.map(({ id }) => loadTrap(id)));
+    expect(files.filter((trap) => trap?.file.rare).map((trap) => trap?.file.id)).toEqual([
+      'tennison-bg6',
+      'froms-gambit-mate',
+      'modern-bxf7',
+      'greco-trap-ba3',
+    ]);
   });
 
   it('never closes a trap that was open before, however far the player had come', () => {
@@ -45,17 +52,29 @@ describe('new traps in the ladder', () => {
     }
   });
 
+  it('closes nothing either for a player who has the traps of the delivery before', () => {
+    const before = now.filter((trap) => (trap.batch ?? 1) <= 2);
+    expect(before).toHaveLength(40);
+    for (let count = 0; count <= before.length; count++) {
+      const ids = before.slice(0, count).map((trap) => trap.id);
+      const traps = byId(ids.map(mastered), ids);
+      const open = unlockedIds(now, traps);
+      expect([...unlockedIds(before, traps)].filter((id) => !open.has(id)), `${count} traps done`).toEqual([]);
+    }
+  });
+
   it('opens a new trap when the one above it is mastered', () => {
     const index = now.findIndex((trap) => trap.id === 'italian-ng5');
     const above = now[index - 1];
-    const below = now[index + 1];
+    const belowAt = now.findIndex((trap, at) => at > index && trap.batch === undefined);
+    const below = now[belowAt];
     if (!above || !below) throw new Error('italian-ng5 stands inside the ladder');
     expect(unlockedIds(now, {}).has('italian-ng5')).toBe(false);
     const open = unlockedIds(now, { [above.id]: mastered(above.id) });
     expect(open.has('italian-ng5')).toBe(true);
     // The old trap below still waits for the old one above, not for the new one between them.
     expect(open.has(below.id)).toBe(true);
-    expect(previousInLadder(now, index + 1)?.id).toBe(above.id);
+    expect(previousInLadder(now, belowAt)?.id).toBe(above.id);
   });
 
   it('goes on with the trap the player is in the middle of, not with a new one above it', () => {
