@@ -3,6 +3,8 @@ import { expectNoSidewaysScroll, playMove, scriptedBot, tapSquare, watchForError
 import { expect, test, type Page } from './test.ts';
 
 test.use({ deviceScaleFactor: 1 });
+// Whole games, and the 3D piece without a graphics chip in CI: up to 30 seconds there.
+test.setTimeout(90_000);
 
 const badge = (page: Page) => page.getByRole('img', { name: /^StormTrack/ });
 const mark = (page: Page) => page.locator('.board square.storm-mark:visible');
@@ -41,10 +43,10 @@ async function total(page: Page, name: string): Promise<string | null> {
   return page.locator('.storm-total').textContent();
 }
 
-/** Where the mark is: its square, by the place on the board as White sees it. */
-async function markedSquare(page: Page): Promise<string> {
-  await expect(mark(page)).toHaveCount(1);
-  return mark(page).evaluate((element) => (element as HTMLElement & { cgKey: string }).cgKey);
+/** One mark, on this square. The board draws it with the next frame after a move. */
+async function expectMarkOn(page: Page, square: string): Promise<void> {
+  const squares = () => mark(page).evaluateAll((all) => all.map((element) => (element as HTMLElement & { cgKey: string }).cgKey));
+  await expect.poll(squares).toEqual([square]);
 }
 
 test('a game with captures and a move taken back is counted once, at its end', async ({ page }) => {
@@ -53,9 +55,9 @@ test('a game with captures and a move taken back is counted once, at its end', a
   await choose(page, 'Конь g1');
   await begin(page);
   await expect(badge(page)).toHaveAccessibleName('StormTrack: Конь g1, взято всего 0');
-  expect(await markedSquare(page)).toBe('g1');
+  await expectMarkOn(page, 'g1');
   await play(page, 'g1f3', 'white');
-  expect(await markedSquare(page)).toBe('f3');
+  await expectMarkOn(page, 'f3');
   await play(page, 'e2e4', 'white');
   await expect(plus(page)).toHaveCount(0);
 
@@ -65,10 +67,10 @@ test('a game with captures and a move taken back is counted once, at its end', a
   await expect(moves(page)).toHaveCount(6);
   await expect(status(page)).toHaveText('Ваш ход');
   await page.getByRole('button', { name: 'Вернуть ход' }).tap();
-  expect(await markedSquare(page)).toBe('f3');
+  await expectMarkOn(page, 'f3');
   await expect(plus(page)).toHaveCount(0);
   await play(page, 'f3d4', 'white');
-  expect(await markedSquare(page)).toBe('d4');
+  await expectMarkOn(page, 'd4');
   // The number is the one before the game until it ends.
   await expect(badge(page)).toHaveText('0');
   await expectNoSidewaysScroll(page);
@@ -88,7 +90,7 @@ test('Black plays with the piece on the other side; a game that is closed does n
   await choose(page, 'Конь g1');
   await begin(page, 'Чёрные');
   await expect(badge(page)).toHaveAccessibleName('StormTrack: Конь g8, взято всего 0');
-  expect(await markedSquare(page)).toBe('g8');
+  await expectMarkOn(page, 'g8');
   await play(page, 'g8f6', 'black');
   await play(page, 'f6d5', 'black');
   // Closed in the middle.
@@ -117,8 +119,6 @@ test('the mark goes when the piece is taken, and what took it is not counted', a
 });
 
 test('every piece keeps its own number, also after a file goes out and comes back', async ({ page }) => {
-  // Two games: some 18 seconds, more on a busy machine.
-  test.setTimeout(60_000);
   await scriptedBot(page, ['b8c6', 'c6d4']);
   await choose(page, 'Конь g1');
   await page.getByRole('radio', { name: 'Золото' }).tap();
