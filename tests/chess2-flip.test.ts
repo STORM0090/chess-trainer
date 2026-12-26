@@ -1,48 +1,32 @@
-import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { BOARD, bodyAt, createWorld, footOf, scatter, TABLE, type Kind } from '../src/chess2/flip/bodies.ts';
-import { answerTo, LOST } from '../src/chess2/flip/lost.ts';
 import { STRAIGHT, taken, turned } from '../src/chess2/flip/space.ts';
 import { FLIP_SOUND_NAMES, knockRecipe, synthesiseFlip } from '../src/chess2/flip/noises.ts';
 import { cook } from '../src/core/sound-synthesis.ts';
 import { GAIN } from '../src/platform/sound.ts';
 import { windingOf } from '../src/chess2/flip/winding.ts';
 import { BLADE, boardAt, drawn, pace, placeOfBoard, placeOfSea, RISES, SLAMS, swordAt, STICKS } from '../src/chess2/flip/times.ts';
+import { GROWN, harbourAt } from '../src/chess2/flip/harbour.ts';
+import { ABOVE, createLens, fit, flatShare, type Look } from '../src/chess2/flip/lens.ts';
+import type { SeaParts } from '../src/chess2/flip/parts.ts';
+import { TURN_SECONDS } from '../src/chess2/flip/turn.ts';
+import { decorOf } from '../src/chess2/world/diorama.ts';
+import { ripples, ripplesInSteps } from '../src/chess2/world/noise.ts';
+import { finish, unhurried, type Steps } from '../src/chess2/world/steps.ts';
+import { HOME, project, viewOf } from '../src/ui/board3d/camera.ts';
 import { menOf, spotOf } from '../src/ui/board3d/men.ts';
 
-describe('the position that is lost', () => {
-  const start = new Chess(LOST);
-  const moves = start.moves({ verbose: true });
-
-  it('lets the king go where he likes, and castle', () => {
-    const own = moves.filter(({ piece }) => piece === 'k').map(({ san }) => san);
-    expect(own).toEqual(expect.arrayContaining(['O-O', 'Kf1', 'Kd2']));
-  });
-
-  it.each(moves.map(({ san }) => san))('%s is answered by mate', (san) => {
-    const game = new Chess(LOST);
-    game.move(san);
-    const answer = answerTo(game);
-    expect(answer).toBeDefined();
-    if (answer) game.move(answer);
-    expect(game.isCheckmate()).toBe(true);
-    // The mated king has no move: the secret can take none away.
-    expect(game.moves()).toEqual([]);
-  });
-
-  it('has every piece that the sea map calls', () => {
-    const men = LOST.split(' ')[0] ?? '';
-    for (const letter of 'KQRBNPkqrbnp') expect(men).toContain(letter);
-  });
-});
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+/** The scholar's mate: Black has lost. */
+const MATE = 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4';
 
 describe('the fall of the pieces', () => {
-  /** Throws all men of a position and waits until they lie. */
-  const fall = (fen: string, seed: number) => {
+  /** Throws all men of a position but the king of the player, and waits until they lie. */
+  const fall = (fen: string, seed: number, black = false) => {
     const bodies = menOf(fen, undefined)
-      .filter(({ kind, white }) => kind !== 'k' || !white)
+      .filter(({ kind, white }) => kind !== 'k' || white === black)
       .map(({ kind, square }) => {
-        const [x, z] = spotOf(square, false);
+        const [x, z] = spotOf(square, black);
         return bodyAt(kind, [x, 0, z], STRAIGHT);
       });
     const world = createWorld(bodies);
@@ -57,7 +41,7 @@ describe('the fall of the pieces', () => {
   };
 
   it.each([1, 2, 3, 4, 5, 6])('ends beside the board, on the table and soon (%i)', (seed) => {
-    const { world, seconds, hits } = fall(seed % 2 ? LOST : 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', seed);
+    const { world, seconds, hits } = fall(seed % 2 ? MATE : START, seed, seed > 3);
     expect(world.still).toBe(true);
     expect(seconds).toBeLessThan(4.5);
     expect(hits, 'it is heard').toBeGreaterThan(40);
@@ -72,7 +56,7 @@ describe('the fall of the pieces', () => {
   });
 
   it('is the same every time', () => {
-    const [a, b] = [fall(LOST, 3), fall(LOST, 3)];
+    const [a, b] = [fall(MATE, 3), fall(MATE, 3)];
     expect(a.world.bodies).toEqual(b.world.bodies);
   });
 
@@ -191,5 +175,106 @@ describe('the sounds', () => {
     const knock = loudest(cook(knockRecipe('k', 2, false), RATE));
     expect(4 * knock * GAIN.normal).toBeLessThan(0.9);
     expect(loudest(cook(knockRecipe('p', 0, false), RATE))).toBeLessThan(knock / 2);
+  });
+});
+
+describe('the board that takes the place of the board of the game', () => {
+  /** A canvas of which only the size is asked. */
+  const page = (clientWidth: number, clientHeight: number) => ({ clientWidth, clientHeight, width: 300, height: 150 }) as HTMLCanvasElement;
+  const at = (look: Look, wide: number, [x, z]: readonly [number, number]) => {
+    const lens = createLens(page(wide, wide), look);
+    lens.focus();
+    return lens.onPage([x, 0, z]);
+  };
+
+  it.each([false, true])('from straight above every square lies where the flat board has it (Black in front: %s)', (black) => {
+    const wide = 384;
+    for (const [square, column, row] of [['a1', 0, 7], ['e4', 4, 4], ['h8', 7, 0], ['c7', 2, 1]] as const) {
+      const [x, y] = at([0, ABOVE, 1, 0, 0, wide / 2, wide / 2, wide * flatShare()], wide, spotOf(square, black));
+      const [across, down] = black ? [7 - column, 7 - row] : [column, row];
+      expect(x).toBeCloseTo((across + 0.5) * (wide / 8), 0);
+      expect(y).toBeCloseTo((down + 0.5) * (wide / 8), 0);
+    }
+  });
+
+  it('is seen as the 3D board of the game was', () => {
+    const [camera, wide] = [{ yaw: 0.3, pitch: 0.7, zoom: 1.2, x: 0.4, z: -0.2 }, 384];
+    const [x, y] = at([camera.yaw, camera.pitch, camera.zoom, camera.x, camera.z, wide / 2, wide / 2, wide], wide, [1.5, 2.5]);
+    const [across, down] = project(viewOf(camera, 1), [1.5, 0, 2.5]);
+    expect(x).toBeCloseTo(across * wide, 1);
+    expect(y).toBeCloseTo(down * wide, 1);
+  });
+
+  it('stays where it is when the canvas gets the whole page', () => {
+    const small = at([0, HOME.pitch, 1, 0, 0, 192, 192, 384], 384, [-3.5, 3.5]);
+    // The board of the game began 219 points below the edge of the page.
+    const lens = createLens(page(384, 824), [0, HOME.pitch, 1, 0, 0, 192, 192 + 219, 384]);
+    lens.focus();
+    const [x, y] = lens.onPage([-3.5, 0, 3.5]);
+    expect([x, y - 219].map(Math.round)).toEqual(small.map(Math.round));
+  });
+
+  it('goes where it is sent without swinging past it', () => {
+    const lens = createLens(page(384, 384), [0, ABOVE, 1, 0, 0, 192, 192, 384]);
+    lens.goal[1] = HOME.pitch;
+    let before = ABOVE;
+    for (let i = 0; i < 180; i++) {
+      lens.steer(1 / 60);
+      expect(lens.now[1]).toBeLessThanOrEqual(before);
+      expect(before - lens.now[1]).toBeLessThan(0.05);
+      before = lens.now[1];
+    }
+    expect(lens.now[1]).toBeCloseTo(HOME.pitch, 2);
+  });
+
+  it('has as many points as the screen, but no more than a tablet can hold', () => {
+    const [phone, tablet] = [page(384, 824), page(1024, 1366)];
+    expect(fit(phone, 2.25)).toBe(true);
+    expect([phone.width, phone.height]).toEqual([864, 1854]);
+    expect(fit(phone, 2.25)).toBe(false);
+    fit(tablet, 2);
+    expect(tablet.width * tablet.height).toBeLessThan(4_010_000);
+    expect(tablet.width / tablet.height).toBeCloseTo(1024 / 1366, 2);
+  });
+});
+
+describe('the short way', () => {
+  it('takes between one second and two', () => {
+    expect(TURN_SECONDS).toBeGreaterThan(1);
+    expect(TURN_SECONDS).toBeLessThan(2);
+  });
+});
+
+describe('the sea on the back', () => {
+  const { things } = decorOf();
+  const parts: SeaParts = { shapes: new Map(), things, awash: new Set(things.slice(0, 3)), heights: { width: 0, height: 0, data: new Float32Array() }, ripples: new Uint8Array() };
+
+  it('is bare until the sword is in the castle, and complete soon after', () => {
+    expect(harbourAt(parts, STICKS - 0.1, 0).things).toHaveLength(3);
+    const some = harbourAt(parts, STICKS + 0.6, 0).things.length;
+    const all = harbourAt(parts, GROWN, 0);
+    expect(some).toBeGreaterThan(3);
+    expect(all.things.length).toBeGreaterThan(some);
+    // Everything that stands there, the mountains, and a ship for each side.
+    expect(all.things).toHaveLength(things.length + 3);
+    expect(all.hulls).toHaveLength(8);
+    for (const { x, y, z, size } of all.things) expect(Number.isFinite(x + y + z + size)).toBe(true);
+  });
+});
+
+describe('long work in small steps', () => {
+  function* count(to: number): Steps<number> {
+    let sum = 0;
+    for (let i = 1; i <= to; i++) {
+      sum += i;
+      yield;
+    }
+    return sum;
+  }
+
+  it('has the same result at once and little by little', async () => {
+    expect(finish(count(1000))).toBe(500_500);
+    expect(await unhurried(count(1000))).toBe(500_500);
+    expect(await unhurried(ripplesInSteps())).toEqual(ripples());
   });
 });

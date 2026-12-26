@@ -82,6 +82,17 @@ export function soundWork(): (() => void)[] {
   ];
 }
 
+/** Only these, one after the other. */
+export async function cookSounds(names: readonly FlipSound[], signal: AbortSignal): Promise<void> {
+  if (!getStore().data.settings.soundOn) return;
+  for (const name of names) {
+    if (signal.aborted) return;
+    const own = `flip-${name}`;
+    if (!ready.has(own)) ready.set(own, { rate: USUAL_RATE, samples: synthesiseFlip(name, USUAL_RATE) });
+    await new Promise((done) => setTimeout(done, 16));
+  }
+}
+
 export function shake(pattern: number | number[]): void {
   if (getStore().data.settings.vibrationOn) vibrate(pattern);
 }

@@ -467,6 +467,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
         waiting={pendingPromotion}
         track={track}
         ply={ply}
+        lost={recorded?.result === 'loss' && !trap}
       >
         {clocks && <ClockFace clocks={clocks} side={side} name={t.play.you} onZero={() => loseOnTime(Date.now())} />}
       </GameBoard>

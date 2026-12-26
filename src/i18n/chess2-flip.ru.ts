@@ -1,22 +1,17 @@
-// The texts of the prototype of the new door to Chess 2: the board that is turned over.
+// The texts of the way to Chess 2: the board that is turned over, and the card in «Ещё».
 
 export const flip = {
-  title: 'Переворот доски',
-  turn: 'Ваш ход. Ходите чем угодно: здесь проигрывает любой ход.',
-  answers: 'Чёрные думают…',
-  lost: 'Мат. Партия проиграна.',
-  lose: 'Проиграть сразу',
-  again: 'Ещё раз',
-  close: 'Закрыть',
-  enter: 'В Chess 2',
   name: 'Chess 2',
+  close: 'Закрыть',
   screw: 'Винт {n}',
   king: 'Король: вытащить вверх',
   hints: {
-    screws: 'Мат. Но по углам доски вылезли винты…',
     turn: 'Крутите винты против часовой стрелки.',
     king: 'Тяните короля за корону вверх.',
   },
+  enter: 'В Chess 2',
+  back: 'К партии',
+  kept: 'Теперь вход всегда в разделе «Ещё».',
   speed: '{n} к/с, при перевороте {least}',
-  failed: 'Эта сцена не открылась: 3D здесь не работает.',
+  card: 'Перевернуть доску',
 };

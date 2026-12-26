@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { home as words } from '../i18n/chess2-home.ru';
 import { routeHref, type Route } from '../router';
+import { doorFound, forgetDoor } from '../storage/door';
 import { lazyScreen } from '../ui/lazy';
 import { signUrl } from './sea/ui/signs';
 import { FRIGATE, KNIGHT, QUEEN } from './sea/kinds';
@@ -15,6 +16,7 @@ const World = lazyScreen(() => import('./world/Chess2World').then((file) => file
 export type Place = Extract<Route['name'], `chess2${string}`>;
 
 function Home() {
+  const [door, setDoor] = useState<'kept' | 'forgotten' | undefined>(() => (doorFound() ? 'kept' : undefined));
   return (
     <div class="screen list-screen home2">
       <h1 class="screen-title">{words.name}</h1>
@@ -35,6 +37,23 @@ function Home() {
       <a class="button home2-back" href={routeHref({ name: 'today' })}>
         {words.back}
       </a>
+      {door === 'kept' && (
+        <button
+          type="button"
+          class="button button-quiet home2-back"
+          onClick={() => {
+            forgetDoor();
+            setDoor('forgotten');
+          }}
+        >
+          {words.forget}
+        </button>
+      )}
+      {door === 'forgotten' && (
+        <p class="hint-text" role="status">
+          {words.forgotten}
+        </p>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // right, z towards the player, and the middle of the map is 0.
 
 import type { Shape, Vec, Vertex } from '../../ui/piece3d/shape.ts';
+import { finish, type Steps } from './steps.ts';
 import { STUFF } from './stuff.ts';
 
 export const GROUND = { sea: 0, land: 1, mountain: 2, castle: 3, bridge: 4, island: 5, wood: 6 } as const;
@@ -99,11 +100,17 @@ export interface Post {
   foam: boolean;
 }
 
+export interface Heights {
+  width: number;
+  height: number;
+  data: Float32Array;
+}
+
 /**
  * The map of heights, four numbers for a point: the height; how much light is left beside what stands
  * there; how far the coast is, more than 0 on land; how far the nearest foam is, for the sea.
  */
-export function heightsOf(land: Land, posts: readonly Post[] = [], fine = FINE): { width: number; height: number; data: Float32Array } {
+export function* heightsInSteps(land: Land, posts: readonly Post[] = [], fine = FINE): Steps<Heights> {
   const [width, height] = [land.width * fine, land.height * fine];
   const count = width * height;
   // Dry cells, a little restless at the edge and with round corners.
@@ -132,8 +139,12 @@ export function heightsOf(land: Land, posts: readonly Post[] = [], fine = FINE):
       for (const [c, s] of ways) sum += dry(wx + 0.17 * c, wy + 0.17 * s) + dry(wx + 0.34 * c, wy + 0.34 * s);
       inside[y * width + x] = sum > 15.4 ? 1 : 0;
     }
+    yield;
   }
-  const [toLand, toSea] = [distances(inside, width, height), distances(inside.map((value) => 1 - value), width, height)];
+  const toLand = distances(inside, width, height);
+  yield;
+  const toSea = distances(inside.map((value) => 1 - value), width, height);
+  yield;
   // Every cell knows the posts that are near enough to matter.
   const near: Post[][] = land.kinds.map(() => []);
   for (const post of posts) {
@@ -145,6 +156,7 @@ export function heightsOf(land: Land, posts: readonly Post[] = [], fine = FINE):
   }
   const data = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
+    if (i % width === 0) yield;
     const [x, y] = [((i % width) + 0.5) / fine, (Math.floor(i / width) + 0.5) / fine];
     // Halfway between the two last points of either side lies the coast.
     const coast = (inside[i] ? (toSea[i] ?? 0) - 0.5 : 0.5 - (toLand[i] ?? 0)) / fine;
@@ -165,6 +177,8 @@ export function heightsOf(land: Land, posts: readonly Post[] = [], fine = FINE):
   }
   return { width, height, data };
 }
+
+export const heightsOf = (land: Land, posts?: readonly Post[], fine?: number): Heights => finish(heightsInSteps(land, posts, fine));
 
 /** The height of the land at a place, without what stands on it. */
 export const levelOf = (kind: number): number => (kind === GROUND.sea ? WATER : 0);

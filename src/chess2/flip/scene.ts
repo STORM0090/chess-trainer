@@ -50,6 +50,8 @@ export interface Shot {
   /** The line of sight in the middle of the canvas, and how it changes to the right and upwards. */
   sights: number[];
   figures: readonly Figure[];
+  /** Black sits in front: the letters and numbers of the frame are theirs. */
+  black: boolean;
   board: BoardPose;
   reach: Reach;
   /** How much of the table is seen. */
@@ -411,6 +413,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       figures.draw();
       begin(own.board, shot, lamp, blur, board);
       gl.uniform1i(own.board.place('letters'), PLACE.letters);
+      gl.uniform1f(own.board.place('black'), Number(shot.black));
       gl.uniform3fv(own.board.place('holes'), shot.holes);
       gl.uniform4fv(own.board.place('slot'), shot.slot);
       gl.uniform3fv(own.board.place('feet'), Array.from({ length: 96 }, (_, i) => shot.feet[i] ?? 0));
@@ -457,7 +460,12 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     },
 
     free() {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // While the chip still makes programs this would hold up the page until the last one is finished.
+      const end = (): void => {
+        if (![...asked, ...waterAsked].every((program) => program.ready())) setTimeout(end, 250);
+        else gl.getExtension('WEBGL_lose_context')?.loseContext();
+      };
+      end();
     },
   };
 

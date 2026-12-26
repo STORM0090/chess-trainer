@@ -139,8 +139,9 @@ void main() {
 export const BOARD_COLOURS = `${HEAD}
 in vec3 local, place, straight;
 uniform mat4 body;
-/** The letters and numbers of the frame, one after the other. */
+/** The letters and numbers of the frame, one after the other, and 1 when Black sits in front. */
 uniform sampler2D letters;
+uniform float black;
 /** The holes of the screws: the place, and how far each is open. */
 uniform vec3 holes[4];
 /** The slot of the blade: its middle, half its width, and how strongly it shines. */
@@ -180,8 +181,8 @@ void main() {
     s.base = mix(s.base, vec3(.5, .34, .17), inlay);
     vec2 q = side.y > side.x ? vec2(fract(p.x + 4.) - .5, p.y) : vec2(p.x, fract(p.y + 4.) - .5);
     float ink = 0.;
-    if (side.x < 4. && side.y > 4.) ink = letter(vec2(q.x, p.y - sign(p.y) * 4.24) * sign(p.y), cell.x);
-    else if (side.y < 4. && side.x > 4.) ink = letter(vec2(p.x + -sign(p.x) * 4.24, q.y) * -sign(p.x), 15. - cell.y);
+    if (side.x < 4. && side.y > 4.) ink = letter(vec2(q.x, p.y - sign(p.y) * 4.24) * sign(p.y), mix(cell.x, 7. - cell.x, black));
+    else if (side.y < 4. && side.x > 4.) ink = letter(vec2(p.x + -sign(p.x) * 4.24, q.y) * -sign(p.x), 8. + mix(7. - cell.y, cell.y, black));
     s.base = mix(s.base, vec3(.72, .58, .38), ink);
     for (int i = 0; i < 4; i++) {
       // A hole with a brass ring around it.

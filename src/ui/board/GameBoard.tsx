@@ -1,14 +1,20 @@
 import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { TRIAL } from '../../build-info';
 import { t } from '../../i18n';
+import { doorFound } from '../../storage/door';
 import { updateSettings, useStore } from '../../storage/store';
 import type { Board3DProps } from '../board3d/Board3D';
 import type { Stage, StageState } from '../board3d/stage';
 import { spotOf } from '../board3d/men';
+import { lazyScreen } from '../lazy';
 import { loadPart } from '../load-part';
 import { StormBadge, StormPlus } from '../play/StormBadge';
 import type { Track } from '../play/useTrack';
 import { Board } from './Board';
+
+/** The way to the hidden mode. It is loaded after a game was lost, and when it does not come nothing is missed. */
+const Secret = lazyScreen(() => import('../../chess2/flip/Secret').then((file) => file.Secret), true);
 
 /** The code of the 3D board; it stays once it is loaded. */
 let loaded: ComponentType<Board3DProps> | undefined;
@@ -18,6 +24,8 @@ interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' 
   track: Track | undefined;
   /** How many moves were made. */
   ply: number;
+  /** The game is over, and the bot has won it. */
+  lost?: boolean;
   /** Stands right under the board, above the buttons: the clock of the player. */
   children?: ComponentChildren;
 }
@@ -26,7 +34,7 @@ interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' 
  * The board of a game: the usual one or, when the player wants it, the 3D one. The usual board stays
  * until the other is ready, and comes back when the device cannot show it.
  */
-export function GameBoard({ waiting, track, ply, children, ...board }: GameBoardProps) {
+export function GameBoard({ waiting, track, ply, lost = false, children, ...board }: GameBoardProps) {
   const { board3d, camera } = useStore().data.settings;
   const [Board3D, setBoard3D] = useState(() => loaded);
   const [state, setState] = useState<'loading' | StageState>('loading');
@@ -36,6 +44,12 @@ export function GameBoard({ waiting, track, ply, children, ...board }: GameBoard
   const shown = board3d && Board3D !== undefined && (again || state === 'ready');
 
   const black = board.orientation === 'black';
+  // Until the game is lost there is nothing of the secret here, not even its files: it can disturb no move.
+  const [hidden] = useState(() => TRIAL && !doorFound());
+  const secret = useRef(false);
+  secret.current ||= hidden && lost && (!board3d || shown);
+  const seen = useRef(shown);
+  seen.current = shown;
   const [square, number] = [track?.square, track?.number];
   const storm = useMemo(() => (square && number !== undefined ? { square, number } : undefined), [square, number]);
 
@@ -75,6 +89,7 @@ export function GameBoard({ waiting, track, ply, children, ...board }: GameBoard
             stage={stage}
           />
         )}
+        {secret.current && <Secret fen={board.fen} black={black} check={board.inCheck} stage={() => (seen.current ? stage.current : undefined)} />}
         {track && (
           <StormPlus
             track={track}

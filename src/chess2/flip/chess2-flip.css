@@ -1,46 +1,24 @@
-/* The board that is turned over. Everything that is seen of it is in the canvas; here are only the
-   page around it, the places for the finger and the few words. */
+/* The board that is turned over, after a lost game and from the card in «Ещё». Everything that is seen of
+   it is in the canvas; here are only its place on the page, the places for the finger and the few words. */
 
-.flip-screen .screen-title {
-  margin-top: 0.5rem;
-}
-
-.flip-screen .hint {
-  min-height: 3rem;
-}
-
-.flip-wait {
+/* Over the board of the game and nowhere else: the clocks, the result and all buttons stay free. */
+.flip-stage,
+.flip-layer {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  width: var(--board-size);
-  height: var(--board-size);
-  margin: 0;
-  background: radial-gradient(circle at 50% 38%, #4a5262, #181b22 78%);
-  color: #fff;
-}
-
-.flip-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-/* The same picture is in the layer now. */
-.flip-covered canvas {
-  visibility: hidden;
-}
-
-/* Over the whole page, but only the screws can be touched: the page stays as it was. */
-.flip-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  overflow: hidden;
+  z-index: 1;
   opacity: 0;
   pointer-events: none;
+}
+
+/* The same stage as that of the 3D board. */
+.flip-stage {
+  background: radial-gradient(circle at 50% 38%, #4a5262, #181b22 78%);
+}
+
+.flip-layer {
+  z-index: 2;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -48,11 +26,30 @@
 
 .flip-seen {
   opacity: 1;
-  transition: opacity 0.35s;
+  transition: opacity 0.38s;
 }
 
-.flip-awake {
+/* From the first touch of a screw on it has the whole page. */
+.flip-awake,
+.flip-short {
+  position: fixed;
+  z-index: 50;
+}
+
+.flip-awake,
+.flip-short.flip-seen {
   pointer-events: auto;
+}
+
+.flip-short.flip-seen {
+  transition-duration: 0.16s;
+}
+
+.flip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 .flip-look,
@@ -161,10 +158,76 @@
   text-shadow: 0 2px 18px rgb(0 0 0 / 0.6);
 }
 
-.flip-speed {
+.flip-end p {
   margin: 0;
+}
+
+.flip-speed {
   font-size: 0.875rem;
   opacity: 0.75;
+}
+
+/* The card in «Ещё»: a window to the sea that was found. */
+
+.flip-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 9rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: linear-gradient(160deg, #143a4a, #0c1c28);
+  color: #fff;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.flip-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.5s;
+}
+
+.flip-card::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 30%, rgb(6 12 18 / 0.82));
+  content: '';
+}
+
+.flip-card span {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
+}
+
+.flip-card-title {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.flip-card:active,
+.flip-card-goes {
+  filter: brightness(1.12);
+}
+
+.flip-card-goes img {
+  scale: 1.06;
+}
+
+.flip-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
 }
 
 /* A phone held sideways: the words stand beside the board. */

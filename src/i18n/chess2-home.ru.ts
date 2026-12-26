@@ -8,5 +8,8 @@ export const home = {
   duel: 'Дуэль',
   duelHelp: 'Доска 8×8, три новые фигуры и никаких ничьих. Минут на десять.',
   back: 'Назад в тренер',
+  /** Only for trying it out, as long as Chess 2 exists in previews only. */
+  forget: 'Для проверки: забыть вход',
+  forgotten: 'Вход забыт. Винты появятся после следующего поражения боту.',
   nav: { sea: 'Море', duel: 'Дуэль' },
 };

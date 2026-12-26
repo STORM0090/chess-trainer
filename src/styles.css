@@ -649,6 +649,11 @@ body {
   text-align: left;
 }
 
+/* A card that is loaded: its place is kept, or the list below would jump under the finger. */
+.more-door {
+  min-height: 9rem;
+}
+
 .stage {
   display: flex;
   flex-direction: column;

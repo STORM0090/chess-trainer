@@ -68,6 +68,8 @@ export interface Stage {
   forget(): void;
   /** The camera goes back to where it was at first. */
   home(): void;
+  /** How the board is seen at this moment. */
+  camera(): Camera;
   /** Where the middle of a square is seen, or what is so high above it, in parts of the picture. */
   placeOf(square: Square, height?: number): [number, number];
   close(): void;
@@ -550,6 +552,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       events.look(HOME);
       wake();
     },
+    camera: () => camera,
     placeOf(square, height = 0) {
       const [x, z] = spotOf(square, position?.black ?? false);
       return project(viewOf(camera, aspect()), [x, height, z]);

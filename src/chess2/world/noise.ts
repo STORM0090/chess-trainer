@@ -1,5 +1,7 @@
 // Small pictures of water and clouds, computed once when the page opens. All of them repeat without a seam.
 
+import { finish, type Steps } from './steps.ts';
+
 /** Numbers from 0 to 1 that are the same every time. */
 function lot(seed: number): () => number {
   let state = seed >>> 0;
@@ -15,7 +17,7 @@ function lot(seed: number): () => number {
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
 /** How far every point is from the nearest of some points strewn over cells: bubbles and lace. 0 to 1. */
-function cells(size: number, count: number, deep: boolean, random: () => number): Float32Array {
+function* cells(size: number, count: number, deep: boolean, random: () => number): Steps<Float32Array> {
   const layers = deep ? count : 1;
   const spots = Array.from({ length: count * count * layers }, () => [random(), random(), deep ? random() : 0] as const);
   const out = new Float32Array(size * size * (deep ? size : 1));
@@ -37,6 +39,7 @@ function cells(size: number, count: number, deep: boolean, random: () => number)
         }
         out[(z * size + y) * size + x] = Math.min(1, Math.sqrt(least));
       }
+      yield;
     }
   }
   return out;
@@ -49,7 +52,7 @@ export const CLOUDS = 40;
  * A patch of sea, four numbers for a point: the slope to the right and down, the height, and the lace of
  * the foam. It is made of waves that go in all directions, each a whole number of times into the patch.
  */
-export function ripples(): Uint8Array {
+export function* ripplesInSteps(): Steps<Uint8Array> {
   const random = lot(7);
   const waves = Array.from({ length: 44 }, () => {
     const long = 2 + 17 * random() ** 1.6;
@@ -79,8 +82,9 @@ export function ripples(): Uint8Array {
         down[i] = (down[i] ?? 0) + ky * slope;
       }
     }
+    yield;
   }
-  const [coarse, fine] = [cells(RIPPLES, 9, false, random), cells(RIPPLES, 21, false, random)];
+  const [coarse, fine] = [yield* cells(RIPPLES, 9, false, random), yield* cells(RIPPLES, 21, false, random)];
   const spread = (list: Float32Array): number => Math.sqrt(list.reduce((sum, value) => sum + value * value, 0) / count);
   const [tall, steep] = [spread(high) * 6, Math.max(spread(right), spread(down)) * 6];
   const out = new Uint8Array(count * 4);
@@ -94,10 +98,12 @@ export function ripples(): Uint8Array {
   return out;
 }
 
+export const ripples = (): Uint8Array => finish(ripplesInSteps());
+
 /** A cube of billows, one number for a point. */
 export function billows(): Uint8Array {
   const random = lot(11);
-  const layers = [4, 8, 14].map((count) => cells(CLOUDS, count, true, random));
+  const layers = [4, 8, 14].map((count) => finish(cells(CLOUDS, count, true, random)));
   const out = new Uint8Array(CLOUDS ** 3);
   for (let i = 0; i < out.length; i++) {
     const [big = 0, middle = 0, small = 0] = layers.map((layer) => 1 - (layer[i] ?? 0));

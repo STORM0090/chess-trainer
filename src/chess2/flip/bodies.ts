@@ -14,6 +14,9 @@ export const BOARD = 4.44;
 const FENCE = BOARD + 0.06;
 /** As on the board of the trainer: a king is 1.9 high in its own units. */
 export const SCALE = 0.72;
+/** Half of the foot, and how much the piece is turned to the side: as on the 3D board of the trainer (stage.ts). */
+export const FEET: Record<Piece, number> = { p: 0.42, n: 0.45, b: 0.5, r: 0.47, q: 0.55, k: 0.55 };
+export const TURNED: Partial<Record<Piece, number>> = { n: 0.5 };
 
 const GRAVITY = 23;
 /** Steps in a second. */
