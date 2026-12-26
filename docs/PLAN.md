@@ -300,7 +300,7 @@ worked in below. Each stage still starts only after an "ok".
 | 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models). In `main` since 2026-12-26 |
 | parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Passed on the S24, in `main` (2026-12-24) |
 | parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Passed on the S24, in `main` (2026-12-24) |
-| 6 | M8c: basic mates and pawn endgames | `m8c` | In a short form on the owner's word of 2026-12-26: queen mate, rook mate, one pawn |
+| 6 | M8c: basic mates and pawn endgames | `m8c` | In a short form on the owner's word of 2026-12-26: queen mate, rook mate, one pawn. In `main` since the same day |
 | in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand. Both in `main` since 2026-12-26 |
 
 Since 2026-12-23 the visual part of M12 and M13, M14 and M15 are made in a parallel chat (branches `m12`, `m14`, `m15`,

@@ -11,7 +11,7 @@ change (12): nothing about the endings is stored.
 | --- | --- | --- | --- |
 | Automatic tests | see `docs/PROGRESS.md` | | The tables against chess.js and the published numbers; every way to lose the win; all three endings played to the end in the browser |
 | Looked at on a phone-sized screen on the desktop | Done | 2026-12-26 | In winter, the usual and the 3D board |
-| Samsung S24 Ultra, Chrome | Waiting | | |
+| Samsung S24 Ultra, Chrome | Passed | 2026-12-26 | Build 1db3dd0 or the one before it, which differs in one advice text (the owner found the error) |
 | iPad Pro (M5), Safari | Waiting | | |
 
 ## A. Samsung S24 Ultra, Chrome

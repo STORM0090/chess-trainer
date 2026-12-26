@@ -30,7 +30,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M15 3D board | `m15` from `m14` | parallel chat. Built and reviewed by a fresh context on 2026-12-23, uneven prints on 2026-12-24, reviewed again; passed on the S24 (2026-12-24). At the merge the move ahead came to the 3D board. Merged into `main` after `m14` (2026-12-24), `v0.12.0` (2026-12-25) on the owner's word after the list of checks for the site root; iPad and Windows not checked. The format of the progress file is 11 |
 | M13 StormTrack counts | `m13` from `main` | passed on the S24 (on the preview of `traps-2`), merged into `main` (2026-12-26), `v0.13.0` (2026-12-26); iPad and Windows not checked. The format of the progress file is 12 |
 | Traps T2: lines on demand, eight new traps | `traps-2` from `m13` | texts read and passed on the S24, merged into `main` after `m13` (2026-12-26), `v0.13.0` (2026-12-26); iPad and Windows not checked |
-| M8c in a short form: queen mate, rook mate, a pawn to promotion | `m8c` | built on 2026-12-26, waits for the owner's checklist `docs/QA/M8c.md`. The size limits are not raised, no merge without an ok |
+| M8c in a short form: queen mate, rook mate, a pawn to promotion | `m8c` | passed on the S24, merged into `main` (2026-12-26), no release yet; iPad and Windows not checked. The size limits are not raised |
 
 ## Next
 
@@ -66,7 +66,8 @@ phone; a release only on the owner's word.** M13 is built on `m13`: 592 unit tes
 T2 is built on `traps-2`, which goes on from `m13` (both change `PlayScreen.tsx`): 595 unit tests, 48 traps, start-up scripts 102.5 of 130 kB,
 precache 1168 of 1200 KiB. The owner passed both on the S24 on 2026-12-26; `m13`, then `traps-2` went into `main`.
 The owner released them as `v0.13.0` on 2026-12-26. M8c in a short form is built on `m8c`: 607 unit tests, start-up scripts 104.5 of 130 kB,
-precache 1184 of 1200 KiB. **Next: the owner installs the APK 0.13.0 over 0.12.0 and passes `docs/QA/M8c.md`.**
+precache 1184 of 1200 KiB. The owner passed it on the S24 on 2026-12-26 and had it merged into `main`.
+**No release until the owner says so. Next: the owner installs the APK 0.13.0 over 0.12.0 and decides on the next step.**
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 
