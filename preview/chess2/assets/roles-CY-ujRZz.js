@@ -1,0 +1,1 @@
+import{i as e,n as t}from"./jsxRuntime-BFuuPC9N.js";import{l as n,u as r}from"./storm-BI7B0_nf.js";var i=(i,a=`white`)=>t(e.storm.name,{piece:e.pieces.names[n(i)],square:r(i,a)}),a=(e,t)=>{let n=i(e,t);return n.charAt(0).toLocaleLowerCase(`ru`)+n.slice(1)},o={p:`pawn`,n:`knight`,b:`bishop`,r:`rook`,q:`queen`,k:`king`};export{i as n,a as r,o as t};

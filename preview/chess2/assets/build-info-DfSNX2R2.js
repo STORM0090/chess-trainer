@@ -1,1 +1,0 @@
-var e=`chess-trainer`;function t(e){return/\/preview\/([^/]+)\/?$/.exec(e)?.[1]}function n(n){let r=t(n);return r===void 0?e:`${e}@preview/${r}`}function r(e,n,r){return n||t(e)!==void 0||r===`1`}var i=n(`/chess-trainer/preview/chess2/`),a=r(`/chess-trainer/preview/chess2/`,!1,void 0),o=a;export{a as n,o as r,i as t};

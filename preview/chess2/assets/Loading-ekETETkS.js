@@ -1,0 +1,1 @@
+import{i as e,t}from"./jsxRuntime-BFuuPC9N.js";function n({failed:n}){return t(`div`,{class:`screen list-screen`,children:[t(`p`,{class:n?`verdict verdict-bad`:`hint-text hint-late`,role:`status`,children:n?e.screenFailed:e.loading}),n&&t(`button`,{type:`button`,class:`button`,onClick:()=>location.reload(),children:e.screenReload})]})}export{n as t};
