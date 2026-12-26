@@ -746,7 +746,8 @@ The owner asked for a short form: mate with the queen, mate with the rook, a paw
 - **The exercise stops when the win is gone**, with "Вернуть ход". It also stops at a position that comes three times and after fifty moves.
 - **Nothing is stored and nothing counts** for the day, the streak or the level of the bot, and StormTrack does not count: the format of the progress file stays 12. If the owner
   wants a mark for what was mastered, that is format 13.
-- **The advice was checked with the tables**: the king on the sixth rank in front of its pawn wins in all 330 positions, whoever moves; with the kings opposite each other below that Black
+- **The advice was checked with the tables**: the king on the sixth rank in front of its pawn wins in all 330 positions, whoever moves, **but only with a pawn from b to g**. The first text did not say so; the
+  owner found it (2026-12-26: Ka6, a5 against Kc8 is a draw). The exercises have no pawn on the edge, the text names the exception, a test holds both; with the kings opposite each other below that Black
   to move loses and White to move does not win.
 - Sizes: precache 1184 of 1,200 KiB, start-up scripts 104.5 of 130 kB. The limits are not raised.
 

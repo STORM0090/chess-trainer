@@ -65,7 +65,7 @@ Step 11, on the owner's "ok" of 2026-12-26: M13, then T2, each on its own branch
 phone; a release only on the owner's word.** M13 is built on `m13`: 592 unit tests, reviewed by a fresh context (two faults with two open tabs, fixed), start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
 T2 is built on `traps-2`, which goes on from `m13` (both change `PlayScreen.tsx`): 595 unit tests, 48 traps, start-up scripts 102.5 of 130 kB,
 precache 1168 of 1200 KiB. The owner passed both on the S24 on 2026-12-26; `m13`, then `traps-2` went into `main`.
-The owner released them as `v0.13.0` on 2026-12-26. M8c in a short form is built on `m8c`: 606 unit tests, start-up scripts 104.5 of 130 kB,
+The owner released them as `v0.13.0` on 2026-12-26. M8c in a short form is built on `m8c`: 607 unit tests, start-up scripts 104.5 of 130 kB,
 precache 1184 of 1200 KiB. **Next: the owner installs the APK 0.13.0 over 0.12.0 and passes `docs/QA/M8c.md`.**
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).

@@ -115,6 +115,26 @@ describe('an exercise', () => {
     expect(tell('pawn', '8/5P1k/8/6K1/8/8/8/8 w - - 0 1', 'f8=R')).toBe('won');
   });
 
+  it('the advice about the king on the sixth rank holds for the pawns b to g, not for a and h', () => {
+    const drawn = (file: string) => {
+      let count = 0;
+      for (const black of [...'abcdefgh'].flatMap((letter) => [1, 2, 3, 4, 5, 6, 7, 8].map((row) => `${letter}${row}`))) {
+        const chess = new Chess();
+        chess.clear();
+        chess.put({ type: 'k', color: 'w' }, `${file}6` as 'a6');
+        chess.put({ type: 'p', color: 'w' }, `${file}5` as 'a5');
+        if (chess.get(black as 'a1') || chess.isAttacked(black as 'a1', 'w')) continue;
+        chess.put({ type: 'k', color: 'b' }, black as 'a1');
+        for (const turn of ['w', 'b']) if (distance(new Chess(`${chess.fen().split(' ')[0]} ${turn} - - 0 1`)) === 0) count++;
+      }
+      return count;
+    };
+    for (const file of 'bcdefg') expect(drawn(file), file).toBe(0);
+    for (const file of 'ah') expect(drawn(file), file).toBeGreaterThan(0);
+    // The owner's example.
+    for (const turn of ['w', 'b']) expect(distance(new Chess(`2k5/8/K7/P7/8/8/8/8 ${turn} - - 0 1`))).toBe(0);
+  });
+
   it('ends when a position comes three times', () => {
     const chess = new Chess('8/8/8/3k4/8/8/8/KR6 w - - 0 1');
     for (const move of ['Rb2', 'Kc5', 'Rb1', 'Kd5', 'Rb2', 'Kc5', 'Rb1', 'Kd5']) {
