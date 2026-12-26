@@ -2,6 +2,8 @@
 
 Address: https://storm0090.github.io/chess-trainer/preview/chess2/#/chess2/sea
 
+**Passed: on 2026-12-26 the owner accepted the 3D map. The flat map is gone, so D1 and the last words of G5 no longer apply; the fog is in `CHESS2-6.md`.**
+
 The sea map in the look "Кабинет". The rules are those of `CHESS2-4.md`, except for sight and long moves: section G.
 If the map is still flat, an older preview is on the phone: tap "Обновить" in the notice, or close the tab and open the address again.
 An unfinished battle goes on in 3D.
@@ -15,7 +17,7 @@ An unfinished battle goes on in 3D.
 | Speed on the desktop (GTX 1660 SUPER) | Done | 2026-12-25 | 60 frames with the whole map open; `docs/CHESS2.md`, section 13 |
 | The haze and the first camera, looked at on the desktop | Done | 2026-12-25 | Start, round 9, whole map; enemies that go into the haze and come out of it, picture by picture |
 | Samsung S24 Ultra, Chrome (A to D, F) | Done | 2026-12-26 | The owner: "Тесты на телефоне прошли, всё работает". No numbers of B1, B2, B4 were given |
-| Samsung S24 Ultra, Chrome (G) | Waiting | | |
+| Samsung S24 Ultra, Chrome (G) | Done | 2026-12-26 | The owner: "Туман проверил, результат стал лучше", "3D принимаю". The questions of G3 and G6 were not answered |
 | iPad Pro (M5), Safari (E) | Waiting | | |
 
 ## A. Samsung S24 Ultra: the map and the camera

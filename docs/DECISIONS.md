@@ -41,6 +41,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the sea map with a chess army | Pawns, variations, what a chest and the pirates do without coins, what the matches changed |
 | Chess 2, sight and long moves | Sight 3, why a long move is cut short, what the player is told, the king, the land behind the haze, what the bot had to learn |
 | Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog, how the haze keeps its secrets |
+| Chess 2, the lever and the look (stage 3) | The merge of M13 and T2, the haze that opens in a round front, no flat map, how the king falls, the two doors, what stays out of the trainer |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1228,6 +1229,45 @@ the haze. The rules are in `docs/CHESS2.md`, 11.4, the numbers in 11.9. Decided 
 - **Saved battles have version 7.** A battle that was going on under the old rules is given up with the usual notice, the journal stays.
 - **A test of the 3D board** gave the next order before the play of the last one was over, which the game never does. A ship that was still
   fading was taken for a betrayal of the fog. The test waits now.
+
+## Chess 2, the lever and the look (stage 3)
+
+2026-12-26, branch `chess2`. The owner's word: take `main` in (M13, T2), a more real haze, no flat map and a clear message when 3D does not start,
+then the lever: variant A (the fallen king) and the spare door C, the name "Chess 2", open after the first finished game with the bot, kept in "Ещё" once
+found. The description is in `docs/CHESS2.md`, sections 6 and 13. Decided without asking:
+
+**The merge.** `TRIAL` is back in `src/build-info.ts`: Chess 2 exists in previews and test builds only. `src/core/storm.ts` imports its types with
+their file extension, as the scripts and the browser tests need it; no `tsconfig` was touched.
+
+**The haze** (`src/chess2/world/haze.ts`). Every cell used to fade by itself, so a move looked flat. Now a front runs out from whoever walks, about ten cells a
+second; it piles the haze up, tears it into lumps and pushes them away; behind the piece the haze creeps back in two seconds. The shader looks at three heights on
+the way to the eye, so the lumps shift against the ground. The front starts at own pieces only and ends at the cells the player sees, so it tells nothing new.
+
+**No flat map.** Its files are gone, the drawing of the small map stays (`small-map.ts`). When WebGL 2 is missing, or the shaders or the models do not come,
+the place of the map says so and offers another try; the battle is saved as before.
+
+**The lever.**
+
+- **Both doors open at the same time**, after the first finished game (`hasPlayed`: exercises that are neither puzzles nor trap steps nor reviews). A practice
+  game of a trap and a resignation count too. "Found" means the lever was pulled; it is a mark in `localStorage`, not in the progress file.
+- **The game that is left through the lever is not recorded**, as when the player goes to another screen.
+- **No secret in a practice game of a trap**, where the bot plays by the book, and none after the end of a game.
+- **After 0.9 seconds the finger no longer moves the king.** Both boards are told that their finger was taken away, the way the system does it. Whoever only thought for
+  long lifts the finger, and the king stands as before. The hold and the swipe are both needed: one finger turns the 3D board.
+- **He never falls off the board.** On the side without a square he only leans. Who stands where he falls hops aside, towards the player, and comes back.
+- **The lever is a part of the picture.** On the usual board it is an SVG over the squares and a style on chessground's own king; on the 3D board real shapes
+  with the light and the shadows of the scene. For that the 3D board of the trainer learned three things: a piece can lean, a square can be open, and somebody
+  else can add shapes for a while (`stage.act`).
+- **The feel** is a spring (`grip.ts`): it follows the finger up to two fifths of the way, resists, and gives at seven tenths. A tap only shakes it.
+- **The ten seconds are counted in pictures**, each for a tenth of a second at the most. Without a graphics card a picture of the snowy 3D board takes over a second,
+  and the hatch closed before anybody could have reached the lever; the test in winter found it.
+- **What the open square costs the 3D board**, measured on the desktop card at the size of the S24: 1.43 ms a picture in summer (1.47 without it), 1.88 ms in winter (1.81).
+- **The passage** uses the view transitions of the browser. Where they are missing, or with "reduce motion", the colours simply change.
+- **The first page** is new: the document did not name it, but the lever has to lead somewhere. The duel moved from `#/chess2` to `#/chess2/duel`; its title is "Дуэль" now.
+- **What stays out of the trainer.** The start has the check of the mark and of the first game, 0.3 kB. All the rest is in files called `chess2-…`, which are
+  neither in the start nor in the offline list; they come when a game begins after the first finished one, or in "Ещё". Without a network nothing is shown.
+  A style sheet that several of these files share gets its name from the source file: hence `chess2-lever.css`. `npm run check:size` catches a file that slips through.
+- **Size.** Precache 1176.8 of 1200 KiB (1173.0 after the merge), start-up scripts 104.9 of 130 kB. Chess 2 is 470 KiB. Limits unchanged.
 
 ## Known open points
 
