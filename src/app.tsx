@@ -32,6 +32,8 @@ const LicensesScreen = lazyScreen(() => import('./ui/screens/LicensesScreen').th
 const SettingsScreen = lazyScreen(() => import('./ui/screens/SettingsScreen').then((file) => file.SettingsScreen));
 /** The hidden mode: a lever leads to it, and only previews and test builds have it. */
 const Chess2 = lazyScreen(() => import('./chess2/Chess2').then((file) => file.Chess2));
+/** A prototype on a page of its own, which nothing leads to: another door to the hidden mode. */
+const Chess2Flip = lazyScreen(() => import('./chess2/flip/Chess2Flip').then((file) => file.FlipScreen));
 const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
@@ -145,6 +147,8 @@ function Screen({ route }: { route: Route }) {
       return <DataScreen />;
     case 'diag':
       return <DiagScreen />;
+    case 'flip':
+      return TRIAL ? <Chess2Flip /> : <NotFound />;
     default:
       return <NotFound />;
   }
