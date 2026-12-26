@@ -18,6 +18,7 @@ import {
 } from '../core/progress';
 import type { DayRecord } from '../core/daily';
 import type { OwnExercise } from '../core/own-games';
+import { emptyStorm, type StormState } from '../core/storm';
 import { isOwnId, migratePuzzleStat, type PuzzleStat, type TacticsState } from '../core/tactics';
 import { DATABASE_NAME } from '../build-info';
 
@@ -27,11 +28,12 @@ const DB_VERSION = 4;
 const SETTINGS_KEY = 'settings';
 const TACTICS_KEY = 'tactics';
 const OWN_REMOVED_KEY = 'ownRemoved';
+const STORM_KEY = 'storm';
 
 interface Schema extends DBSchema {
   traps: { key: string; value: TrapProgress };
   games: { key: string; value: GameEntry };
-  settings: { key: string; value: Settings | TacticsState | string[] };
+  settings: { key: string; value: Settings | TacticsState | string[] | StormState };
   puzzles: { key: string; value: PuzzleStat };
   days: { key: string; value: DayRecord };
   own: { key: string; value: OwnExercise };
@@ -113,7 +115,7 @@ export async function loadNewer(): Promise<AppData> {
 
 async function readAll(db: IDBPDatabase<Schema>): Promise<AppData> {
   const tx = db.transaction(STORES);
-  const [traps, games, settings, tactics, puzzles, days, own, ownRemoved] = await Promise.all([
+  const [traps, games, settings, tactics, puzzles, days, own, ownRemoved, storm] = await Promise.all([
     tx.objectStore('traps').getAll(),
     tx.objectStore('games').getAll(),
     tx.objectStore('settings').get(SETTINGS_KEY) as Promise<Settings | undefined>,
@@ -122,6 +124,7 @@ async function readAll(db: IDBPDatabase<Schema>): Promise<AppData> {
     tx.objectStore('days').getAll(),
     tx.objectStore('own').getAll(),
     tx.objectStore('settings').get(OWN_REMOVED_KEY) as Promise<string[] | undefined>,
+    tx.objectStore('settings').get(STORM_KEY) as Promise<StormState | undefined>,
   ]);
   await tx.done;
   const data = emptyData();
@@ -139,6 +142,7 @@ async function readAll(db: IDBPDatabase<Schema>): Promise<AppData> {
     data.puzzles[puzzle.id] = migratePuzzleStat(puzzle);
   }
   if (ownRemoved) data.ownRemoved = ownRemoved;
+  if (storm) data.storm = storm;
   return data;
 }
 
@@ -152,6 +156,20 @@ export async function savePuzzle(puzzle: PuzzleStat, tactics: TacticsState, day:
     tx.objectStore('days').put(day),
   ]);
   await tx.done;
+}
+
+/**
+ * Changes the numbers of StormTrack as they are stored now, not as this page remembers them: a game
+ * that was finished in another tab stays counted. Gives back what is stored now.
+ */
+export async function changeStorm(change: (storm: StormState) => StormState): Promise<StormState> {
+  const db = await database();
+  const tx = db.transaction('settings', 'readwrite');
+  const stored = (await tx.store.get(STORM_KEY)) as StormState | undefined;
+  const next = change(stored ?? emptyStorm());
+  await tx.store.put(next, STORM_KEY);
+  await tx.done;
+  return next;
 }
 
 export async function saveTactics(tactics: TacticsState): Promise<void> {
@@ -228,6 +246,7 @@ export async function replaceAll(data: AppData): Promise<void> {
     settings.put(data.settings, SETTINGS_KEY),
     settings.put(data.tactics, TACTICS_KEY),
     settings.put(data.ownRemoved, OWN_REMOVED_KEY),
+    settings.put(data.storm, STORM_KEY),
   ]);
   await tx.done;
 }

@@ -34,6 +34,3 @@ export const TEST_CLOCK = testClockAllowed(
   import.meta.env.DEV,
   import.meta.env.VITE_TEST_CLOCK,
 );
-
-/** Things that are not finished are shown in the same builds and nowhere else. */
-export const TRIAL = TEST_CLOCK;

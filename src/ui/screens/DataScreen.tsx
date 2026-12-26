@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { backupFileName, importResult, makeBackup, parseBackup, type BackupProblem } from '../../core/backup';
 import { trapStatus, type AppData } from '../../core/progress';
+import { totalOfAll } from '../../core/storm';
 import { solvedPuzzles } from '../../core/tactics';
 import { TOP_LEVEL } from '../../../shared/puzzle-types.ts';
 import { fmt, t } from '../../i18n';
@@ -36,6 +37,16 @@ function ownChange(file: { data: AppData; format: number }, current: AppData): s
   if (importResult(file, current).own === current.own) return fmt(t.data.ownKept, { n });
   const lost = Object.keys(current.own).filter((id) => !Object.hasOwn(file.data.own, id)).length;
   return lost === 0 ? '' : fmt(t.data.ownLost, { n: lost });
+}
+
+/** What the import does to the captures of StormTrack, when there are any. */
+function stormChange(file: { data: AppData; format: number }, current: AppData): string {
+  const n = totalOfAll(current.storm);
+  if (n === 0) return '';
+  const after = importResult(file, current).storm;
+  if (after === current.storm) return fmt(t.data.stormKept, { n });
+  const m = totalOfAll(after);
+  return m < n ? fmt(t.data.stormLess, { n, m }) : '';
 }
 
 type ImportState =
@@ -78,7 +89,7 @@ export function DataScreen() {
   };
 
   const confirmImport = async (found: { data: AppData; format: number }) => {
-    setIncoming({ step: (await replaceData(importResult(found, data))) ? 'done' : 'failed' });
+    setIncoming({ step: (await replaceData((current) => importResult(found, current))) ? 'done' : 'failed' });
   };
 
   const exportedDate = (iso: string): string => {
@@ -149,7 +160,7 @@ export function DataScreen() {
                 })}{' '}
                 {puzzleSummary(incoming.data)} {ownSummary(incoming.data)}
               </p>
-              {ownChange(incoming, data) !== '' && <p class="verdict">{ownChange(incoming, data)}</p>}
+              {[ownChange(incoming, data), stormChange(incoming, data)].map((line) => line !== '' && <p class="verdict">{line}</p>)}
               <div class="panel-actions">
                 <button type="button" class="button button-primary" onClick={() => void confirmImport(incoming)}>
                   {t.data.importConfirm}

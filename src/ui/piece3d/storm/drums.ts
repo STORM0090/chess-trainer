@@ -108,7 +108,11 @@ const FITTINGS: Record<Piece, [number, number][]> = {
   k: [[0.24, 0.284], [0.825, 0.865], [0.995, 1.035], [1.455, 2]],
 };
 
-/** The piece on its counter, turned upon it by an angle. The drums show numbers up to 9999. */
+/** What each drum shows for a number up to 9999. No real counter stands quite straight. */
+export const shownOf = (number: number): number[] =>
+  [...String(Math.min(9999, number)).padStart(COUNT, '0')].map((digit, i) => Number(digit) + ([0.03, -0.02, 0.015, -0.035][i] ?? 0));
+
+/** The piece on its counter, turned upon it by an angle. */
 export async function stormOf(piece: Piece, number: number, fineness: Fineness = 'near', angle = 0): Promise<Dressed> {
   const ringed = fitted(spun(await shapeOf(piece, fineness), angle), BRASS, (_, y) => FITTINGS[piece].some(([low, high]) => y > low - 1e-6 && y < high + 1e-6));
   const { shape: based, radius } = onBase(
@@ -142,14 +146,12 @@ export async function stormOf(piece: Piece, number: number, fineness: Fineness =
     { points: around(radius, WINDOW, 0.014, -0.03), light: 0.2 },
   ]);
   const { width, height, data, wide, high: tall } = drawDigits('0123456789', 0.078, 80);
-  const shown = [...String(Math.min(9999, number)).padStart(COUNT, '0')].map(Number);
   return {
     shape: join(open, madeOf(BRASS, frame), drums(radius)),
     look: {
       name: 'drums',
       code: CODE,
-      // No real counter stands quite straight.
-      values: { radius: [radius], area: [wide, tall], shown: shown.map((digit, i) => digit + ([0.03, -0.02, 0.015, -0.035][i] ?? 0)) },
+      values: { radius: [radius], area: [wide, tall], shown: shownOf(number) },
       pictures: { digits: { size: [width, height], data } },
     },
   };

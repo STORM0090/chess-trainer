@@ -1580,18 +1580,238 @@ button.move {
   text-align: center;
 }
 
-.pieces-choice {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-}
-
 .pieces-screen .choice-row {
   grid-template-columns: 1fr 1fr;
   margin: 0;
 }
 
-/* One row more: the counter of StormTrack. */
-.pieces-trial .piece-stage {
-  height: clamp(15rem, calc(100dvh - var(--header-height) - 22.75rem), 42rem);
+/* The sixteen pieces as they stand at the start. */
+.starts {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.25rem;
+}
+
+.start {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.25rem 0;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: #9aa3b5;
+  color: #111827;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.start-chosen {
+  border-color: var(--accent);
+  background: #cfd6e4;
+}
+
+.start:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.start-total {
+  min-height: 1.1em;
+}
+
+.storm-piece {
+  width: 2rem;
+  height: 2rem;
+  background: var(--piece) center / contain no-repeat;
+}
+
+/* The sign of StormTrack: on the square of the piece, beside its number, and where it is chosen. */
+.storm-bolt,
+.start-counts::after,
+cg-board square.storm-mark::after {
+  background: #ffb020 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231b1408' d='M14 3 6 13.5h5L9.5 21 18 10h-5.2z'/%3E%3C/svg%3E") center / 88% no-repeat;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #1b1408;
+}
+
+.start-counts::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+}
+
+cg-board square.storm-mark::after {
+  content: '';
+  position: absolute;
+  /* The numbers of the ranks stand on the left. */
+  top: 4%;
+  right: 4%;
+  width: 27%;
+  height: 27%;
+}
+
+.storm-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0 0 auto;
+  padding: 0.125rem 0.75rem 0.125rem 0.5rem;
+  border: 2px solid #ffb020;
+  border-radius: 1.5rem;
+  background: #2a2f3a;
+  color: #fff;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.storm-bolt {
+  flex: none;
+  display: inline-block;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.storm-badge .black {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+
+.storm-after {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.storm-plus {
+  position: absolute;
+  z-index: 4;
+  color: #ffb020;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  -webkit-text-stroke: 5px #1b1408;
+  paint-order: stroke fill;
+  pointer-events: none;
+  translate: -50% -50%;
+  animation: storm-plus 1.3s ease-out forwards;
+}
+
+@keyframes storm-plus {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-40%) scale(1.1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160%) scale(1);
+  }
+}
+
+/* Without movement it only shows up for a moment. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes storm-plus {
+    0%,
+    80% {
+      opacity: 1;
+      transform: translateY(-60%);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-60%);
+    }
+  }
+}
+
+.storm-numbers {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.375rem 1rem;
+  margin: 0;
+}
+
+.storm-numbers dd {
+  margin: 0;
+  text-align: right;
+}
+
+.storm-numbers .storm-total {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.skins {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.375rem;
+}
+
+.skins .button {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0;
+  font-size: 0.75rem;
+}
+
+.skin {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.65), transparent 35%), var(--stuff);
+}
+
+.skin-wood {
+  --stuff: repeating-linear-gradient(100deg, #c99255 0 4px, #a66f38 6px 7px);
+}
+
+.skin-wood.skin-black {
+  --stuff: repeating-linear-gradient(100deg, #38231a 0 4px, #1f120d 6px 7px);
+}
+
+.skin-marble {
+  --stuff: linear-gradient(125deg, transparent 46%, #8a8f99 48% 50%, transparent 53% 68%, #a6abb4 69%, transparent 71%), #ecebe7;
+}
+
+.skin-marble.skin-black {
+  --stuff: linear-gradient(125deg, transparent 46%, #d9cfb8 48% 49%, transparent 52% 68%, #a89f8c 69%, transparent 71%), #1c1c20;
+}
+
+.skin-gold {
+  --stuff: linear-gradient(140deg, #ffe08a, #d29a26 55%, #8a5c10);
+}
+
+.skin-gold.skin-black {
+  --stuff: linear-gradient(140deg, #8d8680, #4a4440 55%, #221f1d);
+}
+
+.skin-neon {
+  --stuff: repeating-linear-gradient(#0b0e18 0 6px, #16e0ff 7px 9px);
+}
+
+.skin-neon.skin-black {
+  --stuff: repeating-linear-gradient(#0b0e18 0 6px, #ff3fa4 7px 9px);
+}
+
+.skin-malachite {
+  --stuff: repeating-radial-gradient(circle at 20% 90%, #0f7a50 0 4px, #35b57d 5px 7px);
+}
+
+.skin-malachite.skin-black {
+  --stuff: repeating-radial-gradient(circle at 20% 90%, #04251a 0 4px, #0f5a3e 5px 7px);
 }

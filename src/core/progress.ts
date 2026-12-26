@@ -8,6 +8,7 @@ import { firstCard, nextReviewDay, reviewCard, type Grade, type StoredCard } fro
 import { startOfNextLocalDay, type DayKey } from './days';
 import type { DailyNorm, DayRecord } from './daily';
 import type { OwnExercise } from './own-games';
+import { emptyStorm, type StormState } from './storm';
 import { emptyTactics, type PuzzleStat, type TacticsState } from './tactics';
 
 export interface LineStat {
@@ -159,6 +160,8 @@ export interface AppData {
   own: Record<string, OwnExercise>;
   /** Ids (hashes) of exercises the player took out one by one: importing the game again must not bring them back. */
   ownRemoved: string[];
+  /** The piece that counts its captures, and the numbers of all of them. */
+  storm: StormState;
 }
 
 /** Settings as an older build saved them: fields that came later are missing, and a style may be gone. */
@@ -169,7 +172,7 @@ export function savedSettings(saved: Partial<Settings>): Settings {
 }
 
 export function emptyData(): AppData {
-  return { traps: {}, games: [], settings: defaultSettings(), puzzles: {}, tactics: emptyTactics(), days: {}, own: {}, ownRemoved: [] };
+  return { traps: {}, games: [], settings: defaultSettings(), puzzles: {}, tactics: emptyTactics(), days: {}, own: {}, ownRemoved: [], storm: emptyStorm() };
 }
 
 export function emptyProgress(id: string): TrapProgress {

@@ -236,6 +236,6 @@ test('the time control is kept and goes into the progress file', async ({ page }
     format: number;
     data: { settings: { timeControl: string } };
   };
-  expect(file.format).toBe(11);
+  expect(file.format).toBe(12);
   expect(file.data.settings.timeControl).toBe('ten');
 });

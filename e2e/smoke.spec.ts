@@ -133,7 +133,7 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
   expect(download.suggestedFilename()).toMatch(/^chess-trainer-\d{4}-\d{2}-\d{2}\.json$/);
   const path = await download.path();
   const file = JSON.parse(await readFile(path, 'utf8'));
-  expect(file).toMatchObject({ app: 'chess-trainer', format: 11 });
+  expect(file).toMatchObject({ app: 'chess-trainer', format: 12 });
   expect(file.data.traps['fools-mate']).toMatchObject({ chainDepth: 2, reviews: 1 });
   expect(file.data.traps['fools-mate'].masteredAt).not.toBeNull();
 
@@ -192,6 +192,8 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
 });
 
 test('the entry test sets the level and puzzles are served by theme', async ({ page }) => {
+  // The whole entry test and more puzzles: some 20 seconds, more on a busy machine.
+  test.setTimeout(60_000);
   const problems = watchForErrors(page);
   const puzzles = await loadPuzzles();
 

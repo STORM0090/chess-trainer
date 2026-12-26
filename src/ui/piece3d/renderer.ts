@@ -3,6 +3,8 @@
 import { greyPicture, makeDepth, makeProgram, setValue, type Picture, type Program } from './gl.ts';
 import { KEY, pieceColours, PIECE_POINTS, SHADOW_COLOURS, TABLE_COLOURS, TABLE_POINTS } from './shaders.ts';
 import type { Shape } from './shape.ts';
+import { skinNumber } from './skins.ts';
+import type { Skin } from '../../core/storm.ts';
 
 export interface View {
   /** How far the piece is turned, in radians. */
@@ -12,6 +14,12 @@ export interface View {
 }
 
 export type Colour = 'white' | 'black';
+
+/** What a piece is made of. */
+export interface Finish {
+  colour: Colour;
+  skin: Skin;
+}
 
 /** What makes a piece more than plain wood. */
 export interface Look {
@@ -26,7 +34,7 @@ export interface Look {
 
 export interface Renderer {
   show(shape: Shape, look?: Look): void;
-  draw(view: View, colour: Colour): void;
+  draw(view: View, finish: Finish): void;
   free(): void;
 }
 
@@ -131,7 +139,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       count = triangles.length;
     },
 
-    draw({ yaw, pitch }, colour) {
+    draw({ yaw, pitch }, { colour, skin }) {
       if (count === 0 || gl.isContextLost()) return;
       const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
       const turn = [cy, 0, -sy, 0, 1, 0, sy, 0, cy];
@@ -171,6 +179,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | undefined 
       gl.uniform3fv(piece.place('early'), early);
       gl.uniform3fv(piece.place('late'), late);
       gl.uniform1f(piece.place('gain'), gain);
+      gl.uniform1i(piece.place('skin'), skinNumber(skin));
+      gl.uniform1f(piece.place('pale'), colour === 'white' ? 1 : 0);
       for (const [name, value] of Object.entries(look?.values ?? {})) setValue(gl, piece.place(name), value);
       pictures.forEach(({ name }, i) => gl.uniform1i(piece.place(name), i + 1));
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);

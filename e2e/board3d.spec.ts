@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, felt, heard, LENGTH, listen, playMove, scriptedBot, testClock, watchForErrors, type Side } from './helpers.ts';
+import { expectNoSidewaysScroll, felt, heard, LENGTH, listen, playMove, scriptedBot, watchForErrors, type Side } from './helpers.ts';
 import { HOME, LIMITS, project, viewOf, type Camera } from '../src/ui/board3d/camera.ts';
 import { spotOf } from '../src/ui/board3d/men.ts';
 
@@ -19,8 +19,8 @@ declare global {
   }
 }
 
-/** Six kinds of pieces, each drawn at once; the knight on its counter is one more in previews and test builds, the lumps in winter. */
-const KINDS = 6 + (testClock ? 1 : 0) + (process.env.E2E_SEASON === 'winter' ? 1 : 0);
+/** Six kinds of pieces, each drawn at once; the lumps are one more in winter. */
+const KINDS = 6 + (process.env.E2E_SEASON === 'winter' ? 1 : 0);
 /** The crunch of a step on snow, in seconds: see src/core/winter-sounds.ts. */
 const CRUNCH = 0.24;
 
@@ -83,6 +83,7 @@ const MEANING: Record<string, (colour: Colour) => boolean> = {
   check: ([red, green, blue]) => red > green + 50 && red > blue + 40,
   'move ahead': ([red, green, blue]) => blue > green + 40 && blue > red + 15,
   wood: ([red, green, blue]) => red > green + 12 && green > blue + 12,
+  StormTrack: ([red, green, blue]) => red > green + 40 && green > blue + 60,
   snow: ([red, , blue]) => blue >= red - 4 && red > 120,
   'black piece': ([red, green, blue]) => red + green + blue < 260,
 };
@@ -95,6 +96,18 @@ async function startGame(page: Page): Promise<void> {
   });
   await page.goto('./#/play/trap/fools-mate');
   await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход', { timeout: 30_000 });
+}
+
+/** A game with the knight that counts: the player is Black, the bot begins with 1.f3. */
+async function startCounted(page: Page, answers: string[] = []): Promise<void> {
+  await scriptedBot(page, ['f2f3', ...answers]);
+  await page.goto('./#/pieces');
+  await page.getByRole('radio', { name: 'Конь g1' }).tap();
+  await page.getByRole('button', { name: 'Считать взятия этой фигуры' }).tap();
+  await page.goto('./#/play');
+  await page.getByRole('radio', { name: 'Чёрные' }).tap();
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  await expect(page.locator('.movelist-item')).toHaveCount(1, { timeout: 30_000 });
 }
 
 async function open3D(page: Page): Promise<void> {
@@ -520,7 +533,7 @@ for (const [season, what, text] of [
 test('a graphics chip that refuses the counter of StormTrack: the knight stands without it', async ({ page }) => {
   await calm(page);
   await refuse(page, 'uniform sampler2D digits');
-  await startGame(page);
+  await startCounted(page, ['a2a3']);
   await open3D(page);
   await expectSeen(page, 'g8', 'black', 'black piece', { height: 0.35 });
   await move3D(page, 'g8f6', 'black');
@@ -556,7 +569,7 @@ test('a graphics chip that is lost while the 3D board is made: the usual board s
 test('a counter that does not come: the 3D board does not wait for it for ever', async ({ page }) => {
   await calm(page);
   await page.route(/\/drums-[^/]*\.js$/, () => undefined);
-  await startGame(page);
+  await startCounted(page);
   await open3D(page);
   await move3D(page, 'g8f6', 'black');
   await expect(page.locator('.movelist-item')).toHaveCount(3);
@@ -686,4 +699,44 @@ test.describe('winter on the 3D board', () => {
     // It reaches the frame: no wood is seen between them.
     await expectSeen(page, 'd8', 'black', 'wood', { right: 0.58, near: 0.455 }, false);
   });
+});
+
+test('the piece of StormTrack in 3D: its mark goes with it, "+1" over a capture, and the number at the end', async ({ page }) => {
+  await calm(page);
+  const problems = watchForErrors(page);
+  const draws = await countDraws(page);
+  await scriptedBot(page, ['b8c6', 'c6d4', 'a7a6']);
+  await page.goto('./#/pieces');
+  await page.getByRole('radio', { name: 'Конь g1' }).tap();
+  await page.getByRole('button', { name: 'Считать взятия этой фигуры' }).tap();
+  await page.goto('./#/play');
+  await page.getByRole('button', { name: 'Начать партию' }).tap();
+  await open3D(page);
+  // On snow the mark lies as high as the snow.
+  const corner = { right: 0.365, near: 0.365, height: process.env.E2E_SEASON === 'winter' ? 0.06 : 0 };
+  await expectSeen(page, 'g1', 'white', 'StormTrack', corner);
+  await expectSeen(page, 'b1', 'white', 'StormTrack', corner, false);
+  const status = page.locator('.learn-screen .status');
+  const moves = page.locator('.movelist-item');
+  for (const [i, move] of ['g1f3', 'e2e4'].entries()) {
+    await move3D(page, move, 'white');
+    await expect(moves).toHaveCount(2 * i + 2);
+    await expect(status).toHaveText('Ваш ход');
+  }
+  await expectSeen(page, 'f3', 'white', 'StormTrack', corner);
+  await expectSeen(page, 'g1', 'white', 'StormTrack', corner, false);
+  await move3D(page, 'f3d4', 'white');
+  await expect(page.locator('.storm-plus')).toHaveText('+1');
+  await expect(moves).toHaveCount(6);
+  await expect(status).toHaveText('Ваш ход');
+  await rest(page);
+  const badge = page.getByRole('img', { name: /^StormTrack/ });
+  await expect(badge).toHaveText('0');
+  const before = await draws();
+  await page.getByRole('button', { name: 'Сдаться' }).tap();
+  await expect(badge).toHaveText('1');
+  // The drums turn on to the new number.
+  await expect.poll(draws).toBeGreaterThan(before);
+  await rest(page);
+  expect(problems, 'errors in the browser console').toEqual([]);
 });

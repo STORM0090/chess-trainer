@@ -85,6 +85,7 @@ const STORM_TURN = STILL.yaw;
 const MOVE_MS = 260;
 const HOME_MS = 380;
 const LIFT_MS = 110;
+const ROLL_MS = 900;
 const LIFT = 0.13;
 /** A finger that goes farther than this turns the board and is no tap. */
 const TAP_PX = 9;
@@ -111,7 +112,14 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   const shapes = new Map<Figure['shape'], { shape: Shape; look?: Look }>();
   const outlines = new Map<Figure['shape'], Outline>();
   /** How a piece is drawn: the one of StormTrack without its counter until that is made. */
-  const shapeFor = ({ storm, kind }: Man): Figure['shape'] => (storm && scene?.has('storm') ? 'storm' : kind);
+  const shapeFor = ({ storm, kind }: Man): Figure['shape'] => (storm && kind === dressed && scene?.has('storm') ? 'storm' : kind);
+  /** The kind of the piece that is ready on its counter, and the one that was asked for last. */
+  let dressed: Piece | undefined;
+  let dressing: Piece | undefined;
+  /** The number on the counter, and the drums on their way to it. */
+  let counted: number | undefined;
+  let rolling: { from: number[]; to: number[]; at: number } | undefined;
+  let drumsFor: ((number: number) => number[]) | undefined;
   /** How wide the foot of a piece is, in squares. */
   const footOf = (man: Man): number => (FEET[man.kind] + (shapeFor(man) === 'storm' ? 0.055 : 0)) * SCALE;
   let ready = false;
@@ -159,7 +167,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     }
   };
 
-  const marksOf = ({ black, dests, lastMove, hint }: Position, feet: { man: Man; x: number; z: number }[]): Marks => {
+  const marksOf = ({ black, dests, lastMove, hint, storm }: Position, feet: { man: Man; x: number; z: number }[]): Marks => {
     const marks: Marks = { squares: new Float32Array(128), walking: new Float32Array(6), arrow: new Float32Array(4) };
     const add = (square: Square, mark: number): void => {
       const at = indexOf(square, black) * 2;
@@ -172,6 +180,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       else if (!man.taken && walking < 2) marks.walking.set([x, z, wide], 3 * walking++);
     }
     for (const square of lastMove ?? []) add(square, MARK.last);
+    if (storm) add(storm.square, MARK.storm);
     if (threatened) add(threatened, MARK.check);
     if (ahead) for (const square of [ahead.from, ahead.to]) add(square, MARK.ahead);
     if (chosen) {
@@ -243,6 +252,13 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       camera = between(going.from, HOME, ease(share));
       more = share < 1;
       if (!more) going = undefined;
+    }
+    if (rolling) {
+      const { from, to, at } = rolling;
+      const share = calm.matches ? 1 : Math.min(1, Math.max(0, (now - at) / ROLL_MS));
+      scene.retell('storm', { shown: to.map((digit, i) => (from[i] ?? 0) + (digit - (from[i] ?? 0)) * ease(share)) });
+      if (share === 1) rolling = undefined;
+      else more = true;
     }
     if (stale) stale = arrange(now);
     scene.draw(viewOf(camera, aspect()));
@@ -425,21 +441,36 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   };
   /** Lets the page breathe between two shapes: each of them takes a moment to make. */
   const pause = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
-  /** The piece on its counter, asked for as soon as it stands on the board. */
-  let dressed = false;
+  /** The piece on its counter, made as soon as it stands on the board, and again when a pawn has become another piece. */
   const dress = async (): Promise<void> => {
     const storm = position?.storm;
-    if (!storm || dressed) return;
-    dressed = true;
-    const kind = men.find(({ square }) => square === storm.square)?.kind ?? 'n';
+    const kind = storm && men.find(({ square, taken }) => square === storm.square && !taken)?.kind;
+    if (!storm || !kind || kind === dressing) return;
+    dressing = kind;
     try {
-      const { stormOf } = await import('../piece3d/storm/drums.ts');
+      const { stormOf, shownOf } = await import('../piece3d/storm/drums.ts');
       const { shape, look } = await stormOf(kind, storm.number, 'board', TURNS[kind] - STORM_TURN);
-      if (!signal.aborted) await add('storm', shape, look);
+      if (signal.aborted || dressing !== kind) return;
+      await add('storm', shape, look);
+      if (dressing !== kind) return;
+      dressed = kind;
+      drumsFor = shownOf;
+      counted = storm.number;
+      rolling = undefined;
+      roll();
     } catch (error) {
       // Without its counter it is still a good piece.
       console.error(error);
     }
+  };
+  /** The drums turn on to the number of now: each of them goes forward only. */
+  const roll = (): void => {
+    const number = position?.storm?.number;
+    if (number === undefined || counted === undefined || !drumsFor || number === counted) return;
+    const from = drumsFor(counted);
+    const to = drumsFor(number).map((digit, i) => (Math.round(digit) < Math.round(from[i] ?? 0) ? digit + 10 : digit));
+    counted = number;
+    rolling = { from, to, at: performance.now() };
   };
   const load = async (): Promise<void> => {
     build();
@@ -481,6 +512,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       const white = next.fen.split(' ')[1] === 'w';
       threatened = next.check ? wanted.find((man) => man.kind === 'k' && man.white === white)?.square : undefined;
       if (chosen && !next.dests.has(chosen.square)) chosen = undefined;
+      roll();
       if (ready) dress().then(renew);
       renew();
     },
