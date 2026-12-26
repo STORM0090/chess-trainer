@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'preact/hooks';
-import { getTrap } from '../../content/traps';
 import { learnQueue } from '../../core/learn';
 import type { CompiledTrap } from '../../core/trap-model';
 import { fmt, t } from '../../i18n';
@@ -8,15 +7,14 @@ import { LineDrill, type DrillResult } from '../drill/LineDrill';
 import { LockedScreen, TrapHead, useTrapAccess } from '../trap/access';
 import { LineNotes } from '../trap/LineNotes';
 import { lineTitle } from '../trap/labels';
-import { MissingTrap } from './TrapScreen';
+import { WithTrap } from '../trap/WithTrap';
 
 /**
  * Learn mode: every line of the trap from move 1, one after another. Free practice: nothing
  * here is saved, and progress is made in the chain.
  */
 export function LearnScreen({ id }: { id: string }) {
-  const trap = getTrap(id);
-  return trap ? <LearnGate key={id} trap={trap} /> : <MissingTrap />;
+  return <WithTrap id={id}>{(trap) => <LearnGate key={id} trap={trap} />}</WithTrap>;
 }
 
 function LearnGate({ trap }: { trap: CompiledTrap }) {

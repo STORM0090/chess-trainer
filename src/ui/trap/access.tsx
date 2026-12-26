@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { previousInLadder } from '../../../shared/ladder.ts';
-import type { TrapFile } from '../../../shared/trap-types.ts';
+import type { TrapEntry } from '../../../shared/trap-index.ts';
 import { allTraps } from '../../content/traps';
 import { emptyProgress, unlockedIds, type TrapProgress } from '../../core/progress';
 import type { CompiledTrap } from '../../core/trap-model';
@@ -19,7 +19,7 @@ export interface TrapAccess {
   /** Practice (chain, review, Learn) is open. View is always open. */
   unlocked: boolean;
   /** The trap that has to be mastered first, when practice is closed. */
-  blocker: TrapFile | undefined;
+  blocker: TrapEntry | undefined;
 }
 
 export function useTrapAccess(id: string): TrapAccess {
@@ -50,18 +50,18 @@ export function TrapHead({ trap, children }: { trap: CompiledTrap; children?: Co
 }
 
 /** Shown instead of a practice screen when the trap is not open yet. */
-export function LockedScreen({ trap, blocker }: { trap: CompiledTrap; blocker: TrapFile | undefined }) {
+export function LockedScreen({ trap, blocker }: { trap: CompiledTrap; blocker: TrapEntry | undefined }) {
   return (
     <div class="screen board-screen">
       <TrapHead trap={trap} />
       <div class="trap-body">
         <section class="panel">
-          {blocker && <p class="verdict">{fmt(t.progress.locked, { title: blocker.title.ru })}</p>}
+          {blocker && <p class="verdict">{fmt(t.progress.locked, { title: blocker.title })}</p>}
           <p class="hint-text">{t.progress.lockedHelp}</p>
           <div class="panel-actions">
             {blocker && (
               <a class="button button-primary" href={routeHref({ name: 'trap', id: blocker.id })}>
-                {blocker.title.ru}
+                {blocker.title}
               </a>
             )}
             <a class="button" href={routeHref({ name: 'trap', id: trap.file.id })}>

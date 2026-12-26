@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess, type Square } from 'chess.js';
 import { BOT_LEVELS, botLevel } from '../../../shared/bot/levels.ts';
 import { chooseMove, paramsFor } from '../../../shared/bot/policy.ts';
-import { getTrap } from '../../content/traps';
 import { bookMoves, gameEnd, insideTrapLines, resultFor, takeBackPlies, type GameEnd } from '../../core/bot-game';
 import { isPromotionMove, lastMoveSquares, legalDests, turnColor, type Dests, type PromotionPiece } from '../../core/chess-helpers';
 import { botMoment, botThinkingTime, FREE_PLIES, newClocks, switchClocks, TIME_RULES, timeLeft, timeOut, type Clocks } from '../../core/clock';
@@ -23,7 +22,7 @@ import { useTrack, type Track } from '../play/useTrack';
 import { openReview } from '../report/review-state';
 import { stormName, stormNameInside } from '../storm-name';
 import { useSnow } from '../winter/useSnow';
-import { MissingTrap } from './TrapScreen';
+import { WithTrap } from '../trap/WithTrap';
 
 type Side = 'white' | 'black';
 const NO_DESTS: Dests = new Map();
@@ -207,12 +206,14 @@ function ChecklistToggle() {
 
 /** Practice of one trap: the bot opens along the lines of the trap, then plays by itself. */
 export function PlayTrapScreen({ id }: { id: string }) {
-  const trap = getTrap(id);
+  return <WithTrap id={id}>{(trap) => <TrapPractice trap={trap} />}</WithTrap>;
+}
+
+function TrapPractice({ trap }: { trap: CompiledTrap }) {
   const { data } = useStore();
   const [engine, retry] = useEngine();
   const [key, setKey] = useState(0);
   const [level, setLevel] = useState(() => data.settings.botLevel);
-  if (!trap) return <MissingTrap />;
   if (engine !== 'ready' && key === 0) {
     return (
       <div class="screen list-screen">

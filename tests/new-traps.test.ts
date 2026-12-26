@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { previousInLadder } from '../shared/ladder.ts';
-import { allTraps } from '../src/content/traps';
+import { allTraps, loadTrap } from '../src/content/traps';
 import { emptyProgress, trapInHand, unlockedIds, type TrapProgress } from '../src/core/progress';
 
 const NOW = new Date(2026, 11, 23, 12).getTime();
@@ -24,10 +24,11 @@ describe('new traps in the ladder', () => {
   const now = allTraps();
   const first = now.filter((trap) => trap.batch === undefined);
 
-  it('is about eight traps put among the first 32', () => {
+  it('is about eight traps put among the first 32', async () => {
     expect(first).toHaveLength(32);
     expect(now.filter((trap) => trap.batch === 2)).toHaveLength(8);
-    expect(now.filter((trap) => trap.rare).map((trap) => trap.id)).toEqual(['tennison-bg6', 'froms-gambit-mate']);
+    const files = await Promise.all(now.map(({ id }) => loadTrap(id)));
+    expect(files.filter((trap) => trap?.file.rare).map((trap) => trap?.file.id)).toEqual(['tennison-bg6', 'froms-gambit-mate']);
   });
 
   it('never closes a trap that was open before, however far the player had come', () => {

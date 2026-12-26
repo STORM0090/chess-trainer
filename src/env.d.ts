@@ -13,3 +13,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module 'virtual:trap-index' {
+  const index: import('../shared/trap-index.ts').TrapEntry[];
+  export default index;
+}

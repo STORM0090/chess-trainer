@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { getTrap } from '../../content/traps';
+import { trapEntry } from '../../content/traps';
 import { blowDepths, chainLength, nextChainStep, type ChainStep } from '../../core/chain';
 import { newTrapHeldBack } from '../../core/daily';
 import { isClean, skipDeviation, type TrapProgress } from '../../core/progress';
@@ -10,15 +10,14 @@ import { appNow, recordChainRun, today, updateTrap } from '../../storage/store';
 import { LineDrill, type DrillResult } from '../drill/LineDrill';
 import { LockedScreen, TrapHead, useTrapAccess } from '../trap/access';
 import { LineNotes } from '../trap/LineNotes';
-import { MissingTrap } from './TrapScreen';
+import { WithTrap } from '../trap/WithTrap';
 
 /**
  * Backward chain: the last move first, then the last two, back to move 1, with the
  * opponent's deviations in between. This is where a trap gets learned; every step is saved.
  */
 export function ChainScreen({ id }: { id: string }) {
-  const trap = getTrap(id);
-  return trap ? <ChainGate key={id} trap={trap} /> : <MissingTrap />;
+  return <WithTrap id={id}>{(trap) => <ChainGate key={id} trap={trap} />}</WithTrap>;
 }
 
 function ChainGate({ trap }: { trap: CompiledTrap }) {
@@ -31,14 +30,13 @@ function ChainGate({ trap }: { trap: CompiledTrap }) {
   });
   if (!access.unlocked) return <LockedScreen trap={trap} blocker={access.blocker} />;
   if (heldBackBy !== null) {
-    const other = getTrap(heldBackBy);
     return (
       <div class="screen board-screen">
         <TrapHead trap={trap} />
         <div class="trap-body">
           <section class="panel">
             <p class="verdict">{t.newTrap.heldBack}</p>
-            <p class="hint-text">{fmt(t.newTrap.help, { title: other?.file.title.ru ?? heldBackBy })}</p>
+            <p class="hint-text">{fmt(t.newTrap.help, { title: trapEntry(heldBackBy)?.title ?? heldBackBy })}</p>
             <div class="panel-actions">
               <a class="button button-primary" href={routeHref({ name: 'trap', id: trap.file.id })}>
                 {t.traps.view}

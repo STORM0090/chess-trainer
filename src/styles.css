@@ -213,7 +213,7 @@ body {
 }
 
 /* The next game begins in 3D at once. Only when that takes a while it is worth a word. */
-.board-tools .hint-late {
+.hint-late {
   animation: hint-late 0.2s 0.4s both;
 }
 
