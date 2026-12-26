@@ -1,7 +1,5 @@
-import type { Square } from 'chess.js';
 import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { TRIAL } from '../../build-info';
 import { t } from '../../i18n';
 import { updateSettings, useStore } from '../../storage/store';
 import type { Board3DProps } from '../board3d/Board3D';
@@ -20,8 +18,6 @@ interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' 
   track: Track | undefined;
   /** How many moves were made. */
   ply: number;
-  /** The square of the own king, while something may be found under him. */
-  king?: Square | undefined;
   /** Stands right under the board, above the buttons: the clock of the player. */
   children?: ComponentChildren;
 }
@@ -30,7 +26,7 @@ interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' 
  * The board of a game: the usual one or, when the player wants it, the 3D one. The usual board stays
  * until the other is ready, and comes back when the device cannot show it.
  */
-export function GameBoard({ waiting, track, ply, king, children, ...board }: GameBoardProps) {
+export function GameBoard({ waiting, track, ply, children, ...board }: GameBoardProps) {
   const { board3d, camera } = useStore().data.settings;
   const [Board3D, setBoard3D] = useState(() => loaded);
   const [state, setState] = useState<'loading' | StageState>('loading');
@@ -40,35 +36,6 @@ export function GameBoard({ waiting, track, ply, king, children, ...board }: Gam
   const shown = board3d && Board3D !== undefined && (again || state === 'ready');
 
   const black = board.orientation === 'black';
-  // The secret of the hidden mode comes when a game begins. Without it the game is whole.
-  const box = useRef<HTMLDivElement>(null);
-  const now = { king, black, shown, fen: board.fen, ahead: board.premove === true && board.turnColor !== board.orientation };
-  const secret = useRef(now);
-  secret.current = now;
-  useEffect(() => {
-    if (!TRIAL || !king) return;
-    let stop: (() => void) | undefined;
-    let alive = true;
-    loadPart(() => import('../../chess2/lever/king')).then(
-      ({ watchKing }) => {
-        if (!alive || !box.current) return;
-        stop = watchKing({
-          box: box.current,
-          king: () => secret.current.king ?? king,
-          fen: () => secret.current.fen,
-          ahead: () => secret.current.ahead,
-          black: () => secret.current.black,
-          stage: () => (secret.current.shown ? stage.current : undefined),
-        });
-      },
-      () => undefined,
-    );
-    return () => {
-      alive = false;
-      stop?.();
-    };
-  }, [king !== undefined, shown]);
-
   const [square, number] = [track?.square, track?.number];
   const storm = useMemo(() => (square && number !== undefined ? { square, number } : undefined), [square, number]);
 
@@ -94,7 +61,7 @@ export function GameBoard({ waiting, track, ply, king, children, ...board }: Gam
   const message = board3d ? (state === 'ready' ? undefined : t.board3d.loading) : state === 'unsupported' || state === 'failed' ? t.board3d[state] : undefined;
   return (
     <>
-      <div class="game-board" ref={box}>
+      <div class="game-board">
         {!shown && <Board {...board} counts={square} />}
         {board3d && Board3D && (
           <Board3D

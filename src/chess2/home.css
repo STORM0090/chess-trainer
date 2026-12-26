@@ -83,25 +83,7 @@
 }
 
 .home2-back {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.home2-back h2,
-.home2-back p {
-  margin: 0;
-}
-
-.home2-back p {
-  margin-top: 0.25rem;
-  color: var(--muted);
-}
-
-.home2-back .lever {
-  width: 6.25rem;
-  height: 9.6rem;
+  align-self: center;
 }
 
 /* They come up one after the other, and a touch does not wait for them. */

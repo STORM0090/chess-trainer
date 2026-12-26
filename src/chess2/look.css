@@ -78,37 +78,6 @@
   margin-left: auto;
 }
 
-/* The passage from one world to the other, see lever/cross.ts */
-
-.world-night {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: #05030b;
-  animation: world-night 60ms both;
-}
-
-@keyframes world-night {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.93;
-  }
-}
-
-[data-crossing]::view-transition-old(root),
-[data-crossing]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-group(root),
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.2s;
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-world='chess2'] .button {
     transition: none;

@@ -1,11 +1,9 @@
 import { useEffect, useLayoutEffect } from 'preact/hooks';
-import { lever as words } from '../i18n/chess2-lever.ru';
+import { home as words } from '../i18n/chess2-home.ru';
 import { routeHref, type Route } from '../router';
 import { lazyScreen } from '../ui/lazy';
 import { signUrl } from './sea/ui/signs';
 import { FRIGATE, KNIGHT, QUEEN } from './sea/kinds';
-import { cross } from './lever/cross.ts';
-import { Lever } from './lever/Lever';
 import { showWorld } from './world-look.ts';
 import './look.css';
 import './home.css';
@@ -17,14 +15,13 @@ const World = lazyScreen(() => import('./world/Chess2World').then((file) => file
 export type Place = Extract<Route['name'], `chess2${string}`>;
 
 function Home() {
-  const { home } = words;
   return (
     <div class="screen list-screen home2">
       <h1 class="screen-title">{words.name}</h1>
-      <p class="home2-intro">{home.intro}</p>
+      <p class="home2-intro">{words.intro}</p>
       <a class="home2-card home2-sea" href={routeHref({ name: 'chess2Sea' })}>
-        <span class="home2-title">{home.sea}</span>
-        <span class="home2-help">{home.seaHelp}</span>
+        <span class="home2-title">{words.sea}</span>
+        <span class="home2-help">{words.seaHelp}</span>
         <span class="home2-signs" aria-hidden="true">
           {[KNIGHT, FRIGATE, QUEEN].map((kind) => (
             <img key={kind} src={signUrl(kind, 0)} alt="" />
@@ -32,23 +29,19 @@ function Home() {
         </span>
       </a>
       <a class="home2-card home2-duel" href={routeHref({ name: 'chess2Duel' })}>
-        <span class="home2-title">{home.duel}</span>
-        <span class="home2-help">{home.duelHelp}</span>
+        <span class="home2-title">{words.duel}</span>
+        <span class="home2-help">{words.duelHelp}</span>
       </a>
-      <section class="panel home2-back" aria-label={home.back}>
-        <div>
-          <h2>{home.back}</h2>
-          <p>{home.backHelp}</p>
-        </div>
-        <Lever down label={words.push} gives={(at) => void cross(at, 'trainer', { gone: () => (location.hash = '#/') })} />
-      </section>
+      <a class="button home2-back" href={routeHref({ name: 'today' })}>
+        {words.back}
+      </a>
     </div>
   );
 }
 
 /** Everything of Chess 2 that is a page: its header, its colours, and the page that is open. */
 export function Chess2({ place }: { place: Place }) {
-  // Whoever comes by an address and not by the lever finds the same world, and leaves it on every way out.
+  // Whoever comes by an address finds the same world, and leaves it on every way out.
   useLayoutEffect(() => {
     showWorld('chess2');
     return () => showWorld('trainer');
