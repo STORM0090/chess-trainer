@@ -1,0 +1,1 @@
+import{zt as e}from"./store-CVQZ7aVY.js";var t=`${e}#lever`;function n(){try{return localStorage.getItem(t)!==null}catch{return!1}}function r(){try{localStorage.setItem(t,`1`)}catch{}}export{n,r as t};
