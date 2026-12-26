@@ -2,6 +2,7 @@
 // The wood of the pieces is that of the trainer (piece3d/shaders.ts).
 
 import { HEAD, NOISE, PLANK } from '../../ui/piece3d/shaders.ts';
+import { FULL } from './haze.ts';
 import { STUFF } from './stuff.ts';
 import { GROUND, WATER } from './terrain.ts';
 
@@ -56,6 +57,28 @@ float lit(vec3 p, float soft) {
   return sum / 16.;
 }`;
 
+/** So high the haze over the map reaches. */
+const CEILING = 0.95;
+
+/** The haze, for everything that lies in it and for what rolls over it. */
+const HAZE = `
+precision highp sampler3D;
+/** How much fog lies on every place; of haze also how torn it is, and how far it has been pushed. */
+uniform sampler2D veil;
+uniform sampler3D billow;
+/** The colour of the haze, as the screen shows it; the last number is 0 when there are thick clouds instead. */
+uniform vec4 haze;
+/** How thick, 1 at rest, how torn, and the push, in cells. */
+vec4 hazeAt(vec2 p) {
+  vec4 v = textureLod(veil, p / size + .5, 0.);
+  return vec4(v.r * ${float(255 / FULL)}, v.g, (v.ba * 255. - 128.) / 127. * 1.1);
+}
+/** Lumps of about half a cell, around .5. The cube of billows is cut askew, or one would see it repeat. */
+float lumpOf(vec3 p, float fine) {
+  float n = textureLod(billow, vec3(p.x * .23 + p.z * .11 + time * .008, p.y * .33 - time * .006, p.z * .21 - p.x * .13 + time * .005) * fine, 0.).r;
+  return clamp((n - .487) * 2.2 + .5, 0., 1.);
+}`;
+
 const LIGHT = `
 ${LOOK}
 ${SHADOW}
@@ -104,16 +127,30 @@ vec3 shown(vec3 c) {
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
 }
-/** How much fog lies on every place. */
-uniform sampler2D veil;
-/** The colour of the haze, as the screen shows it; the last number is 0 when there are thick clouds instead. */
-uniform vec4 haze;
-/** The land in the haze is paler, and the haze lies low: summits stand out of it. clear is how much of it a mark drives away. */
+${HAZE}
+/**
+ * The land in the haze is paler. The haze has a depth: three looks on the way up to the eye, so its lumps shift against the
+ * ground when the map moves, and its edge is a slope. It lies low: summits stand out of it. clear is how much of it a mark drives away.
+ */
 vec3 misty(vec3 c, vec3 p, float clear) {
-  float much = haze.w * textureLod(veil, p.xz / size + .5, 0.).r;
-  if (much <= 0.) return c;
-  much *= (.56 + .3 * (noise(vec3(p.x * .5 + time * .05, p.z * .5 + time * .03, 2.)) - .5)) * mix(1., .62, smoothstep(.1, 1.2, p.y)) * (1. - clear);
-  return mix(mix(c, vec3(dot(c, vec3(.3, .55, .15))), much), haze.rgb, much);
+  if (haze.w < .5) return c;
+  vec3 up = (eye - p) / max(eye.y - p.y, .5);
+  float deep = max(${float(CEILING)} - p.y, .1), sum = 0., pale = 0.;
+  for (int i = 0; i < 3; i++) {
+    float high = (float(i) + .5) / 3.;
+    vec3 q = p + up * deep * high;
+    vec4 v = hazeAt(q.xz);
+    if (v.x <= 0.) continue;
+    float lump = lumpOf(q - vec3(v.z, 0., v.w), 1.);
+    // While it is torn up the thin places open first, and the lumps stay for a while.
+    float much = v.x * (.46 - .13 * float(i)) * max(0., 1. + (lump - .5) * (1.1 + 5.5 * v.y));
+    sum += much;
+    pale += much * (.88 + .16 * high + .34 * (lump - .5));
+  }
+  if (sum <= 0.) return c;
+  float broad = noise(vec3(p.x * .5 + time * .05, p.z * .5 + time * .03, 2.)) - .5;
+  float much = min(sum * (.6 + .3 * broad) * mix(1., .62, smoothstep(.1, 1.2, p.y)) * (1. - clear), .92);
+  return mix(mix(c, vec3(dot(c, vec3(.3, .55, .15))), much), haze.rgb * pale / sum, much);
 }`;
 
 const SWELL = `
@@ -636,12 +673,11 @@ float farAt(vec2 uv) {
 /** Clouds over all hidden cells, from the eye to what stands there. It is drawn small and laid over the picture afterwards. */
 export const CLOUD_COLOURS = `${HEAD}
 in vec2 at;
-precision highp sampler3D;
 ${LOOK}
 ${FAR}
-uniform sampler3D billow;
-uniform sampler2D veil;
-uniform vec4 haze;
+${HAZE}
+/** 1 while haze is torn up somewhere. */
+uniform float rolls;
 uniform vec3 cloud, cloudShade, corners[3];
 out vec4 colour;
 /** Where wisps are: the same at every height. */
@@ -656,9 +692,20 @@ float wisps(vec3 p, float hidden) {
   float middle = ${float((TOP + WISPS) / 2)}, half_ = ${float((TOP - WISPS) / 2)};
   return .3 * clamp(wisp * 1.35 - abs(p.y - middle) / half_ + (small - .6) * 2.6, 0., 1.);
 }
+/** Haze that somebody walks into gathers and rolls away over the ground, higher where it is torn the most. */
+float rolling(vec3 p, vec4 v) {
+  if (v.y <= .02) return 0.;
+  vec3 q = p - vec3(v.z, 0., v.w);
+  float lump = lumpOf(q, .9), small = lumpOf(q + vec3(0., -time * .1, 0.), 3.1);
+  float high = v.y * (1.15 * lump - .05);
+  return .24 * clamp((high - p.y) * 2.1 + (small - .75) * 1.1, 0., 1.) * smoothstep(.02, .35, v.y) * smoothstep(0., .3, v.x);
+}
 float thick(vec3 p) {
+  if (haze.w > .5) {
+    vec4 v = hazeAt(p.xz);
+    return max(wisps(p, v.x), rolls > .5 ? rolling(p, v) : 0.);
+  }
   float hidden = textureLod(veil, p.xz / size + .5, 0.).r;
-  if (haze.w > .5) return wisps(p, hidden);
   if (hidden <= .02) return 0.;
   vec3 drift = vec3(time * .021, time * -.004, time * .012);
   float big = textureLod(billow, p * vec3(.31, .4, .31) + drift, 0.).r;
@@ -673,7 +720,7 @@ float thick(vec3 p) {
 void main() {
   vec3 way = corners[0] + corners[1] * at.x + corners[2] * at.y;
   way += vec3(lessThan(abs(way), vec3(1e-5))) * 1e-5;
-  vec3 low = vec3(-size.x * .5, haze.w > .5 ? ${float(WISPS)} : ${float(WATER - 0.02)}, -size.y * .5), high = vec3(size.x * .5, ${float(TOP)}, size.y * .5);
+  vec3 low = vec3(-size.x * .5, haze.w > .5 && rolls < .5 ? ${float(WISPS)} : ${float(WATER - 0.02)}, -size.y * .5), high = vec3(size.x * .5, ${float(TOP)}, size.y * .5);
   vec3 one = (low - eye) / way, two = (high - eye) / way, near_ = min(one, two), far_ = max(one, two);
   float first = max(max(near_.x, near_.y), near_.z), last = min(min(far_.x, far_.y), far_.z), stands = farAt(at * .5 + .5);
   bool falls = haze.w < .5 && last < stands && far_.y <= min(far_.x, far_.z);
@@ -684,7 +731,10 @@ void main() {
     // Wisps are rare: most rays meet none, and a few looks at the big lumps on the way tell so.
     vec2 from = (eye + way * first).xz, to = (eye + way * last).xz;
     float most = 0., looks = clamp(ceil(length(to - from) / .5), 2., 12.);
-    for (float i = 0.; i <= looks; i++) most = max(most, lumpAt(mix(from, to, i / looks)));
+    for (float i = 0.; i <= looks; i++) {
+      vec2 look = mix(from, to, i / looks);
+      most = max(most, max(lumpAt(look), rolls * step(.02, textureLod(veil, look / size + .5, 0.).g)));
+    }
     if (most < .58) return;
   }
   const float STEPS = 26.;

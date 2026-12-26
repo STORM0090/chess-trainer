@@ -6,24 +6,28 @@ import { randomArmy } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { shown, viewFor } from '../src/chess2/sea/fog.ts';
 import { BASTION, FRIGATE, FROST, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, SIREN, THUNDERER } from '../src/chess2/sea/kinds.ts';
-import { BRIDGE, BUSH, cellNamed, HEIGHT, LAND, UNKNOWN, yOf } from '../src/chess2/sea/map.ts';
+import { BRIDGE, BUSH, cellNamed, HEIGHT, LAND, UNKNOWN, WIDTH, xOf, yOf } from '../src/chess2/sea/map.ts';
 import { newBattle, parseOrder, play } from '../src/chess2/sea/play.ts';
 import type { Happening, State } from '../src/chess2/sea/state.ts';
 import type { Marked } from '../src/chess2/sea/ui/marks.ts';
 import { openBoard, type Board3d } from '../src/chess2/sea3d/board.ts';
 import { cellAt, placeOf, type Eye } from '../src/chess2/sea3d/camera.ts';
 import { discreet, playOf } from '../src/chess2/sea3d/timeline.ts';
+import { FULL, SPOTS } from '../src/chess2/world/haze.ts';
 import type { Moment, Thing } from '../src/chess2/world/picture.ts';
 import { give, scene } from './chess2-sea-scene.ts';
 
-const seen = vi.hoisted(() => ({ shapes: new Set<string>(), draws: [] as { things: readonly Thing[]; moment: Moment }[], haze: [] as number[], count: 0 }));
+const seen = vi.hoisted(() => ({ shapes: new Set<string>(), draws: [] as { things: readonly Thing[]; moment: Moment }[], haze: new Uint8Array(), hazes: [] as number[], count: 0 }));
 vi.mock('../src/chess2/world/picture.ts', async (original) => ({
   ...(await original<object>()),
   createPicture: () => ({
     ready: () => true,
     shape: (name: string) => void seen.shapes.add(name),
     ground: () => undefined,
-    fog: (haze: Float32Array) => (seen.haze = [...haze]),
+    haze: (spots: Uint8Array) => {
+      seen.haze = spots.slice();
+      seen.hazes.push(spots.reduce((sum, byte) => Math.imul(sum ^ byte, 16777619), 2166136261));
+    },
     draw: (things: readonly Thing[], moment: Moment) => {
       seen.draws.push({ things: [...things], moment: { ...moment, marks: moment.marks.slice(), feet: moment.feet.slice(), burnt: (moment.burnt as Float32Array).slice() } });
       if (seen.draws.length > 400) seen.draws.shift();
@@ -72,7 +76,8 @@ let told: Promise<string>;
 const openNew = (): void => {
   [now, frames, handlers, calm, canvas.dataset, speeds, taps] = [1000, [], new Map(), false, {}, [], []];
   seen.draws.length = 0;
-  seen.haze = [];
+  seen.haze = new Uint8Array();
+  seen.hazes.length = 0;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.stubGlobal('window', { devicePixelRatio: 2, matchMedia: () => ({ get matches() { return calm; }, addEventListener: () => undefined }) });
   vi.stubGlobal('document', { hidden: false, addEventListener: () => undefined });
@@ -96,6 +101,11 @@ afterEach(() => {
 });
 
 const show = (state: State, happened: readonly Happening[] = [], marks: Marked[] = []): void => board.put({ view: viewFor(state, 0), marks }, happened);
+/** All spots of the haze over a cell, 1 where it is thickest. */
+const hazeOver = (cell: number): number[] =>
+  Array.from({ length: SPOTS * SPOTS }, (_, i) => (seen.haze[((yOf(cell) * SPOTS + Math.floor(i / SPOTS)) * WIDTH * SPOTS + xOf(cell) * SPOTS + (i % SPOTS)) * 4] ?? 0) / FULL);
+/** The haze in the middle of a cell. */
+const hazeAt = (cell: number): number => hazeOver(cell)[(SPOTS / 2) * SPOTS + SPOTS / 2] as number;
 const last = () => seen.draws.at(-1) as (typeof seen.draws)[number];
 /** A piece from afar is the same piece. */
 const nameOfShape = (shape: string): string => shape.replace(' from afar', '');
@@ -320,14 +330,14 @@ function betrayed(before: State, after: State): number {
 }
 
 describe('the fog', () => {
-  const [DARK, THIN] = [1, 0.42];
+  const [DARK, THIN] = [1, 0.55];
 
   it('is a haze over what is not seen now, thicker where nobody has been, and nothing over what is seen', async () => {
     const start = scene([`0:${ROOK} i10`]);
     show(start);
     await told;
     run(1500);
-    const cells = (state: State, name: string) => [viewFor(state, 0).seen[0][cellNamed(name)], seen.haze[cellNamed(name)]];
+    const cells = (state: State, name: string) => [viewFor(state, 0).seen[0][cellNamed(name)], hazeAt(cellNamed(name))];
     expect(cells(start, 'i11')).toEqual([1, 0]);
     expect(cells(start, 'i20')).toEqual([0, DARK]);
     const after = give(start, 'go:i10-i6');
@@ -335,7 +345,7 @@ describe('the fog', () => {
     run(3000);
     const [isSeen, haze] = cells(after, 'i12');
     expect(isSeen).toBe(0);
-    expect(haze).toBeCloseTo(THIN, 5);
+    expect(haze).toBeCloseTo(THIN, 2);
     expect(cells(after, 'i20')).toEqual([0, DARK]);
   });
 
@@ -367,6 +377,7 @@ describe('the fog', () => {
     await told;
     run(2000);
     seen.draws.length = 0;
+    seen.hazes.length = 0;
     const after = play(start, parseOrder(text) as NonNullable<ReturnType<typeof parseOrder>>);
     const events = discreet(shown(start, after, 0), viewFor(start, 0), viewFor(after, 0));
     expect(events.map(({ what }) => what)).toContain('go');
@@ -378,7 +389,7 @@ describe('the fog', () => {
     const inSight = [start, after].map((state) => state.seen[0]);
     const isNear = (x: number, z: number): boolean => [-0.3, 0, 0.3].some((dx) => [-0.3, 0, 0.3].some((dz) => inSight.some((cells) => cells[cellAt(x + dx, z + dz)] === 1)));
     expect(seen.draws.flatMap(({ moment }) => moment.puffs.filter(({ at: [x, , z] }) => !isNear(x, z)))).toEqual([]);
-    return seen.draws.map(({ things, moment }) => ({ ...moment, things, view: undefined }));
+    return [...seen.draws.map(({ things, moment }) => ({ ...moment, things, view: undefined })), ...seen.hazes];
   };
   const SCOUT = `0:${ROOK} i10`;
   const enemies = (...pieces: string[]) => scene([SCOUT, ...pieces], { side: 1 });
@@ -463,7 +474,9 @@ describe('a whole battle', () => {
     const cells = drawn.map(({ x, z }) => cellAt(x, z)).sort();
     expect(cells).toEqual(standing.map((piece) => piece?.at).sort());
     view.terrain.forEach((kind, cell) => {
-      if (kind === UNKNOWN && view.board[cell] === 0 && view.round < 40) expect(seen.haze[cell]).toBe(1);
+      if (view.round >= 40) return;
+      if (view.seen[0][cell]) expect(Math.max(...hazeOver(cell))).toBe(0);
+      else expect(hazeAt(cell)).toBeGreaterThan(kind === UNKNOWN ? 0.4 : 0.35);
     });
     expect(said.size).toBeGreaterThan(5);
     // It was no test if nobody went into the fog or came out of it.

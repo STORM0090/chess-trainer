@@ -6,11 +6,12 @@ import { PIECES, shapeOf } from '../../ui/piece3d/pieces.ts';
 import type { Shape, Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
 import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, QUEEN, ROOK, SIREN, THUNDERER, baseOf } from '../sea/kinds.ts';
-import { BRIDGE, BUSH, CELLS, ISLAND, ROCK, UNKNOWN, WIDTH, distance, kingCell, xOf, type SeaMap } from '../sea/map.ts';
+import { BRIDGE, BUSH, CELLS, HEIGHT, ISLAND, ROCK, UNKNOWN, WIDTH, kingCell, xOf, type SeaMap } from '../sea/map.ts';
 import { isShielded } from '../sea/moves.ts';
 import { RAID_NEWS } from '../sea/pirates.ts';
 import { DAWN, passengersOf, pieceAt, type Happening, type Owner, type Piece, type State } from '../sea/state.ts';
 import type { MarkKind, Marked } from '../sea/ui/marks.ts';
+import { createHaze, type Gone, type Walk } from '../world/haze.ts';
 import { createPicture, type Picture, type Puff, type Thing } from '../world/picture.ts';
 import { loadProps } from '../world/props.ts';
 import { MARK } from '../world/shaders.ts';
@@ -84,14 +85,13 @@ const far = (name: string): string => `${name} from afar`;
 /** So high a shell waits in the air. */
 const HOVER = 1.75;
 /** How much haze lies on land that is known but not seen now, and more than that where nobody has been. */
-const THIN = 0.42;
+const THIN = 0.55;
 /** The colour of the haze. */
 const HAZE: Vec = [0.72, 0.76, 0.8];
 
 const TAP_PX = 9;
 const DENSEST = 2.25;
 const GLIDE_MS = 520;
-const FOG_MS = 900;
 const SCORCH_MS = 5000;
 const [LIVELY_MS, QUIET_MS] = [1000 / 60, 1000 / 30];
 /** After the last touch the sea still moves so long, then it comes to rest. */
@@ -217,13 +217,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   /** The shadow of the kraken swims from place to place. */
   let shadow: { x: number; z: number; dark: number } | undefined;
 
-  /** The haze on every cell: 1 where nobody has been, THIN where nobody is now, nothing where something is seen. */
-  const haze = new Float32Array(CELLS).fill(1);
-  const hazeGoal = new Float32Array(CELLS).fill(1);
-  /** When the fog of a cell begins to move. */
-  const fogFrom = new Float32Array(CELLS);
-  let fogMoves = true;
-  let fogDone = false;
+  const haze = createHaze(WIDTH, HEIGHT);
+  /** The picture has got no haze yet. */
+  let isBare = true;
 
   let eye: Eye | undefined;
   let going: { from: Eye; to: Eye; at: number } | undefined;
@@ -897,7 +893,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       const phase = phaseAt(view, cell, now);
       if (phase === 'coal' && map?.terrain[cell] === BUSH) burnt[cell] = 1;
       // A chest comes out of the haze when it is found.
-      const gone = phase === 'full' || phase === 'empty' ? part(haze[cell] ?? 0, THIN, 1) : 0;
+      const gone = phase === 'full' || phase === 'empty' ? part(haze.at(cell), THIN, 1) : 0;
       const aside = 1 - 0.42 * (parted.get(cell) ?? 0);
       for (const { thing, phase: only, small } of list) {
         if ((only && only !== phase) || (small && isFar)) continue;
@@ -945,35 +941,55 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
 
   /* The fog */
 
+  /** Who of the own side goes where in this play: the haze opens around them, and closes where they are missed. */
+  const lookouts = (acts: readonly Act[], now: number): { walks: Walk[]; gone: Gone[] } => {
+    const [walks, gone]: [Walk[], Gone[]] = [[], []];
+    for (const act of acts) {
+      const from = now + act.at;
+      if (act.act === 'loss') {
+        const [x, z] = middleOf(act.piece.at);
+        if (act.piece.owner === 0) gone.push({ x, z, at: from });
+      } else if (act.act === 'move' && act.owner === 0) {
+        const STEPS = 16;
+        const place = (share: number): { x: number; z: number } => {
+          if (act.way === 'sail') return voyage(act, share);
+          if (act.way !== 'board' && act.way !== 'land') return flight(act, share);
+          const [[ax, az], [bx, bz]] = [middleOf(act.path[0] as number), middleOf(act.path.at(-1) as number)];
+          return { x: mix(ax, bx, share), z: mix(az, bz, share) };
+        };
+        walks.push({
+          places: Array.from({ length: STEPS + 1 }, (_, i) => {
+            const { x, z } = place(i / STEPS);
+            return { x, z, at: from + (act.long * i) / STEPS };
+          }),
+        });
+      } else if (act.act === 'arrival' && (scene?.view.pieces[act.id]?.owner ?? 1) === 0) {
+        const [x, z] = middleOf(act.cell);
+        walks.push({ places: [{ x, z, at: from }] });
+      }
+    }
+    return { walks, gone };
+  };
   const veil = (view: State, now: number, isDawn: boolean): void => {
-    const [home] = view.map.castles;
+    const goal = new Float32Array(CELLS);
     for (let cell = 0; cell < CELLS; cell++) {
       // Around somebody who must be seen the haze is thin.
       const isKnown = view.terrain[cell] !== UNKNOWN || pieceAt(view, cell) !== undefined;
-      hazeGoal[cell] = view.seen[0][cell] || view.round >= DAWN ? 0 : isKnown ? THIN : 1;
-      fogFrom[cell] = now + (isDawn ? distance(cell, home[4] ?? 0) * 75 : 0);
+      goal[cell] = view.seen[0][cell] || view.round >= DAWN ? 0 : isKnown ? THIN : 1;
     }
-    fogMoves = true;
+    const { walks, gone } = lookouts(play?.at === now ? play.acts : [], now);
+    if (isDawn) {
+      const [x, z] = middleOf(view.map.castles[0][4] ?? 0);
+      walks.push({ places: [{ x, z, at: now }], pace: 75 });
+    }
+    haze.settle(goal, now, walks, gone);
   };
-  const blow = (now: number, passed: number): boolean => {
-    if (!fogMoves) return false;
-    fogMoves = false;
-    const most = calm.matches || !fogDone ? 1 : passed / FOG_MS;
-    let changed = false;
-    for (let cell = 0; cell < CELLS; cell++) {
-      const [is, goal] = [haze[cell] ?? 0, hazeGoal[cell] ?? 0];
-      if (is === goal) continue;
-      if (now < (fogFrom[cell] ?? 0) && !calm.matches) {
-        fogMoves = true;
-        continue;
-      }
-      haze[cell] = Math.abs(goal - is) <= most ? goal : is + Math.sign(goal - is) * most;
-      changed = true;
-      if (Math.abs(goal - is) > most) fogMoves = true;
-    }
-    const first = !fogDone;
-    fogDone = true;
-    return changed || first;
+  const blow = (now: number): boolean => {
+    if (!isBare && !calm.matches) return haze.blow(now);
+    const isNew = isBare || haze.moves;
+    haze.jump();
+    isBare = false;
+    return isNew;
   };
 
   /* Time */
@@ -1009,7 +1025,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     frame = 0;
     if (!picture || !ready || !scene || !eye || !seen || signal.aborted) return;
     if (!able()) return broken ? undefined : wake();
-    const isBusy = play !== undefined || tails.length > 0 || cues.length > 0 || dust.length > 0 || going !== undefined || fogMoves || fingers.size > 0 || scorched.size > 0 || now - touched < 900;
+    const isBusy = play !== undefined || tails.length > 0 || cues.length > 0 || dust.length > 0 || going !== undefined || haze.moves || fingers.size > 0 || scorched.size > 0 || now - touched < 900;
     const least = isBusy ? LIVELY_MS : QUIET_MS;
     // A screen of 120 pictures in a second gets every second one.
     if (now - clock < least - 4) return wake();
@@ -1037,7 +1053,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       one.share = calm.matches ? wanted : wanted ? Math.min(1, one.share + passed / 420) : Math.max(0, one.share - passed / 420);
       if (one.share === wanted && !wanted) presence.delete(id);
     }
-    if (blow(now, passed)) picture.fog(haze);
+    if (blow(now)) picture.haze(haze.data);
     const { view } = scene;
     let settling = false;
     const towardsGoal = (list: Map<number, number>, key: number, goal: number, pace_: number): void => {
@@ -1279,8 +1295,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     });
     picture.ground(decor.posts);
     casts = new Map();
-    fogDone = false;
-    fogMoves = true;
+    isBare = true;
     return true;
   };
   let waiting: ReturnType<typeof setTimeout> | undefined;

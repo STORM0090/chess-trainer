@@ -5,6 +5,7 @@ import { rayAt, THICK, type View } from '../../ui/board3d/camera.ts';
 import { makeDepth, makeProgram, setValue, smoothPicture, type Program } from '../../ui/piece3d/gl.ts';
 import { lookAlong } from '../../ui/piece3d/renderer.ts';
 import { join, loft, type Shape, type Vec } from '../../ui/piece3d/shape.ts';
+import { FULL, SPOTS } from './haze.ts';
 import { billows, CLOUDS, RIPPLES, ripples } from './noise.ts';
 import * as code from './shaders.ts';
 import type { Style } from './styles.ts';
@@ -79,8 +80,10 @@ export interface Picture {
   shape(name: string, shape: Shape): void;
   /** Makes the land. The posts stand on it and never change their place. */
   ground(posts: readonly Post[]): void;
-  /** How much fog lies on every cell, 0 to 1. */
+  /** Clouds: how much of them lies on every cell, 0 to 1. */
   fog(strength: Float32Array): void;
+  /** Haze: four bytes for every spot of the map, as world/haze.ts writes them. */
+  haze(spots: Uint8Array): void;
   draw(things: readonly Thing[], moment: Moment): void;
   free(): void;
 }
@@ -99,7 +102,7 @@ const COPY = 16;
 /** Triangles of the nets of land and water along one cell of the map. */
 const NET = { land: 16, water: 8 };
 /** Points of the picture of the fog along one cell. */
-const VEIL = 8;
+const VEIL = SPOTS;
 /** The clouds are drawn so many times smaller. */
 const COARSE = 2;
 /** The places of the pictures. */
@@ -241,7 +244,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
   repeat(gl.TEXTURE_3D, gl.LINEAR);
   texture(PLACE.veil);
   const veil = new Uint8Array(width * height * VEIL * VEIL);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width * VEIL, height * VEIL, 0, gl.RED, gl.UNSIGNED_BYTE, veil);
+  if (haze) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width * VEIL, height * VEIL, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(veil.length * 4));
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width * VEIL, height * VEIL, 0, gl.RED, gl.UNSIGNED_BYTE, veil);
   smoothPicture(gl);
   texture(PLACE.letters);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, drawLetters(width, height));
@@ -445,6 +449,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
   };
 
   let cloudy = false;
+  /** Haze is torn up somewhere just now: then it rolls over the ground. */
+  let rolls = false;
   /** The fog of every cell as it was given the last time. */
   const veiled = new Float32Array(width * height);
   let lampKey = '';
@@ -601,10 +607,8 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
               [least, most, changed] = [Math.min(least, value), Math.max(most, value), changed || value !== at(veiled, column + dx, row + dy)];
             }
           }
-          // Through haze the land is seen.
-          if (haze || least < 0.99) next[row * width + column] = 1;
-          // Wisps of cloud hang only where the haze is thick.
-          if (most > (haze ? 0.6 : 0.01)) cloudy = true;
+          if (least < 0.99) next[row * width + column] = 1;
+          if (most > 0.01) cloudy = true;
           if (!changed) continue;
           for (let y = 0; y < VEIL; y++) {
             for (let x = 0; x < VEIL; x++) {
@@ -626,6 +630,19 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
         choose(ground);
         choose(sea);
       }
+    },
+
+    haze(spots) {
+      [cloudy, rolls] = [false, false];
+      for (let i = 0; i < spots.length; i += 4) {
+        // Wisps of cloud hang only where the haze is thick.
+        if ((spots[i] ?? 0) > 0.6 * FULL) cloudy = true;
+        if (spots[i + 1]) rolls = true;
+      }
+      cloudy ||= rolls;
+      gl.activeTexture(gl.TEXTURE0 + PLACE.veil);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width * VEIL, height * VEIL, gl.RGBA, gl.UNSIGNED_BYTE, spots);
     },
 
     draw(things, moment) {
@@ -717,6 +734,7 @@ export function createPicture(canvas: HTMLCanvasElement, land: Land, { shadow = 
         gl.viewport(0, 0, ...small);
         begin(programs.cloud, moment);
         gl.uniform3fv(programs.cloud.place('corners'), sights);
+        gl.uniform1f(programs.cloud.place('rolls'), rolls ? 1 : 0);
         gl.bindVertexArray(table);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
