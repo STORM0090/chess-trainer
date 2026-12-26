@@ -206,13 +206,23 @@ function openChest(state: State, side: Side, at: number): void {
   tell(state, 'back', cell, { owner: side, kind, id: piece.id });
 }
 
-/** Goes along the way as far as it is open, and strikes the first stranger on it. */
-export function goAlong(state: State, piece: Piece, path: readonly number[], jumps = false): void {
+/** Those whom this piece sees from where it is now, and nobody of its side saw when the order was given. */
+const metBy = (state: State, view: State, piece: Piece): Piece[] =>
+  state.pieces.filter(
+    (other): other is Piece =>
+      other !== undefined && other.owner !== piece.owner && other.ship === 0 && !view.pieces[other.id] && distance(other.at, piece.at) <= kindOf(piece.kind).sight,
+  );
+
+/**
+ * Goes along the way as far as it is open, and strikes the first stranger on it. With the `view` in which the
+ * order was given it also stops halfway as soon as it sees an enemy who is not in that view.
+ */
+export function goAlong(state: State, piece: Piece, path: readonly number[], jumps = false, view?: State): void {
   const start = piece.at;
   const { home } = kindOf(piece.kind);
   tell(state, 'go', start, { from: start, id: piece.id, kind: piece.kind, owner: piece.owner });
   const event = state.happened.at(-1) as Happening;
-  for (const cell of path) {
+  for (const [step, cell] of path.entries()) {
     const other = pieceAt(state, cell);
     if (other) {
       // A pawn strikes slantwise only: straight ahead it stops in front of a stranger.
@@ -236,6 +246,9 @@ export function goAlong(state: State, piece: Piece, path: readonly number[], jum
     put(state, piece, cell);
     event.at = cell;
     if (ground === BUSH && !jumps) return;
+    const met = view && step < path.length - 1 ? metBy(state, view, piece) : [];
+    for (const { id } of met) tell(state, 'halt', cell, { from: start, id: piece.id, kind: piece.kind, owner: piece.owner, n: id });
+    if (met.length > 0) return;
   }
 }
 
@@ -252,7 +265,7 @@ function goTo(state: State, piece: Piece, { to, n }: Order, view: State): void {
   const path = wayTo(view, view.pieces[piece.id] ?? piece, to);
   if (!path) return;
   const isFar = isFarLeap(from, to);
-  goAlong(state, piece, path, path.length === 1 && distance(from, to) > 1);
+  goAlong(state, piece, path, path.length === 1 && distance(from, to) > 1, view);
   // Nobody else goes four cells one way and two the other, so it was the ability.
   if (isFar && path.length === 1) piece.rest = kindOf(PETREL).rest;
   if (piece.kind === PAWN && piece.at !== from && atCastle(state, rivalOf(piece.owner as Side), piece.at)) {
@@ -393,12 +406,15 @@ function startTurn(state: State): void {
   if (foes.length > 0 && !hasEscape(state)) over(state, 'mate', rivalOf(side));
 }
 
-/** Is there an order that saves the king? By what the side sees, but tried on the real board. */
+/**
+ * Is there an order that saves the king? By what the side sees, but tried on the real board. One that is cut short
+ * on its way counts too: it is refused, those who were met are shown, and then it can be given again.
+ */
 function hasEscape(state: State): boolean {
   const view = viewFor(state, state.side);
   return view.pieces.some((piece) => {
     if (!piece || piece.owner !== state.side || piece.ship !== 0) return false;
-    return [...ordersOf(view, piece), ...landingsOf(view, piece)].some((one) => isSafe(view, one) && isSafe(state, one, view));
+    return [...ordersOf(view, piece), ...landingsOf(view, piece)].some((one) => isSafe(view, one) && (isSafe(state, one, view) || isSafe(state, one)));
   });
 }
 
@@ -412,8 +428,9 @@ export function newBattle(start: Start): State {
 
 /**
  * The battle after an order. An order that opens the own king to somebody in the fog is not carried
- * out: the hidden piece is shown, `happened` says "refused", and another order can be given. Throws
- * when the order could never be given.
+ * out: the hidden piece is shown, `happened` says "refused", and another order can be given. So it is with
+ * an order that would have saved the king and was cut short by somebody in the fog. Throws when the order
+ * could never be given.
  */
 export function play(before: State, one: Order): State {
   if (before.end) throw new Error('The battle is over');
@@ -430,7 +447,9 @@ export function play(before: State, one: Order): State {
     if (!isSafe(view, one)) throw new Error(`Not an order of the big map, the king is left alone: ${orderText(one)}`);
     const back = clone(before);
     for (const foe of kingFoes(state, side)) if (!isSeen(before, side, foe)) back.open[side].push(foe.id);
-    tell(back, 'refused', one.to, { from: one.from });
+    const met = state.happened.flatMap(({ what, n }) => (what === 'halt' && n !== undefined ? [n] : []));
+    for (const id of met) if (!back.open[side].includes(id)) back.open[side].push(id);
+    tell(back, 'refused', one.to, { from: one.from, owner: side, ...(met.length > 0 ? { n: met[0] as number } : {}) });
     return back;
   }
   look(state);

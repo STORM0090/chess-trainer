@@ -43,7 +43,7 @@ describe('the record of a battle on the big map', () => {
   it('refuses what cannot be read instead of failing', () => {
     const good = fresh();
     expect(readRecord(good)).toBeDefined();
-    for (const bad of [undefined, null, 'text', {}, { ...good, version: 5 }, { ...good, skill: 4 }, { ...good, army: [KING] }, { ...good, army: [99] }, { ...good, army: [...CLASSIC].reverse().slice(1) }, { ...good, orders: 'go:a1-a2' }, { ...good, orders: 'e2e4' }]) {
+    for (const bad of [undefined, null, 'text', {}, { ...good, version: 6 }, { ...good, skill: 4 }, { ...good, army: [KING] }, { ...good, army: [99] }, { ...good, army: [...CLASSIC].reverse().slice(1) }, { ...good, orders: 'go:a1-a2' }, { ...good, orders: 'e2e4' }]) {
       expect(readRecord(bad)).toBeUndefined();
     }
   });
@@ -52,7 +52,7 @@ describe('the record of a battle on the big map', () => {
     const { record } = played(2);
     expect(() => entryOf(record, battleOf(record), 1)).toThrow('goes on');
     const given = { ...record, resigned: true };
-    expect(entryOf(given, battleOf(given), 5)).toMatchObject({ id: record.id, at: 5, won: false, end: 'resign', round: 2, spent: 2000, rules: 6 } satisfies Partial<SeaEntry>);
+    expect(entryOf(given, battleOf(given), 5)).toMatchObject({ id: record.id, at: 5, won: false, end: 'resign', round: 2, spent: 2000, rules: 7 } satisfies Partial<SeaEntry>);
   });
 });
 

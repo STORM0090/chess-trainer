@@ -115,7 +115,10 @@ const MAPS = [build(false), build(true)] as const;
 /** The lot turns the map over, left to right, so it is not always the same way that is narrow. */
 export const seaMap = (mirrored: boolean): SeaMap => MAPS[mirrored ? 1 : 0];
 
-export const kingCell = (map: SeaMap, side: 0 | 1): number => map.castles[side][4] as number;
+export const kingCell = (map: Pick<SeaMap, 'castles'>, side: 0 | 1): number => map.castles[side][4] as number;
+
+/** The land of a battle as it was at the start, also in the view of a side that has not been there. The castles say which map it is. */
+export const landOf = (map: Pick<SeaMap, 'castles'>): SeaMap => MAPS.find((one) => kingCell(one, 0) === kingCell(map, 0)) ?? MAPS[0];
 
 /** For tests: the signs of the map as they are written above. */
 export const mapRows = (): string[] => [...HALF.slice(1).reverse(), ...HALF];

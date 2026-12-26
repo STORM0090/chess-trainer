@@ -385,8 +385,9 @@ describe('the fog', () => {
 
   it.each([
     ['a rook goes into it', [`1:${ROOK} i12`], 'go:i12-i16', [`1:${ROOK} i12`], 'go:i12-i19'],
-    ['a rook comes out of it and strikes', [`0:${PAWN} i12`, `1:${ROOK} i16`], 'go:i16-i12', [`0:${PAWN} i12`, `1:${ROOK} i18`], 'go:i18-i12'],
-    ['a knight leaps into it', [`1:${KNIGHT} i12`], 'go:i12-j14', [`1:${KNIGHT} i12`], 'go:i12-k13'],
+    // The knight on l13 has seen the pawn before, or the rook would stop on its way.
+    ['a rook comes out of it and strikes', [`0:${PAWN} i12`, `1:${ROOK} i16`, `1:${KNIGHT} l13`], 'go:i16-i12', [`0:${PAWN} i12`, `1:${ROOK} i18`, `1:${KNIGHT} l13`], 'go:i18-i12'],
+    ['a knight leaps into it', [`1:${KNIGHT} i13`], 'go:i13-j15', [`1:${KNIGHT} i13`], 'go:i13-k14'],
     ['a knight leaps out of it', [`1:${KNIGHT} i14`], 'go:i14-j12', [`1:${KNIGHT} k14`], 'go:k14-j12'],
     ['a knight leaps out of it and strikes', [`0:${PAWN} j12`, `1:${KNIGHT} i14`], 'go:i14-j12', [`0:${PAWN} j12`, `1:${KNIGHT} k14`], 'go:k14-j12'],
   ])('%s: nobody sees from where, how far or where to', async (_, first, one, second, other) => {
@@ -441,6 +442,10 @@ describe('a whole battle', () => {
         board.put({ view, marks: [] }, told_);
         run(Math.min(long, 1100) + 100, 100);
         check();
+        // The next order waits for the end of this one. Whoever was shown for a turn only has faded by then.
+        const pictures = seen.draws.splice(0);
+        run(Math.max(0, long - 1100) + 700, 100);
+        seen.draws.splice(0, seen.draws.length, ...pictures, ...seen.draws);
         // Whoever is drawn is known now, was known before, or has something to do before the eyes of the player.
         const known = [...before.pieces, ...view.pieces].flatMap((piece) => (piece && piece.owner !== 0 ? [piece.id] : []));
         const acting = acts.flatMap((act) => (act.act === 'loss' ? [act.piece.id] : act.act === 'sight' ? [] : [act.id]));

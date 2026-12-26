@@ -121,7 +121,10 @@ export const rivalPieces = (state: State, side: Side): Piece[] =>
 export function shown(before: State, after: State, side: Side): Happening[] {
   const sees = (cell: number | undefined) => cell !== undefined && (before.seen[side][cell] === 1 || after.seen[side][cell] === 1);
   return after.happened.filter(({ what, at, from, id, owner }) => {
-    if (owner === side || ['raid', 'dawn', 'surface', 'strike', 'dive', 'refused'].includes(what)) return true;
+    // Why somebody stopped, and which order was not carried out, is known to its own side only: it would tell where
+    // that piece stands and whom it has seen.
+    if (what === 'halt' || what === 'refused') return owner === side;
+    if (owner === side || ['raid', 'dawn', 'surface', 'strike', 'dive'].includes(what)) return true;
     if (what === 'go' && id !== undefined) {
       const [was, is] = [before.pieces[id], after.pieces[id]];
       return (was !== undefined && isSeen(before, side, was)) || (is !== undefined ? isSeen(after, side, is) : sees(at));

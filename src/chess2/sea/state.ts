@@ -88,6 +88,8 @@ export interface End {
 export interface Happening {
   what:
     | 'go'
+    /** A long move ends early: somebody came into sight whom its side had not seen. `n` is who. */
+    | 'halt'
     | 'hit'
     | 'block'
     | 'sink'
@@ -113,7 +115,7 @@ export interface Happening {
   id?: number;
   kind?: number;
   owner?: Owner;
-  /** Blows on the head of the kraken, or the number of a raid. */
+  /** Blows on the head of the kraken, or the number of a raid; for "halt" and "refused" the id of who was met on the way. */
   n?: number;
 }
 

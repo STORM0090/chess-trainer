@@ -20,7 +20,7 @@ import {
 } from './map.ts';
 import { BASTION, FRIGATE, FROST, KING, KRAKEN, PAWN, QUEEN, SIREN, THUNDERER, isFighter, kindOf, priceOf } from './kinds.ts';
 import { believed, viewFor } from './fog.ts';
-import { attacks, isBarrier, isInCheck, isShielded, kingFoes, marchFrom } from './moves.ts';
+import { attacks, isBarrier, isInCheck, isShielded, kingFoes, marchFrom, wayTo } from './moves.ts';
 import { END, carryOut, chestFor, isSafe, landingsOf, ordersOf, play, type Order } from './play.ts';
 import {
   DAWN,
@@ -56,6 +56,8 @@ const MARCH = 12;
 const ARMY = 17;
 /** For one cell nobody of this side has seen before. */
 const NEWS = 1.2;
+/** How often an enemy stands on a cell in the fog: a long way may end at the first look at one. */
+const CROWD = 0.04;
 
 // --- The lie of the land ---------------------------------------------------------------------------
 
@@ -410,6 +412,30 @@ function news(view: State, side: Side, at: number, sight: number): number {
   return count;
 }
 
+/**
+ * What a long way into the fog is worth: at every cell where it opens a new view it may be cut short. `stops`
+ * says what it is worth to stand on the cells between; where it says nothing nobody can be stopped.
+ */
+function chanced(view: State, side: Side, path: readonly number[], sight: number, stops: ReadonlyMap<number, number>, whole: number): number {
+  const seen = view.seen[side].slice();
+  const chances = path.slice(0, -1).map((cell) => {
+    let fresh = 0;
+    for (let row = Math.max(0, yOf(cell) - sight); row <= Math.min(HEIGHT - 1, yOf(cell) + sight); row++) {
+      for (let column = Math.max(0, xOf(cell) - sight); column <= Math.min(WIDTH - 1, xOf(cell) + sight); column++) {
+        const other = row * WIDTH + column;
+        if (seen[other]) continue;
+        seen[other] = 1;
+        fresh++;
+      }
+    }
+    return 1 - (1 - CROWD) ** fresh;
+  });
+  return chances.reduceRight((value, chance, i) => {
+    const stop = stops.get(path[i] as number);
+    return stop === undefined ? value : chance * stop + (1 - chance) * value;
+  }, whole);
+}
+
 /** Has somebody of the other side a way out of its cell, as far as this side can see? */
 const canLeave = (view: State, victim: Piece): boolean => {
   const there = { ...view, side: victim.owner as Side };
@@ -468,13 +494,23 @@ export function chooseOrder(view: State, skill: Skill, random: () => number, pla
   let best: Order | undefined = checked ? undefined : END;
   // An order is better than none, unless it does harm.
   let record = checked ? -Infinity : weigh(view, mind) - 4;
+  /** What it is worth to stand on a cell, for the piece whose orders are looked at: a longer way may end there. */
+  const stops = new Map<number, number>();
   const consider = (one: Order): void => {
     if (refused.some((other) => isSame(other, one))) return;
     const after = clone(view);
     carryOut(after, one);
     after.left = view.left - 1;
     if (isInCheck(after, side)) return;
-    let score = weigh(after, mind) + bonus(view, one, side) + 3 * random();
+    let score = weigh(after, mind);
+    if (one.do === 'go') {
+      const piece = pieceAt(view, one.from) as Piece;
+      const path = wayTo(view, piece, one.to) ?? [];
+      // Near cells come before the far ones, so what lies between is known already.
+      if (view.board[one.to] === 0) stops.set(one.to, score);
+      if (path.length > 1) score = chanced(view, side, path, kindOf(piece.kind).sight, stops, score);
+    }
+    score += bonus(view, one, side) + 3 * random();
     if (one.do === 'go' || one.do === 'land') {
       const mover = after.pieces[one.do === 'land' ? one.n : (view.board[one.from] as number)];
       if (mover && mover.ship === 0 && view.round < DAWN) score += NEWS * news(view, side, mover.at, kindOf(mover.kind).sight);
@@ -488,6 +524,7 @@ export function chooseOrder(view: State, skill: Skill, random: () => number, pla
   };
   for (const piece of view.pieces) {
     if (!piece || piece.owner !== side || piece.ship !== 0) continue;
+    stops.clear();
     for (const one of ordersOf(view, piece)) if (isWorthALook(view, one)) consider(one);
     for (const one of landingsOf(view, piece)) consider(one);
   }
@@ -510,7 +547,9 @@ export function playTurn(state: State, skill: Skill, random: () => number): { st
     const one = chooseOrder(view, skill, random, plan, refused);
     const after = play(now, one);
     orders.push(one);
-    refused = after.happened.some(({ what }) => what === 'refused') ? [...refused, one] : [];
+    const no = after.happened.find(({ what }) => what === 'refused');
+    // An order that was cut short is not impossible: whoever stopped it is seen now, and all is weighed again.
+    refused = !no ? [] : no.n === undefined ? [...refused, one] : refused;
     now = after;
   }
   return { state: now, orders };

@@ -15,6 +15,7 @@ import {
   UNKNOWN,
   HEIGHT,
   distance,
+  landOf,
   next,
   xOf,
   yOf,
@@ -66,7 +67,7 @@ const AHEAD = { 0: 0, 1: 2 } as const;
 const BESIDE = [1, 3] as const;
 const STRIKES = { 0: [4, 7], 1: [5, 6] } as const;
 
-/** An unknown cell counts as land: long moves go into the unknown and stop where they must. */
+/** An unknown cell counts as land: long moves go into the unknown. */
 export function canStand(home: Home, terrain: number): boolean {
   switch (terrain) {
     case LAND:
@@ -154,7 +155,18 @@ export const isFarLeap = (from: number, to: number): boolean =>
 const ON = 0;
 const ENDS = 1;
 const SHUT = 2;
-function lineOver(terrain: number): number {
+/**
+ * Where nobody of this side has been, the land is taken from the map: it is the same in every battle and shows
+ * through the fog, so no long way leads beyond a mountain there.
+ */
+const groundOf = (state: State, cell: number): number => {
+  const seen = state.terrain[cell] as number;
+  return seen === UNKNOWN ? (landOf(state.map).terrain[cell] as number) : seen;
+};
+
+/** May a long way go on over this cell, does it end on it, or before it? */
+function lineOver(state: State, cell: number): number {
+  const terrain = groundOf(state, cell);
   if (!canStand('land', terrain)) return SHUT;
   return terrain === BUSH ? ENDS : ON;
 }
@@ -171,7 +183,7 @@ function slide(state: State, piece: Piece, directions: Directions, visit: Visit)
         if (victim && canHit(piece, victim)) visit(cell, true, LINE);
         break;
       }
-      const over = lineOver(state.terrain[cell] as number);
+      const over = lineOver(state, cell);
       if (over === SHUT) break;
       visit(cell, false, LINE);
       if (over === ENDS) break;
@@ -208,7 +220,8 @@ function pawn(state: State, piece: Piece, visit: Visit): void {
   const ahead = around[AHEAD[side]] as number;
   if (isAtStart(piece) && free.includes(ahead) && state.terrain[ahead] !== BUSH) {
     const second = (NEAR[ahead] as readonly number[])[AHEAD[side]] as number;
-    if (!isBarrier(state.terrain, second) && state.board[second] === 0) visit(second, false, LINE);
+    // A pawn sees one cell only: what lies behind it is taken from the map.
+    if (canStand('land', groundOf(state, second)) && state.board[second] === 0) visit(second, false, LINE);
   }
   for (const direction of STRIKES[side]) {
     const to = around[direction] as number;
@@ -348,7 +361,7 @@ function isOpen(state: State, from: number, to: number): boolean {
   const dx = Math.sign(xOf(to) - xOf(from));
   const dy = Math.sign(yOf(to) - yOf(from));
   for (let cell = next(from, dx, dy); cell !== to; cell = next(cell, dx, dy)) {
-    if (state.board[cell] !== 0 || lineOver(state.terrain[cell] as number) !== ON) return false;
+    if (state.board[cell] !== 0 || lineOver(state, cell) !== ON) return false;
   }
   return true;
 }
@@ -402,7 +415,7 @@ export function uses(state: State, piece: Piece, use: Use): void {
           if (step > 1 && isTouchable(owner, who) && kindOf(who.kind).home === 'land') use(cell, SIREN);
           break;
         }
-        if (lineOver(state.terrain[cell] as number) !== ON) break;
+        if (lineOver(state, cell) !== ON) break;
       }
     }
   }

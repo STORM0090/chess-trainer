@@ -45,10 +45,12 @@ describe('a pawn', () => {
   });
 
   it('that meets somebody hidden straight ahead stops in front of him', () => {
-    const state = scene([`0:${PAWN} i7`, `1:${KNIGHT} i9`]);
-    expect(at(viewFor(state, 0), 'i9')).toBeUndefined();
-    const after = give(state, 'go:i7-i9');
-    expect([at(after, 'i8')?.kind, at(after, 'i9')?.kind]).toEqual([PAWN, KNIGHT]);
+    // The king sees three cells, so this is far from him.
+    const state = scene([`0:${PAWN} p7`, `1:${KNIGHT} p9`]);
+    expect(at(viewFor(state, 0), 'p9')).toBeUndefined();
+    const after = give(state, 'go:p7-p9');
+    expect([at(after, 'p8')?.kind, at(after, 'p9')?.kind]).toEqual([PAWN, KNIGHT]);
+    expect(whats(after)).toEqual(['go', 'halt']);
     expect(after.spoils).toEqual([0, 0]);
   });
 
@@ -89,7 +91,8 @@ describe('the bastion', () => {
   });
 
   it('has its shield up only when it has not moved in its turn', () => {
-    const start = scene([`0:${BASTION} h8`, `0:${KNIGHT} e4`, `1:${ROOK} m4`]);
+    // The knight sees the bastion, or the rook would stop on its way to it.
+    const start = scene([`0:${BASTION} h8`, `0:${KNIGHT} e4`, `1:${ROOK} m4`, `1:${KNIGHT} p10`]);
     expect(isShielded(start, at(start, 'h8') as never)).toBe(true);
     const moved = give(start, 'go:h8-m8');
     expect(isShielded(moved, at(moved, 'm8') as never)).toBe(false);
