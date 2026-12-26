@@ -600,7 +600,7 @@ after the mistake. Stockfish 19.0.1, full network, 2,000,000 nodes; the label by
   texts and sources come when a trap is opened. Offline everything still works from the precache. **The limit
   of the start-up scripts stays 130 kB, it is not raised**; after T1 they are at 120.3 kB. That also holds for M11,
   which comes before T2. Tests: a trap page, Learn, a review and the bot practice offline after a fresh
-  install; the size check.
+  install; the size check. **Done on 2026-12-26** (102.1 kB before the new traps; `docs/DECISIONS.md`, "New traps, T2").
 - Each batch: 8 trap files with texts in `docs/explanations/`, a review by a fresh context, then
   the owner reads. **Into `main` only after the owner's "ok".** The counting script joins `scripts/`
   with T1, so the numbers can be repeated. The CI workflows get the branch names `traps-*`.

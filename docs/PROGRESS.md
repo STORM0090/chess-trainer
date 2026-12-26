@@ -29,7 +29,7 @@ and so on); a fix goes on the earliest branch with the problem and is merged for
 | M14 winter mode | `m14` from `m12` | parallel chat. Built and reviewed by a fresh context on 2026-12-23; on 2026-12-24, on the owner's word, uneven prints with lumps of snow, reviewed again. Passed on the S24 as a part of M15, merged into `main` after `m12` (2026-12-24), `v0.12.0` (2026-12-25); iPad and Windows not checked. The format of the progress file is 10 |
 | M15 3D board | `m15` from `m14` | parallel chat. Built and reviewed by a fresh context on 2026-12-23, uneven prints on 2026-12-24, reviewed again; passed on the S24 (2026-12-24). At the merge the move ahead came to the 3D board. Merged into `main` after `m14` (2026-12-24), `v0.12.0` (2026-12-25) on the owner's word after the list of checks for the site root; iPad and Windows not checked. The format of the progress file is 11 |
 | M13 StormTrack counts | `m13` from `main` | built on 2026-12-26, waits for the owner's checklist `docs/QA/M13.md`. The format of the progress file is 12 |
-| Traps T2 | `traps-2` | the owner's "ok" of 2026-12-26, after M13. **First step: the trap lines load on demand; the 130 kB limit of the start-up scripts stays** |
+| Traps T2: lines on demand, eight new traps | `traps-2` from `m13` | built on 2026-12-26; the texts (`docs/explanations/batch-9.md`) wait for the owner's reading, the rest for the checklist `docs/QA/T2.md` |
 | M8c basic mates, pawn endgames | none | on hold; after M13 |
 
 ## Next
@@ -62,8 +62,9 @@ scripts 124.6 of 130 kB, precache 1151 of 1200 KiB. The owner released it as
 `v0.12.0` on 2026-12-25. The owner installed the APK 0.12.0 over 0.11.0 on 2026-12-26: everything works.
 
 Step 11, on the owner's "ok" of 2026-12-26: M13, then T2, each on its own branch. **Before a merge into `main` the owner gets a checklist for the
-phone; a release only on the owner's word.** M13 is built on `m13`: 586 unit tests, start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
-**Next: the owner's pass of `docs/QA/M13.md`; T2 on `traps-2`** (begins with the trap lines on demand).
+phone; a release only on the owner's word.** M13 is built on `m13`: 588 unit tests, start-up scripts 125.5 of 130 kB, precache 1165 of 1200 KiB.
+T2 is built on `traps-2`, which goes on from `m13` (both change `PlayScreen.tsx`): 591 unit tests, 48 traps, start-up scripts 102.5 of 130 kB,
+precache 1168 of 1200 KiB. **Next: the owner's pass of `docs/QA/M13.md`, then the texts and `docs/QA/T2.md`. Merge `m13` first, then `traps-2`.**
 
 Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 

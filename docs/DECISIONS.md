@@ -29,6 +29,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Game review (M9) | Rules in code, search, report and walk, sounds, what is kept in memory |
 | Start of the engine | The wrapper worker, second start, the log of bad starts |
 | New traps, T1 | How a delivery is put into the ladder, titles, what the plan did not say |
+| New traps, T2 | Lines on demand, what of a trap file goes into the app, places and lines of the eight traps |
 | Clocks, take-back, hints, a move ahead (M11) | How time is counted, the bot's time, what moves the level, format 8 |
 | Styles and pieces in 3D (M12, visual part of M13) | Sets and boards, scripts that build them, format 9, renderer, counter of StormTrack, what was taken out, what to do at the merge |
 | Winter mode (M14) | Season, rules of the snow, how it is drawn, sounds, what it costs, format 10, season of the browser tests |
@@ -728,6 +729,27 @@ Asked for by the owner after the second silent start in CI; merged into `main` a
 - **Start-up scripts grew from 113.5 to 120.3 kB** of the 130 kB budget, because all trap files load at the start.
   T2 of the same size would leave about 3 kB. Owner's decision (2026-12-23): the limit is not raised; the lines
   of the traps load on demand before T2 (`docs/PLAN.md`, "16 new traps").
+
+## New traps, T2 (2026-12-26)
+
+- **The start gets an index, not the traps.** `shared/trap-index.ts` makes it from the trap files, a small plugin in
+  `vite.config.ts` puts it into the build as `virtual:trap-index`: id, title, kind, side, stage, order, batch, reliability and the length of
+  the chain, which the plan of a session needs. No generated file to keep up to date. Each trap is a file of its own, loaded by
+  `useTrap` / `loadTrap` (`src/content/traps.ts`) and kept in memory; the service worker installs all of them.
+- **The session waits for all its traps before it starts.** An item that cannot be played is marked as finished for good, so a file that
+  is late or does not come must not look like that. When a file does not come, the screen says so and offers to start again.
+- **Only what the app reads goes into the app** (`appTrap`): no sources, notes, English texts or engine details. That saved about 45 KiB of
+  the precache; without it the eight traps would have left 9 KiB of the 1200. The files in `content/traps/` are unchanged.
+- **The page of the very first visit is not served by the service worker** (as before, it is so for every part that loads later):
+  whoever goes offline without starting the app again gets the message with the button. From the second start on everything is there.
+- **Places.** Stage 1: the two pins of a queen (`scandinavian-qc6`, `center-game-qc3`), one blow each; the other six in stage 5, the two
+  beautiful ones last. All after the old ones (T1).
+- **Titles.** Only "Greco's Trap" is a name from a source (Wikipedia, Giuoco Piano: 9...Bxc3 after the games of Greco); the move 10.Ba3 is James
+  Aitken's, by the same article. The other seven are descriptions, and the note in the file says so.
+- **One label differs from the plan:** Greco is "risky", not "solid": after 8...Bxc3 9.d5 White has -0.26.
+- **The main line follows what players of 800 to 1200 answer most often** (Vienna 4...Qd6, Scotch 7...c5), except in the Modern Defence, where
+  6...Kf6 allows the mate; 6...Ke8 and 6...Kf8 lose the queen and are lines of their own.
+- The counts of the plan were repeated with `npm run count:traps`: the same numbers.
 
 ## Clocks, take-back, hints, a move ahead (M11)
 
