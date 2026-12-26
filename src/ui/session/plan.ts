@@ -2,7 +2,7 @@
 
 import type { PuzzleEntry } from '../../../shared/puzzle-types.ts';
 import { allTraps, getTrap } from '../../content/traps';
-import { chainLength, nextChainStep } from '../../core/chain';
+import { nextChainStep } from '../../core/chain';
 import { newTrapHeldBack, planSession, type DayRecord, type SessionItem, type SessionShape } from '../../core/daily';
 import { dueReviews, emptyProgress, isReviewDue, unlockedIds, type AppData } from '../../core/progress';
 import { currentLevel, duePuzzleIds, isPuzzleDue } from '../../core/tactics';
@@ -21,11 +21,10 @@ export function trapOfTheDay(data: AppData, day: DayRecord): { id: string; steps
   const chosen =
     candidates.find((candidate) => candidate.hasRuns) ??
     candidates.find((candidate) => !newTrapHeldBack(day, candidate.file.id, candidate.hasRuns));
-  const trap = chosen && getTrap(chosen.file.id);
-  if (!chosen || !trap) return undefined;
+  if (!chosen) return undefined;
   return {
-    id: trap.file.id,
-    stepsLeft: Math.max(0, chainLength(trap) - chosen.progress.chainDepth),
+    id: chosen.file.id,
+    stepsLeft: Math.max(0, chosen.file.length - chosen.progress.chainDepth),
     isNew: !chosen.hasRuns,
   };
 }
@@ -51,7 +50,8 @@ export function expectedShape(data: AppData, day: DayRecord, now: number): Sessi
 
 /**
  * Whether a planned item can still be played. Something done outside the session in the
- * meantime (the review from the trap page, the puzzle from its theme) is skipped.
+ * meantime (the review from the trap page, the puzzle from its theme) is skipped. The traps of
+ * the plan have to be loaded before.
  */
 export function isPlayable(item: SessionItem, data: AppData, pool: PuzzleEntry[], now: number): boolean {
   if (item.done) return false;

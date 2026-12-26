@@ -1,6 +1,30 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
+import { appTrap, indexOfTraps } from './shared/trap-index.ts';
+
+const TRAPS = join(import.meta.dirname, 'content', 'traps');
+const TRAP_INDEX = 'virtual:trap-index';
+
+/** The start of the app gets this index instead of all trap files: see shared/trap-index.ts. */
+const trapContent = {
+  name: 'trap-content',
+  // Before Vite turns the JSON file into a module.
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) =>
+    /\/content\/traps\/[^/]+\.json$/.test(id) ? { code: JSON.stringify(appTrap(JSON.parse(code))), map: null } : undefined,
+  resolveId: (id: string) => (id === TRAP_INDEX ? `\0${id}` : undefined),
+  load(this: { addWatchFile(file: string): void }, id: string) {
+    if (id !== `\0${TRAP_INDEX}`) return undefined;
+    const files = readdirSync(TRAPS)
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => join(TRAPS, name));
+    for (const file of files) this.addWatchFile(file);
+    return `export default ${JSON.stringify(indexOfTraps(files.map((file) => JSON.parse(readFileSync(file, 'utf8')))))}`;
+  },
+};
 
 // The base path is passed on the command line by CI:
 //   main branch  -> --base=/chess-trainer/
@@ -11,6 +35,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   plugins: [
+    trapContent,
     VitePWA({
       // "prompt": never reload the page behind the user's back in the middle of an exercise.
       registerType: 'prompt',

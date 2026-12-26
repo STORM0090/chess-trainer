@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "id": "petrov-bc4-f7",
+  "kind": "trap",
+  "title": {
+    "ru": "Русская партия: слон берёт на f7",
+    "en": "Petrov's Defence: the bishop takes on f7"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 15,
+  "stageReason": "One check on f7, then a quiet pawn move; correct play by Black gives an equal game.",
+  "idea": {
+    "ru": "Чёрные вывели слона и не прикрыли f7: ваш слон бьёт там с шахом, и король теряет рокировку.",
+    "en": "Black brought the bishop out and left f7 open: your bishop takes there with check, and the king can no longer castle."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "hangingPiece",
+    "fork"
+  ],
+  "batch": 3,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+ Kf8 6.d4",
+      "explanation": {
+        "ru": "Слон берёт на f7 с шахом, забрать его король не может: слона защищает конь e5. Король ушёл и рокировать уже не сможет, а пешка d4 нападает на слона c5. По оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 385,
+        "best": "b8c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+ Ke7 6.d4",
+      "explanation": {
+        "ru": "Король пошёл на e7 и стоит в центре на открытом месте. Ход тот же: пешка d4 нападает на слона c5, по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 570,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 d6? 5.Bxf7+ Ke7 6.Bd5 dxe5 7.Bxe4",
+      "explanation": {
+        "ru": "Чёрные нападают пешкой на коня e5. Слон берёт на f7 с шахом, отходит на d5 и нападает на коня e4: вы меняете коня на коня, и у вас лишняя пешка, а чёрный король застрял в центре.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 342,
+        "best": "b8d7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qh4? 5.O-O Nxf2 6.Bxf7+",
+      "explanation": {
+        "ru": "Чёрные нападают ферзём и конём на f2. Не бойтесь, рокируйте. Если конь возьмёт на f2, слон бьёт на f7 с шахом, а потом ладья забирает коня: по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 654,
+        "best": "e8d8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Nf6? 5.Bxf7+ Ke7 6.Qe2",
+      "explanation": {
+        "ru": "Конь вернулся на f6 и не защитил f7: слон берёт там с шахом. Ферзь встаёт на e2 против короля, и когда конь e5 уйдёт, будет ещё один шах.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 832,
+        "best": "d7d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 d5 5.Be2",
+      "explanation": {
+        "ru": "Чёрные отвечают правильно: пешка d5 закрывает слону дорогу на f7 и нападает на него. Слон отходит, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": -46,
+        "best": "f8d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qe7 5.d4",
+      "explanation": {
+        "ru": "Ферзь нападает на коня e5 и защищает f7. Защитите коня пешкой d4, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 41,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qf6 5.Nf3",
+      "explanation": {
+        "ru": "Ферзь нападает на коня e5 и на f2. Конь возвращается на f3 и закрывает ферзю дорогу, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 75,
+        "best": "f6d8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Nd6 5.Bb3",
+      "explanation": {
+        "ru": "Конь отошёл на d6: он защищает f7 и нападает на слона. Слон уходит на b3, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 50,
+        "best": "f8e7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qe7 5.Nxf7? Nc3+",
+      "explanation": {
+        "ru": "Так нельзя, когда чёрный ферзь стоит на e7: конь ушёл с линии e, и чёрный конь отходит с шахом от ферзя. Заодно он нападает на вашего ферзя d1 и следующим ходом забирает его.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -645,
+        "best": "c4e2",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Petrov's Defence (revision 1393100079)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Petrov's_Defence&oldid=1393100079"
+    },
+    {
+      "label": "Lichess opening name: Petrov's Defense: Italian Variation (C42)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. Wikipedia names 3.Bc4 as the Italian Variation; 4.Nxe5 and the punishments are engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 4,
+    "blowMoves": 2,
+    "firstBlowMove": "check",
+    "worstCorrectPlayCp": -46,
+    "reliability": "risky",
+    "problems": []
+  }
+}

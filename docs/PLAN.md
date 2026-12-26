@@ -297,11 +297,11 @@ worked in below. Each stage still starts only after an "ok".
 | 2 | M9: game review, now also for games with the bot | `m9` | Approved earlier; section "M9" |
 | 3 | M11: clocks, take-back, hints, premove | `m11` | Changes the end of a game (loss on time), so before the counter |
 | 4 | M12: styles, with the 3D pieces and the look of StormTrack | `m12` | Built in a parallel chat, passed on the S24 on 2026-12-23; in `main` |
-| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models). Built on 2026-12-26 |
+| 5 | M13: StormTrack, counting | `m13` | Needs M11 (finished games, take-back) and M12 (models). In `main` since 2026-12-26 |
 | parallel chat | M14: winter mode | `m14` from `m12` | The owner's task of 2026-12-23: season from 1 December to 15 January. Passed on the S24, in `main` (2026-12-24) |
 | parallel chat | M15: 3D board | `m15` from `m14` | The owner's task of 2026-12-23: uses the 3D pieces of M12. Passed on the S24, in `main` (2026-12-24) |
 | 6 | M8c: basic mates and pawn endgames | `m8c` | Last, still on hold: the reviews of M9 show whether endgames cost points |
-| in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand |
+| in parallel | Traps, batches T1 and T2, 8 each | `traps-1`, `traps-2` | Content only; T1 after M10, T2 after the owner has read T1; T2 starts with the loading of the trap lines on demand. Both in `main` since 2026-12-26 |
 
 Since 2026-12-23 the visual part of M12 and M13, M14 and M15 are made in a parallel chat (branches `m12`, `m14`, `m15`,
 each from the one before); on the owner's word all of it went into `main` after M11, on 2026-12-24.
@@ -600,7 +600,7 @@ after the mistake. Stockfish 19.0.1, full network, 2,000,000 nodes; the label by
   texts and sources come when a trap is opened. Offline everything still works from the precache. **The limit
   of the start-up scripts stays 130 kB, it is not raised**; after T1 they are at 120.3 kB. That also holds for M11,
   which comes before T2. Tests: a trap page, Learn, a review and the bot practice offline after a fresh
-  install; the size check.
+  install; the size check. **Done on 2026-12-26** (102.1 kB before the new traps; `docs/DECISIONS.md`, "New traps, T2").
 - Each batch: 8 trap files with texts in `docs/explanations/`, a review by a fresh context, then
   the owner reads. **Into `main` only after the owner's "ok".** The counting script joins `scripts/`
   with T1, so the numbers can be repeated. The CI workflows get the branch names `traps-*`.

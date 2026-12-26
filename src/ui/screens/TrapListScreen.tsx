@@ -1,6 +1,6 @@
-import type { TrapFile } from '../../../shared/trap-types.ts';
-import { allTraps, getTrap } from '../../content/traps';
-import { chainLength, nextChainStep } from '../../core/chain';
+import type { TrapEntry } from '../../../shared/trap-index.ts';
+import { allTraps, useTrap } from '../../content/traps';
+import { nextChainStep } from '../../core/chain';
 import { dueReviews, emptyProgress, trapInHand, trapStatus, unlockedIds, type AppData } from '../../core/progress';
 import { fmt, t } from '../../i18n';
 import { routeHref } from '../../router';
@@ -9,8 +9,8 @@ import { ReliabilityBadge } from '../trap/ReliabilityBadge';
 import { trapOrder } from '../trap/access';
 import { whenText } from '../trap/labels';
 
-function byStage(traps: TrapFile[]): [number, TrapFile[]][] {
-  const stages = new Map<number, TrapFile[]>();
+function byStage(traps: readonly TrapEntry[]): [number, TrapEntry[]][] {
+  const stages = new Map<number, TrapEntry[]>();
   for (const trap of traps) {
     const list = stages.get(trap.stage);
     if (list) list.push(trap);
@@ -27,8 +27,8 @@ function Today({ data }: { data: AppData }) {
   const mastered = traps.filter((trap) => trapStatus(data.traps[trap.id]) === 'mastered').length;
   const currentId = trapInHand(traps, data.traps);
   const current = traps.find((trap) => trap.id === currentId);
-  const compiled = current && getTrap(current.id);
-  const step = compiled && nextChainStep(compiled, data.traps[compiled.file.id] ?? emptyProgress(compiled.file.id));
+  const trap = useTrap(currentId ?? '');
+  const step = typeof trap === 'object' ? nextChainStep(trap, data.traps[trap.file.id] ?? emptyProgress(trap.file.id)) : undefined;
   // Learned but not reviewed yet: the trap everything is waiting for.
   const waiting = traps.find((trap) => trapStatus(data.traps[trap.id]) === 'learned');
   const waitingDue = waiting && data.traps[waiting.id]?.dueAt;
@@ -41,21 +41,23 @@ function Today({ data }: { data: AppData }) {
           {fmt(t.home.reviews, { n: due.length })}
         </a>
       )}
-      {compiled && current && (
+      {current && (
         <a class={due.length > 0 ? 'button' : 'button button-primary'} href={routeHref({ name: 'chain', id: current.id })}>
           <span class="button-two-lines">
-            <span>{current.title.ru}</span>
+            <span>{current.title}</span>
             <span class="button-note">
-              {step?.kind === 'main' && step.depth > 1
-                ? fmt(t.home.chainStep, { n: step.depth, total: chainLength(compiled) })
-                : t.home.chainStart}
+              {trap === 'loading'
+                ? '\u00a0'
+                : step?.kind === 'main' && step.depth > 1
+                  ? fmt(t.home.chainStep, { n: step.depth, total: current.length })
+                  : t.home.chainStart}
             </span>
           </span>
         </a>
       )}
       {!current && waiting && waitingDue != null && due.length === 0 && (
         <p class="hint-text">
-          {fmt(t.home.waiting, { title: waiting.title.ru, when: whenText(waitingDue, now) })}
+          {fmt(t.home.waiting, { title: waiting.title, when: whenText(waitingDue, now) })}
         </p>
       )}
       {mastered === traps.length && <p class="hint-text">{t.home.allMastered}</p>}
@@ -88,7 +90,7 @@ export function TrapListScreen() {
                     href={routeHref({ name: 'trap', id: trap.id })}
                   >
                     <span class="trap-card-text">
-                      <span class="trap-card-title">{trap.title.ru}</span>
+                      <span class="trap-card-title">{trap.title}</span>
                       <span class="trap-card-meta">
                         <span class={`side-dot side-dot-${trap.side}`} aria-hidden="true" />
                         {t.traps.kind[trap.kind]} {t.traps.side[trap.side]}
@@ -105,7 +107,7 @@ export function TrapListScreen() {
                         </span>
                       )}
                     </span>
-                    <ReliabilityBadge reliability={trap.verification?.reliability} />
+                    <ReliabilityBadge reliability={trap.reliability} />
                   </a>
                 </li>
               );

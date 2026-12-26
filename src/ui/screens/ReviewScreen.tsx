@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { allTraps, getTrap } from '../../content/traps';
+import { allTraps } from '../../content/traps';
 import { reviewLine } from '../../core/chain';
 import {
   applyReview,
@@ -18,15 +18,14 @@ import { LineDrill, type DrillResult } from '../drill/LineDrill';
 import { TrapHead, trapOrder, useTrapAccess } from '../trap/access';
 import { LineNotes } from '../trap/LineNotes';
 import { whenText } from '../trap/labels';
-import { MissingTrap } from './TrapScreen';
+import { WithTrap } from '../trap/WithTrap';
 
 /**
  * A spaced review of a learned trap: one line from move 1. The opponent follows the main
  * line or one of the deviations; the player does not know which.
  */
 export function ReviewScreen({ id }: { id: string }) {
-  const trap = getTrap(id);
-  return trap ? <ReviewGate key={id} trap={trap} /> : <MissingTrap />;
+  return <WithTrap id={id}>{(trap) => <ReviewGate key={id} trap={trap} />}</WithTrap>;
 }
 
 function ReviewGate({ trap }: { trap: CompiledTrap }) {
@@ -88,7 +87,7 @@ function ReviewSession({
       mastered: progress.masteredAt === null && after.masteredAt !== null,
       opened: allTraps()
         .filter((file) => opened.has(file.id) && !before.has(file.id))
-        .map((file) => file.title.ru),
+        .map(({ title }) => title),
     });
     recordReview(id, grade);
   };

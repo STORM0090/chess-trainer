@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { t } from '../i18n';
+import { Loading } from './Loading';
 import { loadPart } from './load-part';
 
 /**
@@ -26,18 +26,6 @@ export function lazyScreen<Props extends object>(load: () => Promise<ComponentTy
         alive = false;
       };
     }, []);
-    if (Screen) return <Screen {...props} />;
-    return (
-      <div class="screen list-screen">
-        <p class={failed ? 'verdict verdict-bad' : 'hint-text'} role="status">
-          {failed ? t.screenFailed : t.loading}
-        </p>
-        {failed && (
-          <button type="button" class="button" onClick={() => location.reload()}>
-            {t.screenReload}
-          </button>
-        )}
-      </div>
-    );
+    return Screen ? <Screen {...props} /> : <Loading failed={failed} />;
   };
 }
