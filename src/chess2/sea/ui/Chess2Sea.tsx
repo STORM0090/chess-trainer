@@ -111,7 +111,7 @@ function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }:
   useEffect(() => {
     setAim(undefined);
     if (state.side === 0 && happened.some(({ what, owner }) => what !== 'refused' && owner === 0)) setTouched(undefined);
-    const loud = happened.find(({ what, owner }) => ['hit', 'sink', 'raid', 'surface', 'strike', 'fall', 'freeze', 'pull'].includes(what) && (owner === 0 || what !== 'hit'));
+    const loud = happened.find(({ what, owner }) => ['hit', 'sink', 'halt', 'raid', 'surface', 'strike', 'fall', 'freeze', 'pull'].includes(what) && (owner === 0 || what !== 'hit'));
     if (loud) setAttention({ cell: loud.at, n: ++looks.current });
     if (happened.some(({ what }) => what === 'surface')) setOmen(true);
   }, [state]);
@@ -130,8 +130,11 @@ function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }:
     const last = happened.find(({ what, owner }) => what === 'go' && owner !== 0);
     // Who has gone into the fog is out of sight: their new cell is not marked.
     const isInSight = last && (view.seen[0][last.at] === 1 || pieceAt(view, last.at)?.id === last.id);
+    // Those who made a piece stop, or an order be refused, are marked as well.
+    const met = happened.flatMap(({ what, n }) => ((what === 'halt' || what === 'refused') && n !== undefined ? (view.pieces[n]?.at ?? []) : []));
     return [
       ...(last && isInSight ? [{ cell: last.at, kind: 'last' as const }] : []),
+      ...met.map((cell) => ({ cell, kind: 'last' as const })),
       ...(touched !== undefined && piece ? [{ cell: touched, kind: 'chosen' as const }] : []),
       ...(touched !== undefined && !piece ? [{ cell: touched, kind: 'spot' as const }] : []),
       ...(piece?.owner === 0 && piece.kind === PAWN ? [{ cell: kingCell(view.map, 1), kind: 'walls' as const }] : []),

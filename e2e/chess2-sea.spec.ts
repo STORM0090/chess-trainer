@@ -4,7 +4,7 @@ import { CLASSIC } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { viewFor } from '../src/chess2/sea/fog.ts';
 import { BISHOP, FROST, KNIGHT, MOCKINGBIRD, ROOK, SIREN, THUNDERER } from '../src/chess2/sea/kinds.ts';
-import { legalOrders, type Order } from '../src/chess2/sea/play.ts';
+import { legalOrders, play, type Order } from '../src/chess2/sea/play.ts';
 import { newRecord, startOf, withOrders, type SeaRecord } from '../src/chess2/sea/record.ts';
 import type { State } from '../src/chess2/sea/state.ts';
 import { seededRandom } from '../shared/bot/policy.ts';
@@ -382,6 +382,26 @@ test('an ability is aimed at a cell, and a pawn that arrives becomes what the pl
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
+test('a long move ends where an enemy comes into sight, and the game says why', async ({ page }) => {
+  const problems = watchForErrors(page);
+  const { record, state, order } = battleBefore((one, now) => one.do === 'go' && play(now, one).happened.some(({ what }) => what === 'halt'));
+  const { happened, left } = play(state, order);
+  const stop = happened.find(({ what }) => what === 'halt')?.at as number;
+  expect(stop).not.toBe(order.to);
+  await open(page, record);
+  await wholeMap(page);
+
+  await tap(page, nameOf(order.from));
+  await tap(page, nameOf(order.to));
+  await expect(words(page)).toContainText(`Ход оборван на ${nameOf(stop)}: показался враг, которого никто из ваших не видел.`);
+  await expect(words(page)).toContainText('Замечены: ');
+  // The order is spent, and the piece stands where it stopped.
+  await expect(page.getByRole('img', { name: `Осталось приказов: ${left}` })).toBeVisible();
+  await tap(page, nameOf(stop));
+  await expect(words(page)).toContainText('В этом ходу уже действовала.');
+  expect(problems, 'errors in the browser console').toEqual([]);
+});
+
 test('the kraken shows itself on a big card before it strikes, and a blow on its head sends it away', async ({ page }) => {
   const problems = watchForErrors(page);
   const { record, state, order } = battleBefore(
@@ -409,7 +429,7 @@ test('the kraken shows itself on a big card before it strikes, and a blow on its
 test('a battle of the older rules is given up without an error', async ({ page }) => {
   await page.goto(ADDRESS);
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();
-  await saveBattle(page, { version: 5, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 } as unknown as SeaRecord);
+  await saveBattle(page, { version: 6, id: 'x', startedAt: 1, seed: 1, skill: 1, beast: false, army: [2], orders: 'go:a1-b1', resigned: false, spent: 0 } as unknown as SeaRecord);
   await page.reload();
   await expect(page.getByText('Прошлая битва шла по старым правилам или не читается. Начните новую.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'В бой' })).toBeVisible();

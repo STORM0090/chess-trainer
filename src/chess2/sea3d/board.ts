@@ -6,7 +6,7 @@ import { PIECES, shapeOf } from '../../ui/piece3d/pieces.ts';
 import type { Shape, Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
 import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, QUEEN, ROOK, SIREN, THUNDERER, baseOf } from '../sea/kinds.ts';
-import { BRIDGE, BUSH, CELLS, ISLAND, MOUNTAIN, ROCK, UNKNOWN, WIDTH, distance, kingCell, xOf, type SeaMap } from '../sea/map.ts';
+import { BRIDGE, BUSH, CELLS, ISLAND, ROCK, UNKNOWN, WIDTH, distance, kingCell, xOf, type SeaMap } from '../sea/map.ts';
 import { isShielded } from '../sea/moves.ts';
 import { RAID_NEWS } from '../sea/pirates.ts';
 import { DAWN, passengersOf, pieceAt, type Happening, type Owner, type Piece, type State } from '../sea/state.ts';
@@ -83,8 +83,6 @@ const FAR_PX = 25;
 const far = (name: string): string => `${name} from afar`;
 /** So high a shell waits in the air. */
 const HOVER = 1.75;
-/** A mark on a mountain in the fog, where a way may lead as far as anybody knows, floats above it. */
-const ABOVE = 1.12;
 /** How much haze lies on land that is known but not seen now, and more than that where nobody has been. */
 const THIN = 0.42;
 /** The colour of the haze. */
@@ -830,8 +828,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     // What was a wood and is one no more has burnt.
     return phaseOf(ground) ?? 'coal';
   };
-  /** Marks on mountains in the fog float: on the ground nobody would see them. */
-  const isAloft = (view: State, cell: number): boolean => view.terrain[cell] === UNKNOWN && map?.terrain[cell] === MOUNTAIN;
 
   /** How many points of the screen a cell takes. */
   const cellSize = (at: Eye): number => canvas.clientHeight / (2 * at.far * SLOPE);
@@ -852,10 +848,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       const bit = kind === 'use' && isTaken ? MARK.grip : MARKS[kind];
       if (!bit) continue;
       marks[cell] = (marks[cell] ?? 0) | bit;
-      if (TARGETS.includes(kind) && isAloft(view, cell)) {
-        const [x, z] = middleOf(cell);
-        things.push({ shape: 'ring', x, y: ABOVE + 0.03 * Math.sin(time * 2 + cell), z, size: 0.24, turn: 0, white: true, seed: 0.2, shine: 0.35, wide: 0.5 });
-      }
     }
     for (const { at: cell } of view.shells) marks[cell] = (marks[cell] ?? 0) | MARK.danger;
     if (view.beast) for (const cell of view.beast.marks) marks[cell] = (marks[cell] ?? 0) | MARK.arms;
@@ -1181,8 +1173,8 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     const box = canvas.getBoundingClientRect();
     return [(x - box.left) / box.width, (y - box.top) / box.height];
   };
-  const bodies = (view: State): Body[] => {
-    const list = view.pieces.flatMap((piece): Body[] => {
+  const bodies = (view: State): Body[] =>
+    view.pieces.flatMap((piece): Body[] => {
       if (!piece || piece.ship !== 0) return [];
       const { at, kind } = piece;
       const [x, z] = middleOf(at);
@@ -1190,9 +1182,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       if (isShip(kind)) return [{ cell: at, x, z, low: WATER, tall: 1, wide: 0.36 }];
       return [{ cell: at, x, z, low: floorAt(at), tall: tallOf(kind), wide: 0.29 }];
     });
-    const floating = (scene?.marks ?? []).filter(({ cell, kind }) => scene && TARGETS.includes(kind) && isAloft(scene.view, cell));
-    return [...list, ...floating.map(({ cell }): Body => ({ cell, x: middleOf(cell)[0], z: middleOf(cell)[1], low: ABOVE - 0.1, tall: 0.2, wide: 0.34 }))];
-  };
   const tap = (finger: Finger): void => {
     if (!scene || !eye) return;
     const targets = new Set(scene.marks.filter(({ kind }) => TARGETS.includes(kind)).map(({ cell }) => cell));

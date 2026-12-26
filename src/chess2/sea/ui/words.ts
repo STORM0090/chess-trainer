@@ -20,6 +20,9 @@ export function newsOf(happened: readonly Happening[], view: State): string[] {
   const words: string[] = [];
   const add = (template: string, values: Record<string, string | number> = {}) => words.push(fmt(template, values));
   const go = happened.find(({ what }) => what === 'go');
+  // Whoever came into sight is named by `sightedText`, all of them at once.
+  const halt = happened.find(({ what }) => what === 'halt');
+  if (halt) add(news.halt, { cell: nameOf(halt.at) });
   for (const { what, at, kind = 0, owner, n = 0, id } of happened) {
     const name = small(kind);
     const cell = nameOf(at);
@@ -40,7 +43,8 @@ export function newsOf(happened: readonly Happening[], view: State): string[] {
         break;
       case 'refused': {
         const foe = view.open[0].map((one) => view.pieces[one]).find(Boolean);
-        if (foe) add(news.refused, { name: small(foe.kind), cell: nameOf(foe.at) });
+        if (n !== 0) add(news.refusedMet);
+        else if (foe) add(news.refused, { name: small(foe.kind), cell: nameOf(foe.at) });
         else add(news.refusedPlain);
         break;
       }
