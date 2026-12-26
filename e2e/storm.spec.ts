@@ -117,6 +117,8 @@ test('the mark goes when the piece is taken, and what took it is not counted', a
 });
 
 test('every piece keeps its own number, also after a file goes out and comes back', async ({ page }) => {
+  // Two games: some 18 seconds, more on a busy machine.
+  test.setTimeout(60_000);
   await scriptedBot(page, ['b8c6', 'c6d4']);
   await choose(page, 'Конь g1');
   await page.getByRole('radio', { name: 'Золото' }).tap();

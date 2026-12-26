@@ -26,10 +26,10 @@ test.describe('with the service worker', () => {
     await page.reload();
     await page.goto('./#/traps');
     const cards = page.locator('.trap-card');
+    await expect(cards).toHaveCount(48);
     const links = await cards.evaluateAll((all) =>
       all.map((card) => [card.getAttribute('href') ?? '', card.querySelector('.trap-card-title')?.textContent ?? '']),
     );
-    expect(links).toHaveLength(40);
     for (const [href = '', title = ''] of links) {
       await page.goto(`./${href}`);
       await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();

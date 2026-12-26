@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "id": "vienna-nd5",
+  "kind": "trap",
+  "title": {
+    "ru": "Венская партия: конь d5 гоняет ферзя",
+    "en": "Vienna Game: the knight on d5 chases the queen"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 14,
+  "stageReason": "A forcing chase of the queen with a fork on c7 behind it; a second move-two choice next to 2.Nf3.",
+  "idea": {
+    "ru": "Ферзь вышел на f6 слишком рано: конь d5 нападает на него и на пешку c7.",
+    "en": "The queen came to f6 too early: the knight on d5 attacks it and the pawn on c7."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "fork",
+    "deflection"
+  ],
+  "batch": 3,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qd6 5.d4 exd4 6.Bf4 Qc6 7.Bb5",
+      "explanation": {
+        "ru": "Конь с d5 нападает на ферзя и на c7. Ферзь на d6 защищает c7, тогда слон с f4 гонит его, а слон с b5 нападает снова: если ферзь возьмёт слона, пешка c7 останется без защиты.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 852,
+        "best": "b8a6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qd6 5.d4 exd4 6.Bf4 Qc6 7.Bb5 Qxb5 8.Nxc7+",
+      "explanation": {
+        "ru": "Ферзь взял слона и бросил пешку c7. Конь берёт её с шахом и нападает на короля, ферзя и ладью: следующим ходом ферзь ваш.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 994,
+        "best": "e8d8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qd6 5.d4 Bb6 6.Nxe5",
+      "explanation": {
+        "ru": "Слон отступил на b6. Конь с f3 берёт пешку e5: его защищает пешка d4, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 703,
+        "best": "b6a5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qc6 5.Nxe5 Qe6 6.Nxc7+",
+      "explanation": {
+        "ru": "Конь берёт пешку e5 и нападает на ферзя c6. Ферзь на e6 оставил c7 без защиты: другой конь бьёт там с шахом и нападает на короля и ферзя.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 1011,
+        "best": "e8e7",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qg6 5.Nxc7+ Kd8 6.Nxa8",
+      "explanation": {
+        "ru": "Ферзь ушёл на g6 и не защитил c7: конь берёт пешку с шахом, а следующим ходом забирает ладью a8.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 668,
+        "best": "g6e4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Bxf2+ 5.Kxf2",
+      "explanation": {
+        "ru": "Чёрные отдали слона за пешку с шахом, но это их не спасает: король берёт слона, а ферзь f6 так и стоит под ударом коня.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 687,
+        "best": "f6d8",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6 4.Nd5 Qd8 5.Nxe5",
+      "explanation": {
+        "ru": "Лучший ответ: ферзь вернулся на d8 и защитил c7. Но пешка e5 осталась без защиты, конь берёт её, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 331,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 d6 4.Na4",
+      "explanation": {
+        "ru": "Чёрные защитили e5 пешкой, ферзь дома. Ваш конь на a4 нападает на слона c5, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 31,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Nc6 4.Nxe5 Nxe5 5.d4",
+      "explanation": {
+        "ru": "Чёрные защитили e5 конём. Вы на время отдаёте коня: чёрный конь берёт на e5, и пешка d4 нападает сразу на слона и коня. Одну фигуру вы вернёте, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 63,
+        "best": "c5d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Nf6 4.Nxe5",
+      "explanation": {
+        "ru": "Чёрные напали на e4, но пешку e5 не защитили: конь берёт её, а e4 держит конь c3. По оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 114,
+        "best": "c5d4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6 4.Nd5 Qd8 5.Nxc7+? Qxc7",
+      "explanation": {
+        "ru": "Так нельзя: когда ферзь на d8, пешка c7 защищена, и ферзь забирает коня. Берите пешку e5, она без защиты.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -484,
+        "best": "c2c3",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Vienna Game (revision 1391574984)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Vienna_Game&oldid=1391574984"
+    },
+    {
+      "label": "Lichess opening name: Vienna Game: Anderssen Defense (C25)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. Wikipedia names 2...Bc5 as the Anderssen Defense; the punishment of 3...Qf6 is engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 3,
+    "blowMoves": 4,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": 31,
+    "reliability": "solid",
+    "problems": []
+  }
+}

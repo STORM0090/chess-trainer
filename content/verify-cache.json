@@ -5,6 +5,18 @@
   },
   "best": "e7e6"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|Nnbk2nr/pp1p1ppp/6q1/2b1p3/4P3/5N2/PPPP1PPP/R1BQKB1R b KQ - 0 6": {
+  "score": {
+   "cp": -668
+  },
+  "best": "g6e4"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|Q1bqk2r/p1pp1p1p/1p4p1/2b1P2n/8/2N5/PPP2PPP/R1B1KB1R b KQk - 0 10": {
+  "score": {
+   "cp": -739
+  },
+  "best": "e8g8"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1k1nr/ppp2ppp/2n5/4P3/1BP4q/8/PP1K2PP/RN1Q1BnR w kq - 4 10": {
   "score": {
    "cp": -767
@@ -47,11 +59,23 @@
   },
   "best": "b1a3"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1k2r/ppp2ppp/2n5/3q4/3P4/B1b2N2/P4PPP/R2Q1RK1 w kq - 0 12": {
+  "score": {
+   "cp": -483
+  },
+  "best": "a1c1"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1k2r/ppp2ppp/2p5/8/4n2q/3PP3/PPP3PP/RN1QKB1R w KQkq - 1 9": {
   "score": {
    "cp": -604
   },
   "best": "g2g3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1k2r/ppppRppp/8/8/2BP4/5N2/P4PPP/b2Q2K1 b kq - 0 13": {
+  "score": {
+   "cp": -719
+  },
+  "best": "e8e7"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1k2r/ppppqppp/2n5/3QP3/2P2Bn1/2P2N2/P3PPPP/R3KB1R b KQkq - 2 8": {
   "score": {
@@ -70,6 +94,18 @@
    "cp": -737
   },
   "best": "d7d5"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kb1r/p1ppqppp/1p3n2/4P3/3Q4/2N1B3/PPP2PPP/R3KB1R b KQkq - 2 8": {
+  "score": {
+   "cp": -648
+  },
+  "best": "f6g8"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kb1r/p1ppqppp/1p6/4P3/4n3/2N5/PPP2PPP/R1B1KB1R w KQkq - 0 9": {
+  "score": {
+   "cp": -845
+  },
+  "best": "c3e4"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kb1r/pp1n1ppp/2p1pn2/q2p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R w KQkq - 2 7": {
   "score": {
@@ -94,6 +130,18 @@
    "mate": -3
   },
   "best": "f2f4"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kb1r/pppp1ppp/8/4P2P/3q4/8/PPP2P1P/RNB1KB1R w KQkq - 0 9": {
+  "score": {
+   "cp": -837
+  },
+  "best": "h5h6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kb1r/pppp1ppp/8/4P2n/3Q2Pq/4B3/PPP2P1P/RN2KB1R b KQkq - 2 8": {
+  "score": {
+   "cp": -588
+  },
+  "best": "d7d6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kb1r/ppqp1ppp/4p3/8/2B1P1P1/2N2N2/PP2nPP1/R1B2RK1 w kq - 0 11": {
   "score": {
@@ -130,6 +178,12 @@
    "cp": -571
   },
   "best": "g2g3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kbnr/pppp1ppp/5q2/8/3QP3/4B3/PPP2PPP/RN2KB1R b KQkq - 2 6": {
+  "score": {
+   "cp": -26
+  },
+  "best": "f6d4"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1b1kbnr/pppp1ppp/8/3Pp3/3nP2q/2P5/PP1N1PPP/R1BQKBNR b KQkq - 2 5": {
   "score": {
@@ -173,6 +227,12 @@
   },
   "best": "f3f6"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bNk1nr/ppp1p1bp/3p1np1/8/3PP3/8/PPP2PPP/RNBQK2R b KQ - 0 8": {
+  "score": {
+   "cp": -759
+  },
+  "best": "f6e4"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bQ1b1r/p3pk1p/2p2np1/4p3/8/2N5/PPP2PPP/R1B1K2R b KQ - 0 10": {
   "score": {
    "cp": -818
@@ -215,11 +275,35 @@
   },
   "best": "d8f6"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bq1knr/pppnp1bp/3p2p1/8/3PP3/1B3N2/PPP2PPP/RNBQK2R b KQ - 2 6": {
+  "score": {
+   "cp": -607
+  },
+  "best": "h7h6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bq1knr/pppnp1bp/3pN1p1/8/3PP3/8/PPP2PPP/RNBQK2R b KQ - 3 7": {
+  "score": {
+   "cp": -818
+  },
+  "best": "f8e8"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bq1rk1/pppp1ppp/2n5/3P4/1bB1n3/2N2N2/PP3PPP/R1BQ1RK1 b - - 0 9": {
+  "score": {
+   "cp": -44
+  },
+  "best": "b4c3"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bq3r/ppppk1pp/2n2n2/2bBp1N1/4P3/8/PPPP1PPP/RNBQK2R b KQ - 2 6": {
   "score": {
    "cp": -86
   },
   "best": "h8f8"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/ppp1ppbp/2np2p1/8/2BPP3/5N2/PPP2PPP/RNBQ1RK1 b kq - 3 5": {
+  "score": {
+   "cp": -52
+  },
+  "best": "g8f6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/2P5/2b1p3/4P3/2P5/PP3PPP/RNBQKBNR b KQkq - 0 5": {
   "score": {
@@ -233,11 +317,41 @@
   },
   "best": "b2b4"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/2n5/2b5/Q3P3/8/PPP2PPP/RNB1KBNR w KQkq - 3 5": {
+  "score": {
+   "cp": -38
+  },
+  "best": "g1f3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/2n5/8/4P3/2b5/PPPB1PPP/RN2KBNR w KQkq - 0 6": {
+  "score": {
+   "cp": -726
+  },
+  "best": "b1c3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/8/2b1n3/3PP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 0 5": {
+  "score": {
+   "cp": -63
+  },
+  "best": "c5d6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/8/3Pp3/3bP3/5N2/PP3PPP/RNBQKB1R b KQkq - 1 6": {
   "score": {
    "cp": -718
   },
   "best": "d4b6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/8/8/1n2P3/8/PPP2PPP/RNB1KBNR w KQkq - 0 6": {
+  "score": {
+   "cp": -777
+  },
+  "best": "b1a3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/8/8/4P3/8/PP1B1PPP/nN1K1BNR w kq - 0 8": {
+  "score": {
+   "cp": -977
+  },
+  "best": "g1f3"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk1nr/pppp1ppp/8/n2Pp3/1b2P3/8/P1P2PPP/RNBQKBNR w KQkq - 0 5": {
   "score": {
@@ -245,11 +359,35 @@
   },
   "best": "b1d2"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/p1pp1ppp/2p2n2/8/1b2P3/2NB4/PPP2PPP/R1BQK2R b KQkq - 1 7": {
+  "score": {
+   "cp": -3
+  },
+  "best": "d7d5"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/ppp2pp1/2p2n2/2b4p/4P3/3P3P/PPP1BPP1/RNBQK2R b KQkq - 0 7": {
   "score": {
    "cp": -251
   },
   "best": "d8d4"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/ppp2ppp/2n5/1B1p4/3P4/B1b2N2/P4PPP/R2Q1RK1 b kq - 1 11": {
+  "score": {
+   "cp": -303
+  },
+  "best": "c3a1"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/ppp2ppp/2n5/8/1PpP4/5N2/P4PPP/R1BQR1K1 b kq - 1 11": {
+  "score": {
+   "cp": -3
+  },
+  "best": "c6e7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/ppp2ppp/2np4/8/2BP4/B1b2N2/P4PPP/2RQ1RK1 b kq - 1 11": {
+  "score": {
+   "cp": -429
+  },
+  "best": "c3a5"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/ppp2ppp/2p2n2/2b5/4P3/3P4/PPP1BPPP/RNBQK2R b KQkq - 2 6": {
   "score": {
@@ -281,11 +419,35 @@
   },
   "best": "d2d3"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/pppp1ppp/2n5/3P4/2B1n3/2b2N2/PP3PPP/R1BQ1RK1 b kq - 0 9": {
+  "score": {
+   "cp": 26
+  },
+  "best": "c3f6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/pppp1ppp/8/2Q1P2n/6P1/8/PPP2P1P/RNB1KB1R b KQkq - 0 8": {
+  "score": {
+   "cp": -794
+  },
+  "best": "d7d6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqk2r/ppppbNpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5": {
   "score": {
    "cp": -806
   },
   "best": "c6a5"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/p1pp1p1p/1p4p1/4P2B/3Q4/2N5/PPP2PPP/R1B1K2R b KQkq - 0 9": {
+  "score": {
+   "cp": -654
+  },
+  "best": "c8b7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/p1pp1ppp/1p6/3QP3/8/2N5/PPP2PPP/R1B1KB1R b KQkq - 0 8": {
+  "score": {
+   "cp": -727
+  },
+  "best": "c7c6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/p2p1ppp/2p2nn1/1p6/B1N1P3/3P4/PPP2PPP/RNBQK2R w KQkq - 0 8": {
   "score": {
@@ -311,11 +473,29 @@
   },
   "best": "h2h4"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pp1p1ppp/5n2/2p1P3/8/4Q3/PPP2PPP/RNB1KB1R b KQkq - 1 7": {
+  "score": {
+   "cp": -237
+  },
+  "best": "f6d5"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pp1p1ppp/5n2/2p5/4P3/2NQ4/PPP2PPP/R1B1KB1R b KQkq - 1 7": {
+  "score": {
+   "cp": -277
+  },
+  "best": "d7d6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pp3ppp/2nppn2/8/2BNP3/2N5/PPP2PPP/R1BQK2R w KQkq - 0 7": {
   "score": {
    "cp": 28
   },
   "best": "c1e3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pp3ppp/3p4/2pQP2P/8/8/PPP2P1P/RNB1KB1R b KQkq - 0 9": {
+  "score": {
+   "cp": -660
+  },
+  "best": "d8b6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/ppp1pppp/2n2n2/6N1/8/3B4/PPP2PPP/RNBQ1RK1 b kq - 2 6": {
   "score": {
@@ -335,11 +515,23 @@
   },
   "best": "c8e6"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/ppp2ppp/3p1n2/8/3QPB2/2N5/PPP2PPP/R3KB1R b KQkq - 1 7": {
+  "score": {
+   "cp": -125
+  },
+  "best": "f8e7"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/ppp2ppp/5n2/3pp3/2BnP3/3P4/PPP2PPP/RNBQK1NR w KQkq - 0 6": {
   "score": {
    "cp": -129
   },
   "best": "e4d5"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/ppp2ppp/8/3pP2P/3Q4/8/PPP2P1P/RNB1KB1R b KQkq - 0 8": {
+  "score": {
+   "cp": -646
+  },
+  "best": "c7c6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/ppp3pp/2n5/3Bp3/8/5Q2/PPPP1PPP/RNB1K2R b KQ - 0 8": {
   "score": {
@@ -377,6 +569,30 @@
   },
   "best": "g1e2"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pppp1ppp/2n2n2/8/2Q1P3/8/PPP2PPP/RNB1KBNR w KQkq - 3 5": {
+  "score": {
+   "cp": -26
+  },
+  "best": "b1c3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pppp1ppp/2n2n2/8/4P3/3Q4/PPP2PPP/RNB1KBNR w KQkq - 3 5": {
+  "score": {
+   "cp": 0
+  },
+  "best": "b1c3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pppp1ppp/2n2n2/8/4P3/4Q3/PPP2PPP/RNB1KBNR w KQkq - 3 5": {
+  "score": {
+   "cp": -11
+  },
+  "best": "c1d2"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pppp1ppp/2n2n2/8/4P3/8/PPP2PPP/RNBQKBNR w KQkq - 3 5": {
+  "score": {
+   "cp": -56
+  },
+  "best": "b1c3"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pppp1ppp/5n2/3Pp3/3PP3/8/PP3PPP/RNBQKBNR b KQkq - 0 5": {
   "score": {
    "cp": -659
@@ -395,6 +611,12 @@
   },
   "best": "g3e5"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkb1r/pppp1ppp/8/4P3/6Q1/8/PPP2PPP/RNB1KB1R b KQkq - 0 7": {
+  "score": {
+   "cp": -648
+  },
+  "best": "d7d6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/1pp2ppp/p1np4/4p3/B3P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 5": {
   "score": {
    "cp": -26
@@ -406,6 +628,12 @@
    "cp": 14
   },
   "best": "a8b8"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/p1pp1ppp/1p6/4P3/3Q4/2N1B3/PPP2PPP/R3KB1R b KQkq - 2 8": {
+  "score": {
+   "cp": -371
+  },
+  "best": "f8c5"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/p3pppp/2Q5/1p6/2pP4/4P3/1P3PPP/RNB1KBNR b KQkq - 0 7": {
   "score": {
@@ -425,6 +653,18 @@
   },
   "best": "d1e2"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/ppp2ppp/2n5/3P4/8/4Q3/PPP2PPP/RNB1KBNR b KQkq - 0 5": {
+  "score": {
+   "cp": -290
+  },
+  "best": "c6e7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/ppp2ppp/3p4/8/3QP3/2N5/PPP2PPP/R1B1KB1R b KQkq - 1 6": {
+  "score": {
+   "cp": -129
+  },
+  "best": "g8f6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/pppnpppp/8/8/2N1p3/8/PPPP1PPP/RNBQKB1R b KQkq - 3 4": {
   "score": {
    "cp": 130
@@ -436,6 +676,12 @@
    "cp": -703
   },
   "best": "g8f6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/pppp1ppp/8/4P3/3Q4/2N5/PPP2PPP/R1B1KB1R b KQkq - 2 7": {
+  "score": {
+   "cp": -277
+  },
+  "best": "c7c6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|r1bqkbnr/pppp1ppp/8/4p3/2B1P3/2P2Q2/PP1P1PPP/RNB1K2R b KQkq - 0 5": {
   "score": {
@@ -605,6 +851,12 @@
   },
   "best": "e1d1"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rn1qk1nr/ppp1p1bp/3p2p1/6N1/3PP1Q1/8/PPP2PPP/RNB1K2R b KQ - 0 7": {
+  "score": {
+   "cp": -371
+  },
+  "best": "g7d4"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rn1qk1nr/ppp2ppp/8/4P3/1BP3b1/8/PP2K1PP/RN1Q1BR1 w kq - 1 9": {
   "score": {
    "cp": -1019
@@ -635,11 +887,35 @@
   },
   "best": "b8c6"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rn2kbnr/ppp1pppp/2q5/1B6/6Q1/2N5/PPPP1PPP/R1B1K1NR b KQkq - 0 5": {
+  "score": {
+   "cp": -1026
+  },
+  "best": "e7e6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rn2kbnr/pppbpppp/2B5/8/8/2N5/PPPP1PPP/R1BQK1NR b KQkq - 0 5": {
+  "score": {
+   "cp": -759
+  },
+  "best": "b8c6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rn3rk1/ppp3pp/8/3P1p2/3P4/5Q2/PP4P1/RNB1q1K1 w - - 0 16": {
   "score": {
    "cp": -647
   },
   "best": "f3f1"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/ppNp1ppp/4q3/2b1N3/4P3/8/PPPP1PPP/R1BQKB1R b KQkq - 0 6": {
+  "score": {
+   "cp": -1011
+  },
+  "best": "e8e7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/ppNp1ppp/8/1qb5/3pPB2/5N2/PPP2PPP/R2QK2R b KQkq - 0 8": {
+  "score": {
+   "cp": -994
+  },
+  "best": "e8d8"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/ppp2ppp/3b4/8/4q3/8/PPPPK1PP/RNBQ1BNR w kq - 0 6": {
   "score": {
@@ -658,6 +934,24 @@
    "cp": -354
   },
   "best": "e1f2"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/pppp1ppp/1b1q4/3NN3/3PP3/8/PPP2PPP/R1BQKB1R b KQkq - 0 6": {
+  "score": {
+   "cp": -703
+  },
+  "best": "b6a5"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/pppp1ppp/2q5/1BbN4/3pPB2/5N2/PPP2PPP/R2QK2R b KQkq - 3 7": {
+  "score": {
+   "cp": -852
+  },
+  "best": "b8a6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/pppp1ppp/5q2/3Np3/4P3/5N2/PPPP1KPP/R1BQ1B1R b kq - 0 5": {
+  "score": {
+   "cp": -687
+  },
+  "best": "f6d8"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/pppp1ppp/8/2b1P3/8/6P1/PPPPQ2P/RNB1KBNq w Qkq - 0 6": {
   "score": {
@@ -682,6 +976,12 @@
    "cp": -14
   },
   "best": "h5e2"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k1nr/ppqp1ppp/8/2b1p3/4P3/5N2/PPPP1PPP/R1BQKB1R w KQkq - 0 6": {
+  "score": {
+   "cp": -484
+  },
+  "best": "c2c3"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1k2r/ppppbppp/5n2/8/8/8/PPPPQPPP/RNB1KB1R w KQkq - 0 7": {
   "score": {
@@ -713,17 +1013,41 @@
   },
   "best": "f8d6"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kb1r/pppp1Bpp/8/4N3/7q/8/PPPP1nPP/RNBQ1RK1 b kq - 0 6": {
+  "score": {
+   "cp": -654
+  },
+  "best": "e8d8"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kb1r/pppp1ppp/4p3/4P3/3Pq3/4B3/PPP1K1PP/RN1Q1BNR b kq - 1 8": {
   "score": {
    "cp": -617
   },
   "best": "c7c5"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kb1r/pppp1ppp/5q2/8/2B1n3/5N2/PPPP1PPP/RNBQK2R b KQkq - 2 5": {
+  "score": {
+   "cp": -75
+  },
+  "best": "f6d8"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kb1r/ppppNppp/3n4/8/8/8/PPPPQPPP/RNB1KB1R b KQkq - 0 6": {
   "score": {
    "cp": -834
   },
   "best": "f8e7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kb1r/ppppqNpp/8/8/2B5/2n5/PPPP1PPP/RNBQK2R w KQkq - 1 6": {
+  "score": {
+   "cp": -645
+  },
+  "best": "c4e2"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kb1r/ppppqppp/8/4N3/2BPn3/8/PPP2PPP/RNBQK2R b KQkq - 0 5": {
+  "score": {
+   "cp": -41
+  },
+  "best": "d7d6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnQ/ppppq2p/6p1/8/4P3/8/PPP2PPP/RNB1KBNR b KQq - 0 6": {
   "score": {
@@ -743,11 +1067,53 @@
   },
   "best": "d7d5"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppN1pppp/2p5/8/8/8/PPPP1PPP/R1BQK1NR b KQkq - 1 6": {
+  "score": {
+   "cp": -1025
+  },
+  "best": "e8d8"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/3q4/8/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 4": {
+  "score": {
+   "cp": -61
+  },
+  "best": "g8f6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/4q3/8/8/2N5/PPPPBPPP/R1BQK1NR b KQkq - 3 4": {
+  "score": {
+   "cp": -120
+  },
+  "best": "g7g6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/8/1N6/8/8/PPPP1PPP/R1BQK1NR b KQkq - 0 5": {
+  "score": {
+   "cp": -817
+  },
+  "best": "b8a6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5": {
+  "score": {
+   "cp": -683
+  },
+  "best": "g1f3"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/8/3qN3/3Pp3/8/PPP2PPP/RNBQKB1R b KQkq d3 0 4": {
   "score": {
    "cp": 53
   },
   "best": "e4d3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/8/4q3/8/2N5/PPPPBPPP/R1BQK1NR b KQkq - 3 4": {
+  "score": {
+   "cp": -96
+  },
+  "best": "c7c6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1pppp/8/q7/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 4": {
+  "score": {
+   "cp": -66
+  },
+  "best": "g8f6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnb1kbnr/ppp1q1pp/5p2/8/4P3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 6": {
   "score": {
@@ -791,6 +1157,18 @@
   },
   "best": "d8d2"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbq1b1r/ppp1k1pp/8/4p3/4B3/8/PPPP1PPP/RNBQK2R b KQ - 0 7": {
+  "score": {
+   "cp": -342
+  },
+  "best": "b8d7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbq1b1r/ppppkBpp/5n2/4N3/8/8/PPPPQPPP/RNB1K2R b KQ - 2 6": {
+  "score": {
+   "cp": -832
+  },
+  "best": "d7d5"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbq1bnN/pppkp2p/5p2/7Q/4p3/8/PPPP1PPP/RNB1KB1R b KQ - 0 6": {
   "score": {
    "cp": -929
@@ -815,11 +1193,35 @@
   },
   "best": "d2d4"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbq1k1r/pppp1Bpp/8/2b1N3/3Pn3/8/PPP2PPP/RNBQK2R b KQ - 0 6": {
+  "score": {
+   "cp": -385
+  },
+  "best": "b8c6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbq2kr/ppp1p1bp/3p1np1/6N1/3PP3/8/PPP2PPP/RNBQK2R w KQ - 2 7": {
+  "score": {
+   "cp": -532
+  },
+  "best": "b1c3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbq3r/ppppkBpp/8/2b1N3/3Pn3/8/PPP2PPP/RNBQK2R b KQ - 0 6": {
+  "score": {
+   "cp": -570
+  },
+  "best": "d7d6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nQ/ppppb2p/6p1/8/4P3/8/PPP2PPP/RNB1KBNR b KQq - 0 6": {
   "score": {
    "cp": -1018
   },
   "best": "e7f8"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nr/ppp2pbp/3pp1p1/8/2BPP3/5N2/PPP2PPP/RNBQ1RK1 b kq - 1 5": {
+  "score": {
+   "cp": -60
+  },
+  "best": "g8e7"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nr/ppp2ppp/3b4/4N3/8/8/PPPPP1PP/RNBQKB1R w KQkq - 1 5": {
   "score": {
@@ -839,6 +1241,12 @@
   },
   "best": "c2c3"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nr/ppp2ppp/3p4/2b1p3/N3P3/5N2/PPPP1PPP/R1BQKB1R b KQkq - 1 4": {
+  "score": {
+   "cp": -31
+  },
+  "best": "g8f6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nr/ppp2ppp/8/4P3/1bP5/4P3/PP1B2PP/RN1QKBNR b KQkq - 0 6": {
   "score": {
    "cp": 13
@@ -856,6 +1264,12 @@
    "cp": -344
   },
   "best": "c5e7"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nr/pppp1ppp/8/2bNN3/4P3/8/PPPP1PPP/R1BQKB1R b KQkq - 0 5": {
+  "score": {
+   "cp": -331
+  },
+  "best": "d7d6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk1nr/pppp1ppp/8/2bPp3/8/8/PPP1PPPP/RNBQKBNR w KQkq - 1 3": {
   "score": {
@@ -875,11 +1289,23 @@
   },
   "best": "e7g8"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk2r/ppp1ppbp/3p1np1/8/2BPP3/5N2/PPP1QPPP/RNB1K2R b KQkq - 3 5": {
+  "score": {
+   "cp": -47
+  },
+  "best": "b8c6"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk2r/ppp2ppp/3b1n2/8/8/5N2/PPPPP1PP/RNBQKB1R w KQkq - 2 5": {
   "score": {
    "cp": 55
   },
   "best": "g2g3"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk2r/pppp1ppp/5n2/2b1N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4": {
+  "score": {
+   "cp": -114
+  },
+  "best": "c5d4"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqk2r/pppp1ppp/7n/2b1p2Q/2BPP3/8/PPP2PPP/RNB1K1NR b KQkq - 0 4": {
   "score": {
@@ -929,6 +1355,18 @@
   },
   "best": "d2d4"
  },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqkb1r/ppp2ppp/8/3pN3/4n3/8/PPPPBPPP/RNBQK2R b KQkq - 1 5": {
+  "score": {
+   "cp": 46
+  },
+  "best": "f8d6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqkb1r/pppp1ppp/3n4/4N3/8/1B6/PPPP1PPP/RNBQK2R b KQkq - 2 5": {
+  "score": {
+   "cp": -50
+  },
+  "best": "f8e7"
+ },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqkb1r/pppp1ppp/8/4P3/2P1P1n1/8/PP3PPP/RNBQKBNR b KQkq - 0 4": {
   "score": {
    "cp": -78
@@ -970,6 +1408,12 @@
    "cp": -383
   },
   "best": "c8e6"
+ },
+ "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqkbnr/ppp1pppp/8/8/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 4": {
+  "score": {
+   "cp": -79
+  },
+  "best": "g8f6"
  },
  "stockfish 19.0.1 (single, full network)|nodes=2000000|hash=64|rnbqkbnr/ppp2ppp/8/4P3/2Pp4/5N2/PP2PPPP/RNBQKB1R b KQkq - 1 4": {
   "score": {

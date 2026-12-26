@@ -1,0 +1,1138 @@
+
+# scandinavian-qc6 (Scandinavian Defence: the pinned queen), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Qxb5 5.Nxb5
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qc6: from c6 it attacks: knight c3, pawn g2; marked ?
+    4.Bb5: from b5 it attacks: queen c6; on b5 it can be taken by Black queen c6; defended by White knight c3
+    4...Qxb5: captures the bishop on b5 (before the move it was attacked by Black queen c6 and defended by White knight c3); from b5 it attacks: pawn b2; on b5 it can be taken by White knight c3; defended by nobody
+    5.Nxb5: captures the queen on b5 (before the move it was attacked by White knight c3 and defended by nobody); from b5 it attacks: pawn a7, pawn c7
+  end: no mate; Black to move
+  material, player minus opponent: 6 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn a7 (attacked by b5; defended by a8); pawn c7 (attacked by b5; defended by nobody)
+  engine (stored by verify): 8.17 for the player, best move b8a6
+[1] trap: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Qxb5 5.Nxb5 c6 6.Nc7+
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qc6: from c6 it attacks: knight c3, pawn g2; marked ?
+    4.Bb5: from b5 it attacks: queen c6; on b5 it can be taken by Black queen c6; defended by White knight c3
+    4...Qxb5: captures the bishop on b5 (before the move it was attacked by Black queen c6 and defended by White knight c3); from b5 it attacks: pawn b2; on b5 it can be taken by White knight c3; defended by nobody
+    5.Nxb5: captures the queen on b5 (before the move it was attacked by White knight c3 and defended by nobody); from b5 it attacks: pawn a7, pawn c7
+    5...c6: from c6 it attacks: knight b5
+    6.Nc7+: from c7 it attacks: rook a8, king e8; check from White knight c7
+  end: no mate; Black to move (in check)
+  material, player minus opponent: 6 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: rook a8 (attacked by c7; defended by nobody)
+  engine (stored by verify): 10.25 for the player, best move e8d8
+[2] trap: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Bd7 5.Bxc6
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qc6: from c6 it attacks: knight c3, pawn g2; marked ?
+    4.Bb5: from b5 it attacks: queen c6; on b5 it can be taken by Black queen c6; defended by White knight c3
+    5.Bxc6: captures the queen on c6 (before the move it was attacked by White bishop b5 and defended by Black knight b8, Black pawn b7, Black bishop d7); from c6 it attacks: pawn b7, bishop d7; on c6 it can be taken by Black knight b8, Black pawn b7, Black bishop d7; defended by nobody
+  end: no mate; Black to move
+  material, player minus opponent: 9 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop c6 (attacked by b8,b7,d7; defended by nobody)
+  Black pieces under attack: pawn b7 (attacked by c6; defended by nobody); bishop d7 (attacked by c6; defended by b8,e8)
+  engine (stored by verify): 7.59 for the player, best move b8c6
+[3] trap: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6? 4.Bb5 Bg4 5.Qxg4
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qc6: from c6 it attacks: knight c3, pawn g2; marked ?
+    4.Bb5: from b5 it attacks: queen c6; on b5 it can be taken by Black queen c6; defended by White knight c3
+    4...Bg4: from g4 it attacks: queen d1; on g4 it can be taken by White queen d1; defended by nobody
+    5.Qxg4: captures the bishop on g4 (before the move it was attacked by White queen d1 and defended by nobody); from g4 it attacks: pawn g7
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop b5 (attacked by c6; defended by c3); knight c3 (attacked by c6; defended by b2,d2); pawn g2 (attacked by c6; defended by g4)
+  Black pieces under attack: pawn g7 (attacked by g4; defended by f8); queen c6 (attacked by b5; defended by b8,b7)
+  engine (stored by verify): 10.26 for the player, best move e7e6
+[4] sound: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qa5: from a5 it attacks: knight c3, pawn a2
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight c3 (attacked by a5; defended by b2); pawn a2 (attacked by a5; defended by c3,a1)
+  Black pieces under attack: none
+  engine (stored by verify): 0.66 for the player, best move g8f6
+[5] sound: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qd8 4.d4
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qd8: from d8 it attacks: pawn d2
+    4.d4: on d4 it can be taken by Black queen d8; defended by White queen d1
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by d8; defended by d1)
+  Black pieces under attack: none
+  engine (stored by verify): 0.79 for the player, best move g8f6
+[6] sound: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qe6+ 4.Be2
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qe6+: from e6 it attacks: pawn a2, king e1; check from Black queen e6
+    4.Be2: on e2 it can be taken by Black queen e6; defended by White knight c3, White queen d1, White king e1, White knight g1; was in check with 5 legal move(s): Ne4 Nce2 Qe2 Be2 Nge2
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn a2 (attacked by e6; defended by c3,a1); bishop e2 (attacked by e6; defended by c3,d1,e1,g1)
+  Black pieces under attack: none
+  engine (stored by verify): 1.20 for the player, best move g7g6
+[7] sound: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qe5+ 4.Be2
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qe5+: from e5 it attacks: knight c3, pawn h2, king e1; check from Black queen e5
+    4.Be2: on e2 it can be taken by Black queen e5; defended by White knight c3, White queen d1, White king e1, White knight g1; was in check with 5 legal move(s): Ne4 Nce2 Qe2 Be2 Nge2
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight c3 (attacked by e5; defended by b2,d2); bishop e2 (attacked by e5; defended by c3,d1,e1,g1); pawn h2 (attacked by e5; defended by h1)
+  Black pieces under attack: none
+  engine (stored by verify): 0.96 for the player, best move c7c6
+[8] sound: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qd6 4.d4
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qd6: from d6 it attacks: pawn d2, pawn h2
+    4.d4: on d4 it can be taken by Black queen d6; defended by White queen d1
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by d6; defended by d1); pawn h2 (attacked by d6; defended by h1)
+  Black pieces under attack: none
+  engine (stored by verify): 0.61 for the player, best move g8f6
+[9] mistake: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qc6 4.Nd5? Qxd5
+    1...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8
+    2.exd5: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); on d5 it can be taken by Black queen d8; defended by nobody
+    2...Qxd5: captures the pawn on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+    3.Nc3: from c3 it attacks: queen d5
+    3...Qc6: from c6 it attacks: knight c3, pawn g2
+    4.Nd5: from d5 it attacks: pawn c7, pawn e7; on d5 it can be taken by Black queen c6; defended by nobody; marked ?
+    4...Qxd5: captures the knight on d5 (before the move it was attacked by Black queen c6 and defended by nobody); from d5 it attacks: pawn a2, pawn d2, pawn g2
+  end: no mate; White to move
+  material, player minus opponent: -3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn a2 (attacked by d5; defended by a1); pawn d2 (attacked by d5; defended by c1,d1,e1); pawn g2 (attacked by d5; defended by f1)
+  Black pieces under attack: none
+  engine (stored by verify): -6.83 for the player, best move g1f3
+
+# center-game-qc3 (Centre Game: the queen pinned on c3), the player is black
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qc3? Bb4 5.Qxb4 Nxb4
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qc3: from c3 it attacks: pawn g7, knight c6; marked ?
+    4...Bb4: from b4 it attacks: queen c3; on b4 it can be taken by White queen c3; defended by Black knight c6
+    5.Qxb4: captures the bishop on b4 (before the move it was attacked by White queen c3 and defended by Black knight c6); from b4 it attacks: pawn b7; on b4 it can be taken by Black knight c6; defended by nobody
+    5...Nxb4: captures the queen on b4 (before the move it was attacked by Black knight c6 and defended by nobody); from b4 it attacks: pawn a2, pawn c2
+  end: no mate; White to move
+  material, player minus opponent: 6 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: none
+  White pieces under attack: pawn a2 (attacked by b4; defended by a1); pawn c2 (attacked by b4; defended by nobody)
+  engine (stored by verify): 7.77 for the player, best move b1a3
+[1] trap: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qc3? Bb4 5.Bd2 Bxc3
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qc3: from c3 it attacks: pawn g7, knight c6; marked ?
+    4...Bb4: from b4 it attacks: queen c3; on b4 it can be taken by White queen c3; defended by Black knight c6
+    5...Bxc3: captures the queen on c3 (before the move it was attacked by Black bishop b4 and defended by White pawn b2, White bishop d2, White knight b1); from c3 it attacks: pawn b2, bishop d2; on c3 it can be taken by White pawn b2, White bishop d2, White knight b1; defended by nobody
+  end: no mate; White to move
+  material, player minus opponent: 9 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: bishop c3 (attacked by b2,d2,b1; defended by nobody)
+  White pieces under attack: pawn b2 (attacked by c3; defended by nobody); bishop d2 (attacked by c3; defended by b1,e1)
+  engine (stored by verify): 7.26 for the player, best move b1c3
+[2] trap: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qc3? Bb4 5.Qxb4 Nxb4 6.Bd2 Nxc2+ 7.Kd1 Nxa1
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qc3: from c3 it attacks: pawn g7, knight c6; marked ?
+    4...Bb4: from b4 it attacks: queen c3; on b4 it can be taken by White queen c3; defended by Black knight c6
+    5.Qxb4: captures the bishop on b4 (before the move it was attacked by White queen c3 and defended by Black knight c6); from b4 it attacks: pawn b7; on b4 it can be taken by Black knight c6; defended by nobody
+    5...Nxb4: captures the queen on b4 (before the move it was attacked by Black knight c6 and defended by nobody); from b4 it attacks: pawn a2, pawn c2
+    6.Bd2: from d2 it attacks: knight b4
+    6...Nxc2+: captures the pawn on c2 (before the move it was attacked by Black knight b4 and defended by nobody); from c2 it attacks: rook a1, king e1; check from Black knight c2
+    7.Kd1: from d1 it attacks: knight c2; was in check with 2 legal move(s): Ke2 Kd1
+    7...Nxa1: captures the rook on a1 (before the move it was attacked by Black knight c2 and defended by nobody)
+  end: no mate; White to move
+  material, player minus opponent: 12 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: none
+  White pieces under attack: none
+  engine (stored by verify): 9.77 for the player, best move g1f3
+[3] sound: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qe3 Nf6
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qe3: from e3 it attacks: pawn a7
+    4...Nf6: from f6 it attacks: pawn e4
+  end: no mate; White to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: pawn a7 (attacked by e3; defended by a8,c6)
+  White pieces under attack: pawn e4 (attacked by f6; defended by e3)
+  engine (stored by verify): 0.11 for the player, best move c1d2
+[4] sound: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qd1 Nf6
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qd1: from d1 it attacks: pawn d7
+    4...Nf6: from f6 it attacks: pawn e4
+  end: no mate; White to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: pawn d7 (attacked by d1; defended by c8,d8,e8,f6)
+  White pieces under attack: pawn e4 (attacked by f6; defended by nobody)
+  engine (stored by verify): 0.56 for the player, best move b1c3
+[5] sound: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qa4 Bc5
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qa4: from a4 it attacks: pawn a7, knight c6
+    4...Bc5: from c5 it attacks: pawn f2
+  end: no mate; White to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: pawn a7 (attacked by a4; defended by a8,c6,c5); knight c6 (attacked by a4; defended by b7,d7)
+  White pieces under attack: pawn f2 (attacked by c5; defended by e1)
+  engine (stored by verify): 0.38 for the player, best move g1f3
+[6] sound: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qc4 Nf6
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qc4: from c4 it attacks: pawn f7, knight c6
+    4...Nf6: from f6 it attacks: pawn e4
+  end: no mate; White to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: pawn f7 (attacked by c4; defended by e8); knight c6 (attacked by c4; defended by b7,d7)
+  White pieces under attack: pawn e4 (attacked by f6; defended by c4)
+  engine (stored by verify): 0.26 for the player, best move b1c3
+[7] sound: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qd3 Nf6
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qd3: from d3 it attacks: pawn d7
+    4...Nf6: from f6 it attacks: pawn e4
+  end: no mate; White to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: pawn d7 (attacked by d3; defended by c8,d8,e8,f6)
+  White pieces under attack: pawn e4 (attacked by f6; defended by d3)
+  engine (stored by verify): 0.00 for the player, best move b1c3
+[8] mistake: 1.e4 e5 2.d4 exd4 3.Qxd4 Nc6 4.Qe3 d5? 5.exd5+
+    2.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black pawn e5; defended by White queen d1
+    2...exd4: captures the pawn on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); on d4 it can be taken by White queen d1; defended by nobody
+    3.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    3...Nc6: from c6 it attacks: queen d4
+    4.Qe3: from e3 it attacks: pawn a7
+    4...d5: from d5 it attacks: pawn e4; on d5 it can be taken by White pawn e4; defended by Black queen d8; marked ?
+    5.exd5+: captures the pawn on d5 (before the move it was attacked by White pawn e4 and defended by Black queen d8); from d5 it attacks: knight c6; check from White queen e3; on d5 it can be taken by Black queen d8; defended by nobody
+  end: no mate; Black to move (in check)
+  material, player minus opponent: -1 (pawn 1, minor 3, rook 5, queen 9)
+  Black pieces under attack: pawn a7 (attacked by e3; defended by a8,c6); knight c6 (attacked by d5; defended by b7)
+  White pieces under attack: pawn d5 (attacked by d8; defended by nobody)
+  engine (stored by verify): -2.90 for the player, best move c6e7
+
+# four-knights-e5 (Four Knights Game: the pawn chases the knight), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Bc5 8.Qf4 Nh5 9.Qf3 g6 10.Qxa8
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...b6: on b6 it can be taken by White queen d4; defended by Black pawn a7, Black pawn c7; marked ?
+    7.e5: from e5 it attacks: knight f6
+    7...Bc5: from c5 it attacks: queen d4; on c5 it can be taken by White queen d4; defended by Black pawn b6
+    8.Qf4: from f4 it attacks: knight f6
+    8...Nh5: from h5 it attacks: queen f4
+    9.Qf3: from f3 it attacks: rook a8, pawn f7, knight h5
+    10.Qxa8: captures the rook on a8 (before the move it was attacked by White queen f3 and defended by nobody); from a8 it attacks: bishop c8, pawn a7
+  end: no mate; Black to move
+  material, player minus opponent: 5 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn f2 (attacked by c5; defended by e1)
+  Black pieces under attack: bishop c8 (attacked by a8; defended by d8); pawn a7 (attacked by a8; defended by nobody)
+  engine (stored by verify): 7.39 for the player, best move e8g8
+[1] trap: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Nh5 8.Be2 g6 9.Bxh5
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...b6: on b6 it can be taken by White queen d4; defended by Black pawn a7, Black pawn c7; marked ?
+    7.e5: from e5 it attacks: knight f6
+    8.Be2: from e2 it attacks: knight h5
+    9.Bxh5: captures the knight on h5 (before the move it was attacked by White bishop e2 and defended by Black pawn g6); from h5 it attacks: pawn g6; on h5 it can be taken by Black pawn g6; defended by nobody
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop h5 (attacked by g6; defended by nobody)
+  Black pieces under attack: pawn d7 (attacked by d4; defended by c8,d8,e8); pawn b6 (attacked by d4; defended by a7,c7); pawn g6 (attacked by h5; defended by f7,h7)
+  engine (stored by verify): 6.54 for the player, best move c8b7
+[2] trap: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Qe7 8.Be3
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...b6: on b6 it can be taken by White queen d4; defended by Black pawn a7, Black pawn c7; marked ?
+    7.e5: from e5 it attacks: knight f6
+    7...Qe7: from e7 it attacks: pawn e5
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e5 (attacked by e7; defended by d4)
+  Black pieces under attack: pawn d7 (attacked by d4; defended by c8,e8,e7,f6); pawn b6 (attacked by d4; defended by a7,c7); knight f6 (attacked by e5; defended by e7,g7)
+  engine (stored by verify): 6.48 for the player, best move f6g8
+[3] trap: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6? 7.e5 Nd5 8.Qxd5
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...b6: on b6 it can be taken by White queen d4; defended by Black pawn a7, Black pawn c7; marked ?
+    7.e5: from e5 it attacks: knight f6
+    7...Nd5: from d5 it attacks: knight c3; on d5 it can be taken by White queen d4, White knight c3; defended by nobody
+    8.Qxd5: captures the knight on d5 (before the move it was attacked by White queen d4, White knight c3 and defended by nobody); from d5 it attacks: rook a8, pawn d7, pawn f7
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: rook a8 (attacked by d5; defended by nobody); pawn d7 (attacked by d5; defended by c8,d8,e8); pawn f7 (attacked by d5; defended by e8)
+  engine (stored by verify): 7.27 for the player, best move c7c6
+[4] decline: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6 7.e5 Ng8 8.Be3
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...b6: on b6 it can be taken by White queen d4; defended by Black pawn a7, Black pawn c7
+    7.e5: from e5 it attacks: knight f6
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn d7 (attacked by d4; defended by c8,d8,e8); pawn b6 (attacked by d4; defended by a7,c7)
+  engine (stored by verify): 3.71 for the player, best move f8c5
+[5] sound: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 d6 7.Bf4
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...d6: on d6 it can be taken by White queen d4; defended by Black queen d8, Black bishop f8, Black pawn c7
+    7.Bf4: from f4 it attacks: pawn d6
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by f6; defended by d4,c3)
+  Black pieces under attack: pawn a7 (attacked by d4; defended by a8); pawn d6 (attacked by d4,f4; defended by d8,f8,c7); knight f6 (attacked by d4; defended by d8,g7)
+  engine (stored by verify): 1.25 for the player, best move f8e7
+[6] sound: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 c5 7.Qd3
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...c5: from c5 it attacks: queen d4; on c5 it can be taken by White queen d4; defended by Black bishop f8
+    7.Qd3: from d3 it attacks: pawn d7
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by f6; defended by c3,d3)
+  Black pieces under attack: pawn d7 (attacked by d3; defended by c8,d8,e8,f6)
+  engine (stored by verify): 2.77 for the player, best move d7d6
+[7] sound: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 exd4 5.Nxd4 Bb4 6.Nxc6 bxc6 7.Bd3
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    5.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    5...Bb4: from b4 it attacks: knight c3
+    6.Nxc6: captures the knight on c6 (before the move it was attacked by White knight d4 and defended by Black pawn b7, Black pawn d7); from c6 it attacks: queen d8, pawn a7, bishop b4; on c6 it can be taken by Black pawn b7, Black pawn d7; defended by nobody
+    6...bxc6: captures the knight on c6 (before the move it was attacked by Black pawn b7, Black pawn d7 and defended by nobody)
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by f6; defended by c3,d3); knight c3 (attacked by b4; defended by b2)
+  Black pieces under attack: none
+  engine (stored by verify): 0.03 for the player, best move d7d5
+[8] mistake: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.d4 Nxd4 5.Nxd4 exd4 6.Qxd4 b6 7.e5 Qe7 8.Qe4? Nxe4
+    2.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    4...Nxd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); from d4 it attacks: knight f3, pawn c2; on d4 it can be taken by White knight f3, White queen d1; defended by Black pawn e5
+    5.Nxd4: captures the knight on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black pawn e5); on d4 it can be taken by Black pawn e5; defended by White queen d1
+    5...exd4: captures the knight on d4 (before the move it was attacked by Black pawn e5 and defended by White queen d1); from d4 it attacks: knight c3; on d4 it can be taken by White queen d1; defended by nobody
+    6.Qxd4: captures the pawn on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, knight f6
+    6...b6: on b6 it can be taken by White queen d4; defended by Black pawn a7, Black pawn c7
+    7.e5: from e5 it attacks: knight f6
+    7...Qe7: from e7 it attacks: pawn e5
+    8.Qe4: from e4 it attacks: rook a8, pawn h7; on e4 it can be taken by Black knight f6; defended by White knight c3; marked ?
+    8...Nxe4: captures the queen on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+  end: no mate; White to move
+  material, player minus opponent: -9 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e5 (attacked by e7; defended by nobody); knight c3 (attacked by e4; defended by b2); pawn f2 (attacked by e4; defended by e1)
+  Black pieces under attack: knight e4 (attacked by c3; defended by nobody)
+  engine (stored by verify): -8.45 for the player, best move c3e4
+
+# vienna-nd5 (Vienna Game: the knight on d5 chases the queen), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qd6 5.d4 exd4 6.Bf4 Qc6 7.Bb5
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3; marked ?
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    4...Qd6: from d6 it attacks: knight d5
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black bishop c5, Black pawn e5; defended by White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black bishop c5, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black bishop c5
+    6.Bf4: from f4 it attacks: queen d6; on f4 it can be taken by Black queen d6; defended by White knight d5
+    6...Qc6: from c6 it attacks: knight d5
+    7.Bb5: from b5 it attacks: queen c6; on b5 it can be taken by Black queen c6; defended by nobody
+  end: no mate; Black to move
+  material, player minus opponent: -1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop b5 (attacked by c6; defended by nobody); knight d5 (attacked by c6; defended by e4)
+  Black pieces under attack: pawn c7 (attacked by d5,f4; defended by c6); queen c6 (attacked by b5; defended by b8,b7,d7); pawn d4 (attacked by f3,d1; defended by c5)
+  guard: Black pawn c7 is attacked and defended only by Black queen c6, which is attacked by White bishop b5
+  guard:   moves of the queen from c6: 9; ones that keep defending c7: Qd6 (still defends c7; d6 is attacked by White bishop f4); Qb6 (still defends c7; b6 is attacked by White knight d5)
+  engine (stored by verify): 8.52 for the player, best move b8a6
+[1] trap: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qd6 5.d4 exd4 6.Bf4 Qc6 7.Bb5 Qxb5 8.Nxc7+
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3; marked ?
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    4...Qd6: from d6 it attacks: knight d5
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black bishop c5, Black pawn e5; defended by White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black bishop c5, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black bishop c5
+    6.Bf4: from f4 it attacks: queen d6; on f4 it can be taken by Black queen d6; defended by White knight d5
+    6...Qc6: from c6 it attacks: knight d5
+    7.Bb5: from b5 it attacks: queen c6; on b5 it can be taken by Black queen c6; defended by nobody
+    7...Qxb5: captures the bishop on b5 (before the move it was attacked by Black queen c6 and defended by nobody); from b5 it attacks: pawn b2
+    8.Nxc7+: captures the pawn on c7 (before the move it was attacked by White knight d5, White bishop f4 and defended by nobody); from c7 it attacks: rook a8, king e8, queen b5; check from White knight c7
+  end: no mate; Black to move (in check)
+  material, player minus opponent: -3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn b2 (attacked by b5; defended by nobody)
+  Black pieces under attack: rook a8 (attacked by c7; defended by nobody); queen b5 (attacked by c7; defended by nobody); pawn d4 (attacked by f3,d1; defended by c5)
+  engine (stored by verify): 9.94 for the player, best move e8d8
+[2] trap: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qd6 5.d4 Bb6 6.Nxe5
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3; marked ?
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    4...Qd6: from d6 it attacks: knight d5
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black bishop c5, Black pawn e5; defended by White knight f3, White queen d1
+    5...Bb6: from b6 it attacks: pawn d4; on b6 it can be taken by White knight d5; defended by Black pawn a7, Black pawn c7, Black queen d6
+    6.Nxe5: captures the pawn on e5 (before the move it was attacked by White pawn d4, White knight f3 and defended by Black queen d6); from e5 it attacks: pawn d7, pawn f7; on e5 it can be taken by Black queen d6; defended by White pawn d4
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight d5 (attacked by d6; defended by e4); knight e5 (attacked by d6; defended by d4); pawn d4 (attacked by b6; defended by d1)
+  Black pieces under attack: pawn c7 (attacked by d5; defended by b6,d6); pawn d7 (attacked by e5; defended by b8,c8,e8,d6); pawn f7 (attacked by e5; defended by e8); bishop b6 (attacked by d5; defended by a7,c7,d6)
+  engine (stored by verify): 7.03 for the player, best move b6a5
+[3] trap: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qc6 5.Nxe5 Qe6 6.Nxc7+
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3; marked ?
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    4...Qc6: from c6 it attacks: knight d5
+    5.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7, queen c6
+    5...Qe6: from e6 it attacks: knight d5, knight e5
+    6.Nxc7+: captures the pawn on c7 (before the move it was attacked by White knight d5 and defended by nobody); from c7 it attacks: rook a8, king e8, queen e6; check from White knight c7
+  end: no mate; Black to move (in check)
+  material, player minus opponent: 2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight e5 (attacked by e6; defended by nobody); pawn a2 (attacked by e6; defended by a1); pawn f2 (attacked by c5; defended by e1)
+  Black pieces under attack: rook a8 (attacked by c7; defended by nobody); pawn d7 (attacked by e5; defended by b8,c8,e8,e6); pawn f7 (attacked by e5; defended by e8,e6); queen e6 (attacked by c7; defended by d7,f7)
+  engine (stored by verify): 10.11 for the player, best move e8e7
+[4] trap: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Qg6 5.Nxc7+ Kd8 6.Nxa8
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3; marked ?
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    4...Qg6: from g6 it attacks: pawn e4, pawn g2
+    5.Nxc7+: captures the pawn on c7 (before the move it was attacked by White knight d5 and defended by nobody); from c7 it attacks: rook a8, king e8; check from White knight c7
+    5...Kd8: from d8 it attacks: knight c7; was in check with 3 legal move(s): Kf8 Ke7 Kd8
+    6.Nxa8: captures the rook on a8 (before the move it was attacked by White knight c7 and defended by nobody)
+  end: no mate; Black to move
+  material, player minus opponent: 6 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by g6; defended by nobody); pawn f2 (attacked by c5; defended by e1); pawn g2 (attacked by g6; defended by f1)
+  Black pieces under attack: pawn e5 (attacked by f3; defended by nobody)
+  engine (stored by verify): 6.68 for the player, best move g6e4
+[5] trap: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6? 4.Nd5 Bxf2+ 5.Kxf2
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3; marked ?
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    4...Bxf2+: captures the pawn on f2 (before the move it was attacked by Black bishop c5 and defended by White king e1); from f2 it attacks: king e1; check from Black bishop f2; on f2 it can be taken by White king e1; defended by nobody
+    5.Kxf2: captures the bishop on f2 (before the move it was attacked by White king e1 and defended by nobody); was in check with 2 legal move(s): Ke2 Kxf2
+  end: no mate; Black to move
+  material, player minus opponent: 2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight f3 (attacked by f6; defended by f2,g2,d1)
+  Black pieces under attack: pawn c7 (attacked by d5; defended by nobody); queen f6 (attacked by d5; defended by g8,g7); pawn e5 (attacked by f3; defended by f6)
+  guard: Black pawn e5 is attacked and defended only by Black queen f6, which is attacked by White knight d5
+  guard:   moves of the queen from f6: 14; ones that keep defending e5: Qe7 (still defends e5; e7 is attacked by White knight d5); Qg5 (still defends e5; g5 is attacked by White knight f3); Qf5 (still defends e5; f5 is attacked by White pawn e4); Qf4 (still defends e5; f4 is attacked by White knight d5); Qe6 (still defends e5; e6 is attacked by nobody); Qd6 (still defends e5; d6 is attacked by nobody)
+  engine (stored by verify): 6.87 for the player, best move f6d8
+[6] decline: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6 4.Nd5 Qd8 5.Nxe5
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    5.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn f2 (attacked by c5; defended by e1)
+  Black pieces under attack: pawn c7 (attacked by d5; defended by d8); pawn d7 (attacked by e5; defended by b8,c8,d8,e8); pawn f7 (attacked by e5; defended by e8)
+  engine (stored by verify): 3.31 for the player, best move d7d6
+[7] sound: 1.e4 e5 2.Nc3 Bc5 3.Nf3 d6 4.Na4
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    4.Na4: from a4 it attacks: bishop c5
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn f2 (attacked by c5; defended by e1)
+  Black pieces under attack: bishop c5 (attacked by a4; defended by d6); pawn e5 (attacked by f3; defended by d6)
+  engine (stored by verify): 0.31 for the player, best move g8f6
+[8] sound: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Nc6 4.Nxe5 Nxe5 5.d4
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by Black knight c6); from e5 it attacks: pawn d7, pawn f7, knight c6; on e5 it can be taken by Black knight c6; defended by nobody
+    4...Nxe5: captures the knight on e5 (before the move it was attacked by Black knight c6 and defended by nobody)
+    5.d4: from d4 it attacks: bishop c5, knight e5; on d4 it can be taken by Black bishop c5; defended by White queen d1
+  end: no mate; Black to move
+  material, player minus opponent: -2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by c5; defended by d1)
+  Black pieces under attack: bishop c5 (attacked by d4; defended by nobody); knight e5 (attacked by d4; defended by nobody)
+  engine (stored by verify): 0.63 for the player, best move c5d6
+[9] sound: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Nf6 4.Nxe5
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Nf6: from f6 it attacks: pawn e4
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by f6; defended by c3); pawn f2 (attacked by c5; defended by e1)
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,d8,e8,f6); pawn f7 (attacked by e5; defended by e8)
+  engine (stored by verify): 1.14 for the player, best move c5d4
+[10] mistake: 1.e4 e5 2.Nc3 Bc5 3.Nf3 Qf6 4.Nd5 Qd8 5.Nxc7+? Qxc7
+    2...Bc5: from c5 it attacks: pawn f2
+    3.Nf3: from f3 it attacks: pawn e5
+    3...Qf6: from f6 it attacks: knight f3
+    4.Nd5: from d5 it attacks: pawn c7, queen f6
+    5.Nxc7+: captures the pawn on c7 (before the move it was attacked by White knight d5 and defended by Black queen d8); from c7 it attacks: rook a8, king e8; check from White knight c7; on c7 it can be taken by Black queen d8; defended by nobody; marked ?
+    5...Qxc7: captures the knight on c7 (before the move it was attacked by Black queen d8 and defended by nobody); was in check with 3 legal move(s): Qxc7 Kf8 Ke7
+  end: no mate; White to move
+  material, player minus opponent: -2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn f2 (attacked by c5; defended by e1)
+  Black pieces under attack: pawn e5 (attacked by f3; defended by c7)
+  engine (stored by verify): -4.84 for the player, best move c2c3
+
+# petrov-bc4-f7 (Petrov's Defence: the bishop takes on f7), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+ Kf8 6.d4
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Bc5: from c5 it attacks: pawn f2; marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White knight e5, White bishop c4 and defended by Black king e8); from f7 it attacks: king e8; check from White bishop f7; on f7 it can be taken by Black king e8; defended by White knight e5
+    5...Kf8: from f8 it attacks: bishop f7; was in check with 2 legal move(s): Kf8 Ke7
+    6.d4: from d4 it attacks: bishop c5; on d4 it can be taken by Black bishop c5; defended by White queen d1
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop f7 (attacked by f8; defended by e5); pawn d4 (attacked by c5; defended by d1); pawn f2 (attacked by e4; defended by e1)
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,d8); bishop c5 (attacked by d4; defended by e4)
+  engine (stored by verify): 3.85 for the player, best move b8c6
+[1] trap: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Bc5? 5.Bxf7+ Ke7 6.d4
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Bc5: from c5 it attacks: pawn f2; marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White knight e5, White bishop c4 and defended by Black king e8); from f7 it attacks: king e8; check from White bishop f7; on f7 it can be taken by Black king e8; defended by White knight e5
+    5...Ke7: from e7 it attacks: bishop f7; was in check with 2 legal move(s): Kf8 Ke7
+    6.d4: from d4 it attacks: bishop c5; on d4 it can be taken by Black bishop c5; defended by White queen d1
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop f7 (attacked by e7; defended by e5); pawn d4 (attacked by c5; defended by d1); pawn f2 (attacked by e4; defended by e1)
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,d8,e7); bishop c5 (attacked by d4; defended by e4)
+  engine (stored by verify): 5.70 for the player, best move d7d6
+[2] trap: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 d6? 5.Bxf7+ Ke7 6.Bd5 dxe5 7.Bxe4
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...d6: from d6 it attacks: knight e5; marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White knight e5, White bishop c4 and defended by Black king e8); from f7 it attacks: king e8; check from White bishop f7; on f7 it can be taken by Black king e8; defended by White knight e5
+    5...Ke7: from e7 it attacks: bishop f7; was in check with 1 legal move(s): Ke7
+    6.Bd5: from d5 it attacks: pawn b7, knight e4
+    6...dxe5: captures the knight on e5 (before the move it was attacked by Black pawn d6 and defended by nobody)
+    7.Bxe4: captures the knight on e4 (before the move it was attacked by White bishop d5 and defended by nobody); from e4 it attacks: pawn b7, pawn h7
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d2 (attacked by d8; defended by b1,c1,d1,e1)
+  Black pieces under attack: pawn b7 (attacked by e4; defended by c8); pawn h7 (attacked by e4; defended by h8)
+  engine (stored by verify): 3.42 for the player, best move b8d7
+[3] trap: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qh4? 5.O-O Nxf2 6.Bxf7+
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Qh4: from h4 it attacks: pawn f2, pawn h2; marked ?
+    5...Nxf2: captures the pawn on f2 (before the move it was attacked by Black knight e4, Black queen h4 and defended by White rook f1, White king g1); from f2 it attacks: queen d1; on f2 it can be taken by White rook f1, White king g1; defended by Black queen h4
+    6.Bxf7+: captures the pawn on f7 (before the move it was attacked by White knight e5, White bishop c4 and defended by Black king e8); from f7 it attacks: king e8; check from White bishop f7; on f7 it can be taken by Black king e8; defended by White knight e5
+  end: no mate; Black to move (in check)
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop f7 (attacked by e8; defended by e5); pawn h2 (attacked by h4; defended by g1); queen d1 (attacked by f2; defended by f1)
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,e8); knight f2 (attacked by f1,g1; defended by h4)
+  engine (stored by verify): 6.54 for the player, best move e8d8
+[4] trap: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Nf6? 5.Bxf7+ Ke7 6.Qe2
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Nf6: marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White knight e5, White bishop c4 and defended by Black king e8); from f7 it attacks: king e8; check from White bishop f7; on f7 it can be taken by Black king e8; defended by White knight e5
+    5...Ke7: from e7 it attacks: bishop f7; was in check with 1 legal move(s): Ke7
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: bishop f7 (attacked by e7; defended by e5)
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,d8,e7,f6)
+  engine (stored by verify): 8.32 for the player, best move d7d5
+[5] sound: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 d5 5.Be2
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...d5: from d5 it attacks: bishop c4; on d5 it can be taken by White bishop c4; defended by Black queen d8
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d2 (attacked by e4; defended by b1,c1,d1,e1); pawn f2 (attacked by e4; defended by e1)
+  Black pieces under attack: pawn f7 (attacked by e5; defended by e8)
+  engine (stored by verify): -0.46 for the player, best move f8d6
+[6] sound: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qe7 5.d4
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Qe7: from e7 it attacks: knight e5
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight e5 (attacked by e7; defended by d4); pawn f2 (attacked by e4; defended by e1)
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,e8,e7); pawn f7 (attacked by e5,c4; defended by e8,e7)
+  engine (stored by verify): 0.41 for the player, best move d7d6
+[7] sound: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qf6 5.Nf3
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Qf6: from f6 it attacks: knight e5, pawn f2
+    5.Nf3: on f3 it can be taken by Black queen f6; defended by White pawn g2, White queen d1
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight f3 (attacked by f6; defended by g2,d1); pawn b2 (attacked by f6; defended by c1); pawn d2 (attacked by e4; defended by f3,b1,c1,d1,e1); pawn f2 (attacked by e4; defended by e1)
+  Black pieces under attack: pawn f7 (attacked by c4; defended by e8,f6)
+  engine (stored by verify): 0.75 for the player, best move f6d8
+[8] sound: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Nd6 5.Bb3
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Nd6: from d6 it attacks: bishop c4
+    5.Bb3: from b3 it attacks: pawn f7
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn d7 (attacked by e5; defended by b8,c8,d8,e8); pawn f7 (attacked by e5,b3; defended by e8,d6)
+  engine (stored by verify): 0.50 for the player, best move f8e7
+[9] mistake: 1.e4 e5 2.Nf3 Nf6 3.Bc4 Nxe4 4.Nxe5 Qe7 5.Nxf7? Nc3+
+    2.Nf3: from f3 it attacks: pawn e5
+    2...Nf6: from f6 it attacks: pawn e4
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by nobody); from e4 it attacks: pawn d2, pawn f2
+    4.Nxe5: captures the pawn on e5 (before the move it was attacked by White knight f3 and defended by nobody); from e5 it attacks: pawn d7, pawn f7
+    4...Qe7: from e7 it attacks: knight e5
+    5.Nxf7: captures the pawn on f7 (before the move it was attacked by White knight e5, White bishop c4 and defended by Black king e8, Black queen e7); from f7 it attacks: rook h8; on f7 it can be taken by Black king e8, Black queen e7; defended by White bishop c4; marked ?
+    5...Nc3+: from c3 it attacks: pawn a2, knight b1, queen d1; check from Black queen e7; on c3 it can be taken by White pawn b2, White pawn d2, White knight b1; defended by nobody
+  end: no mate; White to move (in check)
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight f7 (attacked by e8,e7; defended by c4); pawn a2 (attacked by c3; defended by c4,a1); knight b1 (attacked by c3; defended by a1); queen d1 (attacked by c3; defended by e1)
+  Black pieces under attack: rook h8 (attacked by f7; defended by nobody); knight c3 (attacked by b2,d2,b1; defended by nobody)
+  guard: White queen d1 is attacked and defended only by White king e1, which is attacked by Black queen e7
+  guard:   moves of the king from e1: 1; ones that keep defending d1: none
+  engine (stored by verify): -6.45 for the player, best move c4e2
+
+# scotch-g4 (Scotch Game: the knight on the rim), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 c5 8.Qd5 d6 9.gxh5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    6...Nh5: marked ?
+    7.g4: from g4 it attacks: knight h5
+    7...c5: from c5 it attacks: queen d4; on c5 it can be taken by White queen d4; defended by Black bishop f8
+    8.Qd5: from d5 it attacks: pawn b7, pawn d7, pawn f7, pawn c5
+    8...d6: from d6 it attacks: pawn e5; on d6 it can be taken by White queen d5, White pawn e5; defended by Black queen d8, Black bishop f8
+    9.gxh5: captures the knight on h5 (before the move it was attacked by White pawn g4 and defended by nobody)
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e5 (attacked by d6; defended by d5)
+  Black pieces under attack: pawn b7 (attacked by d5; defended by c8); pawn f7 (attacked by d5; defended by e8); pawn d6 (attacked by d5,e5; defended by d8,f8); pawn c5 (attacked by d5; defended by d6)
+  guard: Black pawn c5 is attacked and defended only by Black pawn d6, which is attacked by White queen d5, White pawn e5
+  guard:   moves of the pawn from d6: 1; ones that keep defending c5: none
+  engine (stored by verify): 6.60 for the player, best move d8b6
+[1] trap: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 d5 8.gxh5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    6...Nh5: marked ?
+    7.g4: from g4 it attacks: knight h5
+    7...d5: on d5 it can be taken by White queen d4; defended by Black queen d8
+    8.gxh5: captures the knight on h5 (before the move it was attacked by White pawn g4 and defended by nobody)
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn a7 (attacked by d4; defended by a8); pawn d5 (attacked by d4; defended by d8)
+  engine (stored by verify): 6.46 for the player, best move c7c6
+[2] trap: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 Qh4 8.Be3
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    6...Nh5: marked ?
+    7.g4: from g4 it attacks: knight h5
+    7...Qh4: from h4 it attacks: pawn g4, pawn f2, pawn h2
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn g4 (attacked by h4; defended by d4); pawn f2 (attacked by h4; defended by e3,e1); pawn h2 (attacked by h4; defended by h1)
+  Black pieces under attack: pawn a7 (attacked by d4; defended by a8); pawn d7 (attacked by d4; defended by c8,e8); knight h5 (attacked by g4; defended by h4)
+  engine (stored by verify): 5.88 for the player, best move d7d6
+[3] trap: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 Bc5 8.Qxc5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    6...Nh5: marked ?
+    7.g4: from g4 it attacks: knight h5
+    7...Bc5: from c5 it attacks: queen d4; on c5 it can be taken by White queen d4; defended by nobody
+    8.Qxc5: captures the bishop on c5 (before the move it was attacked by White queen d4 and defended by nobody); from c5 it attacks: pawn a7, pawn c7
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn a7 (attacked by c5; defended by a8); pawn c7 (attacked by c5; defended by d8); knight h5 (attacked by g4; defended by nobody)
+  engine (stored by verify): 7.94 for the player, best move d7d6
+[4] trap: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Ng4? 7.Qxg4
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    6...Ng4: from g4 it attacks: pawn e5, pawn f2, pawn h2; on g4 it can be taken by White queen d4; defended by nobody; marked ?
+    7.Qxg4: captures the knight on g4 (before the move it was attacked by White queen d4 and defended by nobody); from g4 it attacks: pawn d7, pawn g7
+  end: no mate; Black to move
+  material, player minus opponent: 3 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn d7 (attacked by g4; defended by c8,d8,e8); pawn g7 (attacked by g4; defended by f8)
+  engine (stored by verify): 6.48 for the player, best move d7d6
+[5] decline: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Ng8 7.Nc3
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn a7 (attacked by d4; defended by a8); pawn d7 (attacked by d4; defended by c8,d8,e8)
+  engine (stored by verify): 2.77 for the player, best move c7c6
+[6] sound: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 c5 7.Qe3
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    6...c5: from c5 it attacks: queen d4; on c5 it can be taken by White queen d4; defended by Black bishop f8
+    7.Qe3: from e3 it attacks: pawn c5
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: knight f6 (attacked by e5; defended by d8,g7); pawn c5 (attacked by e3; defended by f8)
+  engine (stored by verify): 2.37 for the player, best move f6d5
+[7] sound: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 d6 6.Nc3
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...d6: on d6 it can be taken by White queen d4; defended by Black queen d8, Black bishop f8, Black pawn c7
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: none
+  Black pieces under attack: pawn a7 (attacked by d4; defended by a8); pawn g7 (attacked by d4; defended by f8); pawn d6 (attacked by d4; defended by d8,f8,c7)
+  engine (stored by verify): 1.29 for the player, best move g8f6
+[8] sound: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Qf6 6.Be3
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Qf6: from f6 it attacks: queen d4, pawn f2; on f6 it can be taken by White queen d4; defended by Black knight g8, Black pawn g7
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: queen d4 (attacked by f6; defended by e3); pawn f2 (attacked by f6; defended by e3,e1)
+  Black pieces under attack: pawn a7 (attacked by d4; defended by a8); pawn d7 (attacked by d4; defended by c8,e8); queen f6 (attacked by d4; defended by g8,g7)
+  engine (stored by verify): 0.26 for the player, best move f6d4
+[9] mistake: 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5 7.g4 Qh4 8.gxh5? Qxd4
+    2.Nf3: from f3 it attacks: pawn e5
+    3.d4: from d4 it attacks: pawn e5; on d4 it can be taken by Black knight c6, Black pawn e5; defended by White knight f3, White queen d1
+    3...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black pawn e5 and defended by White knight f3, White queen d1); on d4 it can be taken by White knight f3, White queen d1; defended by Black knight c6
+    4.Nxd4: captures the pawn on d4 (before the move it was attacked by White knight f3, White queen d1 and defended by Black knight c6); from d4 it attacks: knight c6; on d4 it can be taken by Black knight c6; defended by White queen d1
+    4...Nxd4: captures the knight on d4 (before the move it was attacked by Black knight c6 and defended by White queen d1); from d4 it attacks: pawn c2; on d4 it can be taken by White queen d1; defended by nobody
+    5.Qxd4: captures the knight on d4 (before the move it was attacked by White queen d1 and defended by nobody); from d4 it attacks: pawn a7, pawn d7, pawn g7
+    5...Nf6: from f6 it attacks: pawn e4; on f6 it can be taken by White queen d4; defended by Black queen d8, Black pawn g7
+    6.e5: from e5 it attacks: knight f6
+    7.g4: from g4 it attacks: knight h5
+    7...Qh4: from h4 it attacks: pawn g4, pawn f2, pawn h2
+    8.gxh5: captures the knight on h5 (before the move it was attacked by White pawn g4 and defended by Black queen h4); on h5 it can be taken by Black queen h4; defended by nobody; marked ?
+    8...Qxd4: captures the queen on d4 (before the move it was attacked by Black queen h4 and defended by nobody); from d4 it attacks: pawn e5, pawn b2, pawn f2
+  end: no mate; White to move
+  material, player minus opponent: -6 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e5 (attacked by d4; defended by nobody); pawn b2 (attacked by d4; defended by c1); pawn f2 (attacked by d4; defended by e1)
+  Black pieces under attack: none
+  engine (stored by verify): -8.37 for the player, best move h5h6
+
+# modern-bxf7 (Modern Defence: the bishop on f7 and the knight on g5), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nd7? 5.Bxf7+ Kxf7 6.Ng5+ Kf6 7.Qf3#
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Nd7: marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White bishop c4 and defended by Black king e8); from f7 it attacks: king e8, knight g8, pawn g6; check from White bishop f7; on f7 it can be taken by Black king e8; defended by nobody
+    5...Kxf7: captures the bishop on f7 (before the move it was attacked by Black king e8 and defended by nobody); was in check with 2 legal move(s): Kf8 Kxf7
+    6.Ng5+: from g5 it attacks: king f7, pawn h7; check from White knight g5
+    6...Kf6: from f6 it attacks: knight g5; was in check with 3 legal move(s): Ke8 Kf8 Kf6
+    7.Qf3#: from f3 it attacks: king f6; checkmate
+  end: checkmate, White wins
+  check on the Black king f6 from: White queen f3
+    the checking piece on f3 is attacked by Black: nobody; defended by White: White knight g5, White pawn g2
+    e5: covered by White pawn d4
+    e6: covered by White knight g5
+    e7: blocked by own pawn
+    f5: covered by White pawn e4, White queen f3
+    f7: covered by White knight g5, White queen f3
+    g5: covered by White bishop c1
+    g6: blocked by own pawn
+    g7: blocked by own bishop
+[1] trap: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nd7? 5.Bxf7+ Kxf7 6.Ng5+ Ke8 7.Ne6 Ndf6 8.Nxd8
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Nd7: marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White bishop c4 and defended by Black king e8); from f7 it attacks: king e8, knight g8, pawn g6; check from White bishop f7; on f7 it can be taken by Black king e8; defended by nobody
+    5...Kxf7: captures the bishop on f7 (before the move it was attacked by Black king e8 and defended by nobody); was in check with 2 legal move(s): Kf8 Kxf7
+    6.Ng5+: from g5 it attacks: king f7, pawn h7; check from White knight g5
+    6...Ke8: was in check with 3 legal move(s): Ke8 Kf8 Kf6
+    7.Ne6: from e6 it attacks: queen d8, pawn c7, bishop g7
+    7...Ndf6: from f6 it attacks: pawn e4
+    8.Nxd8: captures the queen on d8 (before the move it was attacked by White knight e6 and defended by Black king e8); from d8 it attacks: pawn b7; on d8 it can be taken by Black king e8; defended by nobody
+  end: no mate; Black to move
+  material, player minus opponent: 7 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight d8 (attacked by e8; defended by nobody); pawn e4 (attacked by f6; defended by nobody)
+  Black pieces under attack: pawn b7 (attacked by d8; defended by c8)
+  engine (stored by verify): 7.59 for the player, best move f6e4
+[2] trap: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nd7? 5.Bxf7+ Kxf7 6.Ng5+ Kf8 7.Ne6+
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Nd7: marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White bishop c4 and defended by Black king e8); from f7 it attacks: king e8, knight g8, pawn g6; check from White bishop f7; on f7 it can be taken by Black king e8; defended by nobody
+    5...Kxf7: captures the bishop on f7 (before the move it was attacked by Black king e8 and defended by nobody); was in check with 2 legal move(s): Kf8 Kxf7
+    6.Ng5+: from g5 it attacks: king f7, pawn h7; check from White knight g5
+    6...Kf8: was in check with 3 legal move(s): Ke8 Kf8 Kf6
+    7.Ne6+: from e6 it attacks: queen d8, king f8, pawn c7, bishop g7; check from White knight e6
+  end: no mate; Black to move (in check)
+  material, player minus opponent: -2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by g7; defended by e6,d1)
+  Black pieces under attack: queen d8 (attacked by e6; defended by nobody); pawn c7 (attacked by e6; defended by d8); bishop g7 (attacked by e6; defended by f8)
+  guard: Black pawn c7 is attacked and defended only by Black queen d8, which is attacked by White knight e6
+  guard:   moves of the queen from d8: 0; ones that keep defending c7: none
+  guard: Black bishop g7 is attacked and defended only by Black king f8, which is attacked by White knight e6
+  guard:   moves of the king from f8: 2; ones that keep defending g7: Kf7 (still defends g7; f7 is attacked by nobody)
+  engine (stored by verify): 8.18 for the player, best move f8e8
+[3] trap: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Bg4? 5.Bxf7+ Kxf7 6.Ng5+ Ke8 7.Qxg4
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Bg4: from g4 it attacks: knight f3; marked ?
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White bishop c4 and defended by Black king e8); from f7 it attacks: king e8, knight g8, pawn g6; check from White bishop f7; on f7 it can be taken by Black king e8; defended by nobody
+    5...Kxf7: captures the bishop on f7 (before the move it was attacked by Black king e8 and defended by nobody); was in check with 3 legal move(s): Kf8 Kxf7 Kd7
+    6.Ng5+: from g5 it attacks: king f7, pawn h7; check from White knight g5
+    6...Ke8: was in check with 3 legal move(s): Ke8 Kf8 Kf6
+    7.Qxg4: captures the bishop on g4 (before the move it was attacked by White queen d1 and defended by nobody)
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by g7; defended by nobody)
+  Black pieces under attack: pawn h7 (attacked by g5; defended by h8)
+  engine (stored by verify): 3.71 for the player, best move g7d4
+[4] decline: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nd7 5.Bxf7+ Kf8 6.Bb3
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White bishop c4 and defended by Black king e8); from f7 it attacks: king e8, knight g8, pawn g6; check from White bishop f7; on f7 it can be taken by Black king e8; defended by nobody
+    5...Kf8: from f8 it attacks: bishop f7; was in check with 2 legal move(s): Kf8 Kxf7
+    6.Bb3: from b3 it attacks: knight g8
+  end: no mate; Black to move
+  material, player minus opponent: 1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by g7; defended by f3,d1)
+  Black pieces under attack: knight g8 (attacked by b3; defended by f8,h8)
+  engine (stored by verify): 6.07 for the player, best move h7h6
+[5] sound: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nf6 5.Qe2
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Nf6: from f6 it attacks: pawn e4
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by f6; defended by e2)
+  Black pieces under attack: pawn f7 (attacked by c4; defended by e8)
+  engine (stored by verify): 0.47 for the player, best move b8c6
+[6] sound: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 e6 5.O-O
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...e6: on e6 it can be taken by White bishop c4; defended by Black bishop c8, Black pawn f7
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by g7; defended by f3,d1)
+  Black pieces under attack: pawn e6 (attacked by c4; defended by c8,f7)
+  engine (stored by verify): 0.60 for the player, best move g8e7
+[7] sound: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nc6 5.O-O
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Nc6: from c6 it attacks: pawn d4
+  end: no mate; Black to move
+  material, player minus opponent: 0 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by g7,c6; defended by f3,d1)
+  Black pieces under attack: pawn f7 (attacked by c4; defended by e8)
+  engine (stored by verify): 0.52 for the player, best move g8f6
+[8] mistake: 1.e4 g6 2.d4 Bg7 3.Nf3 d6 4.Bc4 Nf6 5.Bxf7+? Kxf7 6.Ng5+ Kg8
+    2...Bg7: from g7 it attacks: pawn d4
+    4.Bc4: from c4 it attacks: pawn f7
+    4...Nf6: from f6 it attacks: pawn e4
+    5.Bxf7+: captures the pawn on f7 (before the move it was attacked by White bishop c4 and defended by Black king e8); from f7 it attacks: king e8, pawn g6; check from White bishop f7; on f7 it can be taken by Black king e8; defended by nobody; marked ?
+    5...Kxf7: captures the bishop on f7 (before the move it was attacked by Black king e8 and defended by nobody); was in check with 3 legal move(s): Kf8 Kxf7 Kd7
+    6.Ng5+: from g5 it attacks: king f7, pawn h7; check from White knight g5
+    6...Kg8: was in check with 3 legal move(s): Ke8 Kf8 Kg8
+  end: no mate; White to move
+  material, player minus opponent: -2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn e4 (attacked by f6; defended by g5)
+  Black pieces under attack: pawn h7 (attacked by g5; defended by g8,h8,f6)
+  engine (stored by verify): -5.32 for the player, best move b1c3
+
+# greco-trap-ba3 (Greco's Trap: the bishop on a3), the player is white
+engine: stockfish 19.0.1 (single, full network), 2000000 nodes
+[0] trap (main): 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3? 10.Ba3 Bxa1 11.Re1+ Ne7 12.Bxe7 Qxe7 13.Rxe7+
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    8...Nxc3: captures the knight on c3 (before the move it was attacked by Black bishop b4, Black knight e4 and defended by White pawn b2); from c3 it attacks: pawn a2, queen d1; on c3 it can be taken by White pawn b2; defended by Black bishop b4
+    9.bxc3: captures the knight on c3 (before the move it was attacked by White pawn b2 and defended by Black bishop b4); from c3 it attacks: bishop b4; on c3 it can be taken by Black bishop b4; defended by nobody
+    9...Bxc3: captures the pawn on c3 (before the move it was attacked by Black bishop b4 and defended by nobody); from c3 it attacks: pawn d4, rook a1; marked ?
+    10...Bxa1: captures the rook on a1 (before the move it was attacked by Black bishop c3 and defended by White queen d1); from a1 it attacks: pawn d4; on a1 it can be taken by White queen d1; defended by nobody
+    11.Re1+: from e1 it attacks: king e8; check from White rook e1
+    11...Ne7: on e7 it can be taken by White bishop a3, White rook e1; defended by Black queen d8, Black king e8; was in check with 3 legal move(s): Qe7 Ne7 Ne5
+    12.Bxe7: captures the knight on e7 (before the move it was attacked by White bishop a3, White rook e1 and defended by Black queen d8, Black king e8); from e7 it attacks: queen d8; on e7 it can be taken by Black queen d8, Black king e8; defended by White rook e1
+    12...Qxe7: captures the bishop on e7 (before the move it was attacked by Black queen d8, Black king e8 and defended by White rook e1); from e7 it attacks: rook e1; on e7 it can be taken by White rook e1; defended by Black king e8
+    13.Rxe7+: captures the queen on e7 (before the move it was attacked by White rook e1 and defended by Black king e8); from e7 it attacks: king e8, pawn d7, pawn f7; check from White rook e7; on e7 it can be taken by Black king e8; defended by nobody
+  end: no mate; Black to move (in check)
+  material, player minus opponent: 2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: rook e7 (attacked by e8; defended by nobody); pawn d4 (attacked by a1; defended by f3,d1)
+  Black pieces under attack: pawn d7 (attacked by e7; defended by c8,e8); pawn f7 (attacked by e7,c4; defended by e8); bishop a1 (attacked by d1; defended by nobody)
+  guard: Black pawn f7 is attacked and defended only by Black king e8, which is attacked by White rook e7
+  guard:   moves of the king from e8: 3; ones that keep defending f7: Kf8 (still defends f7; f8 is attacked by nobody); Kxe7 (still defends f7; e7 is attacked by nobody)
+  engine (stored by verify): 7.19 for the player, best move e8e7
+[1] trap: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3? 10.Ba3 d6 11.Rc1
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    8...Nxc3: captures the knight on c3 (before the move it was attacked by Black bishop b4, Black knight e4 and defended by White pawn b2); from c3 it attacks: pawn a2, queen d1; on c3 it can be taken by White pawn b2; defended by Black bishop b4
+    9.bxc3: captures the knight on c3 (before the move it was attacked by White pawn b2 and defended by Black bishop b4); from c3 it attacks: bishop b4; on c3 it can be taken by Black bishop b4; defended by nobody
+    9...Bxc3: captures the pawn on c3 (before the move it was attacked by Black bishop b4 and defended by nobody); from c3 it attacks: pawn d4, rook a1; marked ?
+    10...d6: on d6 it can be taken by White bishop a3; defended by Black queen d8, Black pawn c7
+    11.Rc1: from c1 it attacks: bishop c3
+  end: no mate; Black to move
+  material, player minus opponent: -2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by c6,c3; defended by f3,d1)
+  Black pieces under attack: pawn f7 (attacked by c4; defended by e8); pawn d6 (attacked by a3; defended by d8,c7); bishop c3 (attacked by c1; defended by nobody)
+  engine (stored by verify): 4.29 for the player, best move c3a5
+[2] decline: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3 10.Ba3 d5 11.Bb5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    8...Nxc3: captures the knight on c3 (before the move it was attacked by Black bishop b4, Black knight e4 and defended by White pawn b2); from c3 it attacks: pawn a2, queen d1; on c3 it can be taken by White pawn b2; defended by Black bishop b4
+    9.bxc3: captures the knight on c3 (before the move it was attacked by White pawn b2 and defended by Black bishop b4); from c3 it attacks: bishop b4; on c3 it can be taken by Black bishop b4; defended by nobody
+    9...Bxc3: captures the pawn on c3 (before the move it was attacked by Black bishop b4 and defended by nobody); from c3 it attacks: pawn d4, rook a1
+    10...d5: from d5 it attacks: bishop c4; on d5 it can be taken by White bishop c4; defended by Black queen d8
+    11.Bb5: from b5 it attacks: knight c6
+  end: no mate; Black to move
+  material, player minus opponent: -2 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by c6,c3; defended by f3,d1); rook a1 (attacked by c3; defended by d1)
+  Black pieces under attack: knight c6 (attacked by b5; defended by b7)
+  engine (stored by verify): 3.03 for the player, best move c3a1
+[3] sound: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 d5 10.cxb4 dxc4 11.Re1+
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    8...Nxc3: captures the knight on c3 (before the move it was attacked by Black bishop b4, Black knight e4 and defended by White pawn b2); from c3 it attacks: pawn a2, queen d1; on c3 it can be taken by White pawn b2; defended by Black bishop b4
+    9.bxc3: captures the knight on c3 (before the move it was attacked by White pawn b2 and defended by Black bishop b4); from c3 it attacks: bishop b4; on c3 it can be taken by Black bishop b4; defended by nobody
+    9...d5: from d5 it attacks: bishop c4; on d5 it can be taken by White bishop c4; defended by Black queen d8
+    10.cxb4: captures the bishop on b4 (before the move it was attacked by White pawn c3 and defended by Black knight c6); on b4 it can be taken by Black knight c6; defended by nobody
+    10...dxc4: captures the bishop on c4 (before the move it was attacked by Black pawn d5 and defended by nobody)
+    11.Re1+: from e1 it attacks: king e8; check from White rook e1
+  end: no mate; Black to move (in check)
+  material, player minus opponent: -1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn b4 (attacked by c6; defended by nobody); pawn d4 (attacked by d8,c6; defended by f3,d1)
+  Black pieces under attack: none
+  engine (stored by verify): 0.03 for the player, best move c6e7
+[4] sound: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Bxc3 9.d5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    8...Bxc3: captures the knight on c3 (before the move it was attacked by Black bishop b4, Black knight e4 and defended by White pawn b2); from c3 it attacks: pawn d4, pawn b2; on c3 it can be taken by White pawn b2; defended by Black knight e4
+    9.d5: from d5 it attacks: knight c6
+  end: no mate; Black to move
+  material, player minus opponent: -4 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn b2 (attacked by c3; defended by c1); pawn f2 (attacked by e4; defended by f1,g1)
+  Black pieces under attack: knight c6 (attacked by d5; defended by b7,d7); bishop c3 (attacked by b2; defended by e4)
+  engine (stored by verify): -0.26 for the player, best move c3f6
+[5] sound: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O O-O 9.d5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    9.d5: from d5 it attacks: knight c6
+  end: no mate; Black to move
+  material, player minus opponent: -1 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: knight c3 (attacked by b4,e4; defended by b2); pawn f2 (attacked by e4; defended by f1,g1)
+  Black pieces under attack: knight c6 (attacked by d5; defended by b7,d7); knight e4 (attacked by c3; defended by nobody)
+  engine (stored by verify): 0.44 for the player, best move b4c3
+[6] mistake: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3 10.Ba3 d5 11.Bxd5? Qxd5
+    2.Nf3: from f3 it attacks: pawn e5
+    3.Bc4: from c4 it attacks: pawn f7
+    3...Bc5: from c5 it attacks: pawn f2
+    4...Nf6: from f6 it attacks: pawn e4
+    5.d4: from d4 it attacks: bishop c5, pawn e5; on d4 it can be taken by Black knight c6, Black bishop c5, Black pawn e5; defended by White pawn c3, White knight f3, White queen d1
+    5...exd4: captures the pawn on d4 (before the move it was attacked by Black knight c6, Black bishop c5, Black pawn e5 and defended by White pawn c3, White knight f3, White queen d1); from d4 it attacks: pawn c3; on d4 it can be taken by White pawn c3, White knight f3, White queen d1; defended by Black knight c6, Black bishop c5
+    6.cxd4: captures the pawn on d4 (before the move it was attacked by White pawn c3, White knight f3, White queen d1 and defended by Black knight c6, Black bishop c5); from d4 it attacks: bishop c5; on d4 it can be taken by Black knight c6, Black bishop c5; defended by White knight f3, White queen d1
+    6...Bb4+: from b4 it attacks: king e1; check from Black bishop b4
+    7.Nc3: on c3 it can be taken by Black bishop b4; defended by White pawn b2; was in check with 7 legal move(s): Nfd2 Nc3 Nbd2 Bd2 Qd2 Ke2 Kf1
+    7...Nxe4: captures the pawn on e4 (before the move it was attacked by Black knight f6 and defended by White knight c3); from e4 it attacks: knight c3, pawn f2; on e4 it can be taken by White knight c3; defended by nobody
+    8...Nxc3: captures the knight on c3 (before the move it was attacked by Black bishop b4, Black knight e4 and defended by White pawn b2); from c3 it attacks: pawn a2, queen d1; on c3 it can be taken by White pawn b2; defended by Black bishop b4
+    9.bxc3: captures the knight on c3 (before the move it was attacked by White pawn b2 and defended by Black bishop b4); from c3 it attacks: bishop b4; on c3 it can be taken by Black bishop b4; defended by nobody
+    9...Bxc3: captures the pawn on c3 (before the move it was attacked by Black bishop b4 and defended by nobody); from c3 it attacks: pawn d4, rook a1
+    10...d5: from d5 it attacks: bishop c4; on d5 it can be taken by White bishop c4; defended by Black queen d8
+    11.Bxd5: captures the pawn on d5 (before the move it was attacked by White bishop c4 and defended by Black queen d8); from d5 it attacks: pawn f7, knight c6; on d5 it can be taken by Black queen d8; defended by nobody; marked ?
+    11...Qxd5: captures the bishop on d5 (before the move it was attacked by Black queen d8 and defended by nobody); from d5 it attacks: pawn d4, knight f3, pawn a2
+  end: no mate; White to move
+  material, player minus opponent: -4 (pawn 1, minor 3, rook 5, queen 9)
+  White pieces under attack: pawn d4 (attacked by c6,d5,c3; defended by f3,d1); knight f3 (attacked by d5; defended by g2,d1); pawn a2 (attacked by d5; defended by a1); rook a1 (attacked by c3; defended by d1)
+  Black pieces under attack: none
+  guard: White pawn a2 is attacked and defended only by White rook a1, which is attacked by Black bishop c3
+  guard:   moves of the rook from a1: 2; ones that keep defending a2: none
+  engine (stored by verify): -4.83 for the player, best move a1c1

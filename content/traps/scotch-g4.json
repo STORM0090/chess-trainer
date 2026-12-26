@@ -1,0 +1,220 @@
+{
+  "schema": 1,
+  "id": "scotch-g4",
+  "kind": "trap",
+  "title": {
+    "ru": "Шотландская партия: конь на краю доски",
+    "en": "Scotch Game: the knight on the rim"
+  },
+  "side": "white",
+  "repertoire": "branch",
+  "stage": 5,
+  "order": 16,
+  "stageReason": "Two quiet pawn moves trap the knight, but the queen has to be watched; a second move-three choice next to 3.Bc4.",
+  "idea": {
+    "ru": "Пешка e5 гонит коня на край доски, и ход g4 нападает на него: отступить некуда.",
+    "en": "The pawn on e5 chases the knight to the rim, and g4 attacks it: it has no square to go to."
+  },
+  "sacrifice": "none",
+  "prerequisites": [
+    "hangingPiece"
+  ],
+  "batch": 3,
+  "lines": [
+    {
+      "tag": "trap",
+      "main": true,
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 c5 8.Qd5 d6 9.gxh5",
+      "explanation": {
+        "ru": "Пешка g4 нападает на коня h5, а отступить ему некуда. Чёрные нападают на ферзя пешкой c5: сначала уведите ферзя на d5, конь никуда не денется, и пешка заберёт его.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 660,
+        "best": "d8b6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 d5 8.gxh5",
+      "explanation": {
+        "ru": "Чёрные открыли слона c8, и он нападает на пешку g4. Но ваш ход: пешка сразу забирает коня.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 646,
+        "best": "c7c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 Qh4 8.Be3",
+      "explanation": {
+        "ru": "Ферзь с h4 защитил коня и смотрит на вашего ферзя через пешку g4. Сначала защитите ферзя слоном с e3, и только потом берите коня.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 588,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5? 7.g4 Bc5 8.Qxc5",
+      "explanation": {
+        "ru": "Слон нападает на ферзя, но сам стоит без защиты: ферзь забирает слона, а конь h5 всё ещё под ударом.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 794,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "trap",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Ng4? 7.Qxg4",
+      "explanation": {
+        "ru": "Конь прыгнул на g4, где его никто не защищает: ферзь забирает его по четвёртой горизонтали.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": 648,
+        "best": "d7d6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "decline",
+      "expect": "win",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Ng8 7.Nc3",
+      "explanation": {
+        "ru": "Лучшее место для коня: он вернулся на g8. Чёрные ничего не потеряли, но потратили два хода, и по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 277,
+        "best": "c7c6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 c5 7.Qe3",
+      "explanation": {
+        "ru": "Чёрные сначала нападают на ферзя, и конь успеет уйти. Ферзь отходит на e3: ловушки нет, но по оценке у вас большой перевес.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 237,
+        "best": "f6d5",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 d6 6.Nc3",
+      "explanation": {
+        "ru": "Чёрные играют d6: пешка e5 коня сразу не прогонит. Вы выводите коня на c3, по оценке у вас лучше.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 129,
+        "best": "g8f6",
+        "ok": true
+      }
+    },
+    {
+      "tag": "sound",
+      "expect": "eval",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Qf6 6.Be3",
+      "explanation": {
+        "ru": "Лучший ответ: чёрный ферзь предлагает размен. Защитите своего ферзя слоном с e3, позиция примерно равна.",
+        "sources": [
+          "board",
+          "engine"
+        ]
+      },
+      "result": {
+        "cp": 26,
+        "best": "f6d4",
+        "ok": true
+      }
+    },
+    {
+      "tag": "mistake",
+      "expect": "loss",
+      "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nxd4 5.Qxd4 Nf6 6.e5 Nh5 7.g4 Qh4 8.gxh5? Qxd4",
+      "explanation": {
+        "ru": "Так нельзя: пешка ушла с g4 и открыла ферзю h4 дорогу к вашему ферзю d4. Сначала слон на e3.",
+        "sources": [
+          "board"
+        ]
+      },
+      "result": {
+        "cp": -837,
+        "best": "h5h6",
+        "ok": true
+      }
+    }
+  ],
+  "sources": [
+    {
+      "label": "Wikipedia: Scotch Game (revision 1393089923)",
+      "url": "https://en.wikipedia.org/w/index.php?title=Scotch_Game&oldid=1393089923"
+    },
+    {
+      "label": "Lichess opening name: Scotch Game (C45)",
+      "url": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "label": "Lichess open database, games of 2026-11-01 (CC0): how often the mistake happens",
+      "url": "https://database.lichess.org/"
+    }
+  ],
+  "notes": "The title is a description, not an established name. Wikipedia calls 4...Nxd4 dubious (Lolli Variation by transposition); the punishment of 6...Nh5 is engine-checked only.",
+  "verified": true,
+  "verification": {
+    "engine": "stockfish 19.0.1 (single, full network)",
+    "nodes": 2000000,
+    "hashMb": 64,
+    "winCp": 200,
+    "holdCp": -50,
+    "lossCp": -100,
+    "setupMoves": 6,
+    "blowMoves": 3,
+    "firstBlowMove": "quiet",
+    "worstCorrectPlayCp": 26,
+    "reliability": "solid",
+    "problems": []
+  }
+}

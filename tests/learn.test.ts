@@ -15,7 +15,7 @@ function trap(id: string) {
 describe('trap content in the app', () => {
   it('loads every verified trap, ordered by stage', () => {
     const traps = allTraps();
-    expect(traps.length).toBe(40);
+    expect(traps.length).toBe(48);
     const stages = traps.map((file) => file.stage);
     expect(stages).toEqual([...stages].sort((a, b) => a - b));
     // Inside a stage the `order` field decides: 1, 2, 3 with no gaps and no repeats.
@@ -45,7 +45,7 @@ describe('trap content in the app', () => {
       expect(entry, entry.id).toEqual({
         id: file.id,
         kind: file.kind,
-        title: file.title.ru,
+        title: file.title,
         side,
         stage: file.stage,
         order: file.order,
