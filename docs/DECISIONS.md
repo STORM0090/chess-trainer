@@ -37,6 +37,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the big sea map (stage 2) | What was decided about the map, the fog, the ends, the armies and the kraken; how it stays apart |
 | Chess 2, the showcase in 3D | Where the models come from, how the picture is made, what was decided without the owner |
 | Chess 2, the sea map with a chess army | Pawns, variations, what a chest and the pirates do without coins, what the matches changed |
+| Chess 2, sight and long moves | Sight 3, why a long move is cut short, what the player is told, the king, the land behind the haze, what the bot had to learn |
 | Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog, how the haze keeps its secrets |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
@@ -1141,10 +1142,36 @@ has been, none where something is seen, a few wisps of cloud on top; the first c
   round 40, when the fog is gone: 60 frames on the desktop card, about twice the time of before for the whole map without a graphics card. The haze adds next to
   nothing, the wisps end at once where there are none. The browser tests in CI draw without a card: two of them asked for an
   answer within five seconds and failed once; they wait for a minute now (`settled` in `e2e/helpers.ts`).
-- **Left as they are:** the small map stays grey where nobody has been, because it says what is explored. Ways into the unknown are still marked
-  beyond a mountain that shows through the haze: the rules call that land unknown.
+- **Left as it is:** the small map stays grey where nobody has been, because it says what is explored.
 - **A correction:** the description said that the blast of an own shell is seen in the fog. By the rules (`shown`) it is not; the text is corrected, the
   rules are not touched.
+
+## Chess 2, sight and long moves
+
+2026-12-26, branch `chess2`. The owner played on the phone: a queen went from l15 to j15, saw the pawn on i16 only there, and was taken. The
+owner's rules: queen, rook, bishop, their variations and the king see three cells; a long move ends as soon as the piece notices an enemy
+whom nobody of its side saw, for the bot too, and the game says why; leaps are never cut; no marks beyond a mountain that shows through
+the haze. The rules are in `docs/CHESS2.md`, 11.4, the numbers in 11.9. Decided without asking:
+
+- **"Nobody saw" means at the moment of the order.** An enemy seen a round ago and lost in the fog stops a piece again. Remembering who was
+  seen would need a memory in the rules, and the player could not tell from the map who counts.
+- **Every way of more than one cell is cut**, not only that of the officers: the voyage of a frigate and the double step of a pawn too.
+- **A strike is cut as well** when somebody else comes into sight before the victim is reached. Tried the other way (strikes go through), 240 battles:
+  the queen is lost to an ambush after 8.2 % of her moves instead of 3.4 %, and 21 points in a battle instead of 14.
+- **The order is spent.** The one exception is the king: when the shortened way leaves him in check, the order is refused as before, those who were
+  met are shown, and the next try is not stopped by them. So a check that can be answered is never called a mate (`hasEscape`).
+- **What the player is told.** "Ход оборван на l15: показался враг, которого никто из ваших не видел. Замечены: пешка i16.", and a frame around
+  that enemy. That a piece of the bot was stopped is not told (`shown` in `fog.ts`): it would say whom the bot sees. An order of the bot that was refused for
+  the sake of its king was told to the player before, with the cell; now it is not.
+- **The land behind the haze is taken from the map** in the rules too (`landOf`), for long ways only, for both sides. A wood that was burnt
+  out of sight still counts as a wood. Everything else goes over land that has been seen, as before.
+- **The rings that floated over mountains are gone**: nothing is marked there any more.
+- **The bot had to learn it.** At first its queen was stopped in two of five moves and stood where it had not meant her to stand: 12 % of her moves ended with
+  her loss to somebody it could see. Now it weighs a long way into the fog together with the cells where it may end (`chanced` in `bot.ts`),
+  and counts on one enemy in 25 cells of fog (`CROWD`). It knows nothing the player does not know.
+- **Saved battles have version 7.** A battle that was going on under the old rules is given up with the usual notice, the journal stays.
+- **A test of the 3D board** gave the next order before the play of the last one was over, which the game never does. A ship that was still
+  fading was taken for a betrayal of the fog. The test waits now.
 
 ## Known open points
 

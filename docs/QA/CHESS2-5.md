@@ -2,7 +2,7 @@
 
 Address: https://storm0090.github.io/chess-trainer/preview/chess2/#/chess2/sea
 
-The sea map in the look "Кабинет". The rules are those of `CHESS2-4.md`, except that the knight, the petrel and the siren see three cells.
+The sea map in the look "Кабинет". The rules are those of `CHESS2-4.md`, except for sight and long moves: section G.
 If the map is still flat, an older preview is on the phone: tap "Обновить" in the notice, or close the tab and open the address again.
 An unfinished battle goes on in 3D.
 
@@ -14,7 +14,8 @@ An unfinished battle goes on in 3D.
 | Looked at on the desktop, the screen size of the S24 | Done | 2026-12-25 | Start, whole map, from above, on its side, a tablet; every animation picture by picture |
 | Speed on the desktop (GTX 1660 SUPER) | Done | 2026-12-25 | 60 frames with the whole map open; `docs/CHESS2.md`, section 13 |
 | The haze and the first camera, looked at on the desktop | Done | 2026-12-25 | Start, round 9, whole map; enemies that go into the haze and come out of it, picture by picture |
-| Samsung S24 Ultra, Chrome (A to D, F) | Waiting | | |
+| Samsung S24 Ultra, Chrome (A to D, F) | Done | 2026-12-26 | The owner: "Тесты на телефоне прошли, всё работает". No numbers of B1, B2, B4 were given |
+| Samsung S24 Ultra, Chrome (G) | Waiting | | |
 | iPad Pro (M5), Safari (E) | Waiting | | |
 
 ## A. Samsung S24 Ultra: the map and the camera
@@ -60,17 +61,30 @@ An unfinished battle goes on in 3D.
 | F1 | A new battle. | A knight and a bishop are told apart at once. The frigate is out of the picture; the small map shows it. |
 | F2 | "Вся карта". | Coasts, mountains, both castles and the bridges show through the haze, with a few wisps on top. No enemy, no ship, no chest there. |
 | F3 | Send a rook or a knight ahead, then go back. | The haze goes where it arrives. Behind it a weaker haze comes back. |
-| F4 | Touch a rook, a bishop or a queen with ways into the haze. | The rings in the haze are easy to see. A ring over a mountain floats above it. |
+| F4 | Touch a rook, a bishop or a queen with ways into the haze. | The rings in the haze are easy to see. Since 2026-12-26 there is none on a mountain or behind it. |
 | F5 | Wait until an enemy goes into the haze or strikes out of it. | It dissolves at the border. A knight goes up and is gone, or comes down from above. No shadow and no foam stays in the haze. |
 | F6 | Your word. | **Is the haze too thick, too thin, or right? Is the camera near enough?** |
+
+## G. Samsung S24 Ultra: sight and long moves
+
+An older battle that was not finished is given up with a notice: the rules have changed. Begin a new one.
+
+| # | Step | Expected |
+| --- | --- | --- |
+| G1 | A new battle. Send a rook, a bishop or the queen ahead. | It sees three cells around it. A pawn still sees one. |
+| G2 | Send the queen or a rook far into the haze, several times. | When an enemy comes into sight on the way, the piece stops there. Under the map: "Ход оборван на …: показался враг…" and who it is; that enemy has a frame. One order is spent. |
+| G3 | Strike with a rook or a queen from afar while the haze is near. | If somebody unknown comes into sight on the way, the blow does not happen. **Is that fair, or should a blow go through?** |
+| G4 | Leap with a knight next to the haze. | It arrives, whoever comes into sight. |
+| G5 | Touch a rook, a bishop or the queen near a mountain in the haze. | No rings on the mountain or behind it. The same on the flat map. |
+| G6 | A whole battle against "Капитан". | **How often did you lose a piece to somebody you could not see? Was it clear why a move was cut short?** |
 
 ## E. iPad Pro (M5), Safari
 
 | # | Step | Expected |
 | --- | --- | --- |
-| E1 | A1 to B3 and F1 to F4, upright and on its side. | As on the phone. |
+| E1 | A1 to B3, F1 to F4 and G2, upright and on its side. | As on the phone. |
 
 ## Not tested
 
-- Speed, heat and battery on a real phone.
+- Speed, heat and battery of a real phone in numbers: the owner said that all works, without figures.
 - Safari: the tests run in Chromium only.
