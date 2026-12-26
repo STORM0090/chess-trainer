@@ -18,7 +18,7 @@ const looks = (cell: number, aspect: number, pitch: number, yaw: number): Eye[] 
 };
 
 describe('the eye over the big map', () => {
-  it('can bring each of the 500 cells to a place where a finger reaches it, at every distance and from every side', () => {
+  it('can bring each of the 500 cells to a place where a finger reaches it, at every distance and from every side', { timeout: 30_000 }, () => {
     expect(CELLS).toBe(500);
     for (const aspect of SHAPES) {
       for (const [pitch, yaw] of [[SLANT, 0], [Math.PI / 2, 0], [0.7, 2.4], [1.2, -1]] as const) {

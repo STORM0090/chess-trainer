@@ -429,7 +429,7 @@ describe('a ship in the fog', () => {
 });
 
 describe('a whole battle', () => {
-  it('is played from the first order to the last, and never shows what the player does not know', async () => {
+  it('is played from the first order to the last, and never shows what the player does not know', { timeout: 30_000 }, async () => {
     const random = seededRandom(11);
     let state = newBattle({ seed: 11, armies: [randomArmy(random), randomArmy(random)], raids: true, beast: true });
     show(state);

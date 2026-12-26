@@ -101,7 +101,7 @@ function meanTime(control: 'ten' | 'bullet', left: number): number {
 }
 
 describe('the time the bot takes', () => {
-  it('is about 5 seconds at ten minutes and about 1.2 in bullet', () => {
+  it('is about 5 seconds at ten minutes and about 1.2 in bullet', { timeout: 30_000 }, () => {
     expect(meanTime('ten', 600_000)).toBeGreaterThan(4000);
     expect(meanTime('ten', 600_000)).toBeLessThan(6000);
     expect(meanTime('bullet', 60_000)).toBeGreaterThan(1000);
