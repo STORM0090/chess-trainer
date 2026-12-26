@@ -2,7 +2,8 @@
 // Pure functions, no UI.
 
 import { Chess, type Square } from 'chess.js';
-import type { LineResult, LineTag } from '../../shared/trap-types.ts';
+import type { AppResult } from '../../shared/trap-index.ts';
+import type { LineTag } from '../../shared/trap-types.ts';
 import type { PromotionPiece } from './chess-helpers';
 import {
   commonPrefix,
@@ -51,7 +52,7 @@ export interface KnownMistake {
   step: Step;
   /** The opponent's answer from the trap file, if the line goes on. */
   reply: Step | undefined;
-  result: LineResult | undefined;
+  result: AppResult | undefined;
 }
 
 /** The player's errors that the trap file describes (lines tagged `mistake`). */

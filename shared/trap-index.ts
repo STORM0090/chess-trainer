@@ -4,13 +4,37 @@
 
 import { compareLadder } from './ladder.ts';
 import { parseMovetext, sideOfPly, type Side } from './movetext.ts';
-import type { Reliability, TrapFile } from './trap-types.ts';
+import type { LineResult, Reliability, TrapFile, TrapLine, Verification } from './trap-types.ts';
 
-/** A trap as the app loads it: without what only authors and the scripts read. */
-export type AppTrap = Omit<TrapFile, 'notes' | 'prerequisites' | 'sources' | 'stageReason'>;
+export type AppResult = Pick<LineResult, 'end' | 'cp' | 'mate'>;
+type AppLine = Pick<TrapLine, 'tag' | 'main' | 'expect' | 'moves' | 'explanation'> & { result?: AppResult };
 
-export function appTrap({ notes: _n, prerequisites: _p, sources: _s, stageReason: _r, ...rest }: TrapFile): AppTrap {
-  return rest;
+/** A trap as the app loads it: only what a screen shows or a rule asks. The rest is for authors and scripts. */
+export interface AppTrap extends Pick<TrapFile, 'id' | 'kind' | 'side' | 'stage' | 'order' | 'batch' | 'rare'> {
+  /** The Russian texts. */
+  title: string;
+  idea: string;
+  lines: AppLine[];
+  verification?: Pick<Verification, 'blowMoves' | 'reliability' | 'worstCorrectPlayCp'>;
+}
+
+export function appTrap(file: TrapFile): AppTrap {
+  const { id, kind, side, stage, order, batch, rare, title, idea, lines, verification: checked } = file;
+  // A field without a value is left out when this becomes JSON.
+  return {
+    id, kind, side, stage, order, batch, rare,
+    title: title.ru,
+    idea: idea.ru,
+    lines: lines.map(({ tag, main, expect, moves, explanation, result }) => ({
+      tag, main, expect, moves, explanation,
+      result: result && { end: result.end, cp: result.cp, mate: result.mate },
+    })),
+    verification: checked && {
+      blowMoves: checked.blowMoves,
+      reliability: checked.reliability,
+      worstCorrectPlayCp: checked.worstCorrectPlayCp,
+    },
+  };
 }
 
 export interface TrapEntry {

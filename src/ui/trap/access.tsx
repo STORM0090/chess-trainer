@@ -39,7 +39,7 @@ export function useTrapAccess(id: string): TrapAccess {
 export function TrapHead({ trap, children }: { trap: CompiledTrap; children?: ComponentChildren }) {
   return (
     <div class="trap-head">
-      <h1 class="screen-title">{trap.file.title.ru}</h1>
+      <h1 class="screen-title">{trap.file.title}</h1>
       <p class="trap-meta">
         <span class={`side-dot side-dot-${trap.side}`} aria-hidden="true" />
         {t.learn.playAs[trap.side]}

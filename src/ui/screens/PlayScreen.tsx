@@ -217,7 +217,7 @@ function TrapPractice({ trap }: { trap: CompiledTrap }) {
   if (engine !== 'ready' && key === 0) {
     return (
       <div class="screen list-screen">
-        <h1 class="screen-title">{trap.file.title.ru}</h1>
+        <h1 class="screen-title">{trap.file.title}</h1>
         <EngineNotice state={engine} retry={retry} />
       </div>
     );
@@ -437,7 +437,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
   return (
     <div class={`screen board-screen learn-screen${clocks ? ' with-clocks' : ''}`}>
       <div class="trap-head">
-        <h1 class="screen-title">{trap ? trap.file.title.ru : t.play.title}</h1>
+        <h1 class="screen-title">{trap ? trap.file.title : t.play.title}</h1>
         <p class="trap-meta">
           <span class={`side-dot side-dot-${side}`} aria-hidden="true" />
           {t.learn.playAs[side]}. {fmt(t.play.level, { n: level, total: BOT_LEVELS.length })}

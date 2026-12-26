@@ -1,12 +1,12 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { BOT_LEVELS, botLevel, nextBotLevel } from '../shared/bot/levels.ts';
-import type { TrapFile } from '../shared/trap-types.ts';
+import type { AppTrap } from '../shared/trap-index.ts';
 import { bookMoves, gameEnd, insideTrapLines, resultFor, takeBackPlies, trapMove } from '../src/core/bot-game';
 import { compileTrap } from '../src/core/trap-model';
 
 // Files are read through Vite, as the app reads them: the app's tests have no Node types.
-const trapFiles = import.meta.glob<TrapFile>('../content/traps/*.json', { eager: true, import: 'default' });
+const trapFiles = import.meta.glob<AppTrap>('../content/traps/*.json', { eager: true, import: 'default' });
 const trapOf = (id: string) => {
   const file = trapFiles[`../content/traps/${id}.json`];
   if (!file) throw new Error(`No trap ${id}`);

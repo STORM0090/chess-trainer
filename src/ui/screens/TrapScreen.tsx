@@ -79,13 +79,13 @@ function TrapView({ trap }: { trap: CompiledTrap }) {
   return (
     <div class="screen board-screen trap-screen">
       <div class="trap-head">
-        <h1 class="screen-title">{trap.file.title.ru}</h1>
+        <h1 class="screen-title">{trap.file.title}</h1>
         <p class="trap-meta">
           <span class={`side-dot side-dot-${trap.side}`} aria-hidden="true" />
           {t.traps.kind[trap.file.kind]} {t.traps.side[trap.side]}
           <ReliabilityBadge reliability={reliability} />
         </p>
-        <p class="trap-idea">{trap.file.idea.ru}</p>
+        <p class="trap-idea">{trap.file.idea}</p>
         {trap.file.rare && <p class="trap-idea hint-text">{t.traps.rare}</p>}
       </div>
 
