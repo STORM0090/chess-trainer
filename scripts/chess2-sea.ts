@@ -15,7 +15,7 @@ import { Worker } from 'node:worker_threads';
 import { seededRandom } from '../shared/bot/policy.ts';
 import { CLASSIC, isArmy, randomArmy, type Army } from '../src/chess2/sea/army.ts';
 import { SKILLS, type Skill } from '../src/chess2/sea/bot.ts';
-import { baseOf } from '../src/chess2/sea/kinds.ts';
+import { BISHOP, FRIGATE, KNIGHT, PAWN, QUEEN, ROOK, baseOf } from '../src/chess2/sea/kinds.ts';
 import type { SeaJob, SeaResult } from './lib/sea-match.ts';
 
 function arg(name: string, fallback: string): string {
@@ -116,6 +116,19 @@ console.log(
   `  pawns in a battle: ${total('pawn step').toFixed(1)} steps, ${total('pawn aside').toFixed(1)} of them aside, ${total('pawn takes').toFixed(1)} blows, ` +
     `${total('! promote').toFixed(2)} promotions, ${total('pawns left').toFixed(1)} of 16 left at the end`,
 );
+// Ambushes: a piece has moved, and in the very next turn it is taken by somebody its side did not see when it gave the order.
+const groups = { all: 'all', long: 'long', queen: `kind ${QUEEN}`, rooks: `kind ${ROOK}`, bishops: `kind ${BISHOP}`, knights: `kind ${KNIGHT}`, pawns: `kind ${PAWN}`, frigates: `kind ${FRIGATE}` };
+for (const [name, group] of Object.entries(groups)) {
+  const moved = total(`moved ${group}`) * n;
+  const [open, met, dark] = ['by one in sight', 'by one met there', 'by one never seen'].map((how) => total(`taken ${how}, ${group}`) * n) as [number, number, number];
+  const of = (part: number) => `${((100 * part) / Math.max(1, moved)).toFixed(2)} %`;
+  console.log(
+    `  ambushes, ${name}: ${of(met + dark)} of ${Math.round(moved)} moves (met on arrival ${of(met)}, never seen ${of(dark)}); taken at once by one in sight ${of(open)}; ` +
+      `${Math.round((100 * (met + dark)) / Math.max(1, open + met + dark))} % of those taken at once`,
+  );
+}
+const lostTo = (how: string) => total(`price ${how}`);
+console.log(`  in a battle lost to ambushes: ${(lostTo('by one met there') + lostTo('by one never seen')).toFixed(1)} points, long moves cut short ${total('! halt').toFixed(1)}`);
 if (arg('details', 'no') === 'yes') {
   const names = new Set(results.flatMap(({ count }) => Object.keys(count)));
   console.log(`  ${[...names].sort().map((name) => `${name} ${total(name).toFixed(2)}`).join(', ')}`);
