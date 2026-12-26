@@ -111,6 +111,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 - 2026-12-26: APK 0.12.0 installed over 0.11.0, everything works. M13 (StormTrack counts) and T2 (lines on demand, eight traps)
   built, passed on the S24 and merged into `main` without a release.
 - 2026-12-26: `main` taken into `chess2`; there the flat sea map went and the lever came (stage 3 of `docs/CHESS2.md`).
+- 2026-12-26, later: the lever took long touches of a king who could move, so he did not castle. Now it is there only while the own king has no legal move.
 
 ## Working notes
 

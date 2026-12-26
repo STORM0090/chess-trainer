@@ -1252,8 +1252,12 @@ the place of the map says so and offers another try; the battle is saved as befo
   game of a trap and a resignation count too. "Found" means the lever was pulled; it is a mark in `localStorage`, not in the progress file.
 - **The game that is left through the lever is not recorded**, as when the player goes to another screen.
 - **No secret in a practice game of a trap**, where the bot plays by the book, and none after the end of a game.
-- **After 0.9 seconds the finger no longer moves the king.** Both boards are told that their finger was taken away, the way the system does it. Whoever only thought for
-  long lifts the finger, and the king stands as before. The hold and the swipe are both needed: one finger turns the 3D board.
+- **Only a king without a legal move hides the lever** (the owner's word of 2026-12-26, after the first check: a king who was held for over 0.9 seconds could not castle,
+  neither by dragging nor by the tap after it). `stuck.ts` asks chess.js at the first touch and again when the position changes under the finger. While the bot is to move
+  the answer is what it would be in the player's turn. Decided without asking: in bullet no lever while the bot is to move, because the king may be held there
+  for a move ahead, and that may go to a square that is not legal yet.
+- **After 0.9 seconds the finger is the lever's.** Both boards are told that their finger was taken away, the way the system does it. That costs no move: the king has none.
+  The hold and the swipe are both needed: one finger turns the 3D board.
 - **He never falls off the board.** On the side without a square he only leans. Who stands where he falls hops aside, towards the player, and comes back.
 - **The lever is a part of the picture.** On the usual board it is an SVG over the squares and a style on chessground's own king; on the 3D board real shapes
   with the light and the shadows of the scene. For that the 3D board of the trainer learned three things: a piece can lean, a square can be open, and somebody

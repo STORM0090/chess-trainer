@@ -17,6 +17,7 @@ Chess 2 needs the network the first time.
 ## A. Samsung S24 Ultra: the fallen king
 
 Before A1: if no game with the bot was ever finished in this preview, begin one and tap "Сдаться".
+The lever is there only while your king has no legal move. At the start of a game that is always so.
 
 | # | Step | Expected |
 | --- | --- | --- |
@@ -28,7 +29,10 @@ Before A1: if no game with the bot was ever finished in this preview, begin one 
 | A6 | Again, and pull the lever down slowly. Let it go halfway. | It follows the finger, resists, and goes back. |
 | A7 | Pull it all the way. | A click and a vibration, dark for a moment, a circle spreads from the lever with the new colours, the pieces hop, then the page "Chess 2". **Smooth? Too fast, too slow?** |
 | A8 | Another game with the "3D" button on: A3 to A7. | The same with a real hatch and lever. Turn the board first: it works from every side. |
-| A9 | A game as Black, and one after castling. | The same. At the edge of the board he does not fall over it. |
+| A9 | A game as Black. | The same. |
+| A10 | Usual board, White: e4, Nf3, Bc4. Hold the king for two seconds, then drag him to g1. | He does not tremble. He castles, no lever comes. |
+| A11 | The same position in a new game. Hold the king for two seconds, lift the finger, tap g1. | He stays chosen, the squares he can go to are shown, he castles. |
+| A12 | A11 with the "3D" button on. Then, in another game, hold him for two seconds and swipe. | He castles. The swipe turns the board, as from any other place; no lever comes. |
 
 ## B. Samsung S24 Ultra: the shield in "Ещё"
 
