@@ -2,7 +2,6 @@
 // and the shadows are drawn anew only when something on the board has moved.
 
 import { greyPicture, makeDepth, makeProgram, setValue, smoothPicture, type Program } from '../piece3d/gl.ts';
-import type { Piece } from '../piece3d/pieces.ts';
 import { lookAlong, WOOD, type Look } from '../piece3d/renderer.ts';
 import { KEY, SHADOW_COLOURS } from '../piece3d/shaders.ts';
 import { join, loft, rounded, type Shape, type Vec } from '../piece3d/shape.ts';
@@ -24,8 +23,8 @@ import {
 
 /** One piece as it is to be seen now. */
 export interface Figure {
-  /** `storm` is the piece on its counter. */
-  shape: Piece | 'storm';
+  /** A piece, `storm`: the piece on its counter, or a name that somebody else has given. */
+  shape: string;
   white: boolean;
   x: number;
   y: number;
@@ -36,6 +35,8 @@ export interface Figure {
   /** The snow on it, from 0 to 1, and how strongly its edge glows: 1 for a chosen piece, -1 for a king in check. */
   snow: number;
   glow: number;
+  /** Which way it leans over, x and z, as long as the angle. */
+  lean?: readonly [number, number] | undefined;
 }
 
 /** A lump of snow: the place from the middle of its square, how wide it is, and how high the snow lies under it. */
@@ -53,6 +54,8 @@ export interface Marks {
   walking: Float32Array;
   /** An arrow from x, z to x, z. */
   arrow: Float32Array;
+  /** The middle of a square that is open. */
+  hole?: readonly [number, number] | undefined;
 }
 
 export interface Scene {
@@ -86,7 +89,9 @@ export const HEIGHTS = 64;
 /** Cells of the cloth of snow along the board: fine enough for the prints, their light comes from the height map. */
 const CLOTH = 240;
 const DEPTH_SIZE = 2048;
-const NUMBERS = { point: 7, copy: 8 };
+const NUMBERS = { point: 7, copy: 10 };
+/** The numbers of a copy go to these places of the program, so many to each. */
+const COPY: readonly [place: number, size: number][] = [[3, 4], [4, 4], [5, 2]];
 /** How often to ask whether the chip has finished, in milliseconds. */
 const ASK_MS = 8;
 
@@ -160,7 +165,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return undefined;
 
-  const MAN = ['at', 'up', 'light', 'spot', 'state'];
+  const MAN = ['at', 'up', 'light', 'spot', 'state', 'lean'];
   const plain = makeProgram(gl, MEN_POINTS, menColours(), MAN);
   const shadow = makeProgram(gl, MEN_POINTS, SHADOW_COLOURS, MAN);
   const board = makeProgram(gl, BOARD_POINTS, BOARD_COLOURS, ['at', 'up']);
@@ -208,7 +213,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     first: number;
     copies: number;
   }
-  const stock = new Map<Figure['shape'] | 'lump', Stock>();
+  const stock = new Map<string, Stock>();
+  /** Shapes that share a look share its program. */
+  const looks = new Map<Look, Program>();
   /** The numbers of every copy of a lump, by squares. */
   const lumps: number[][][] = [];
   /** Programs that know the colours of the pieces, which stay the same. */
@@ -233,6 +240,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     gl.uniformMatrix4fv(place('lamp'), false, lamp);
     gl.uniform3fv(place('eye'), view.eye);
     gl.uniform1f(place('steep'), view.back[1]);
+    gl.uniform2fv(place('hole'), marks?.hole ?? [99, 99]);
     if (!marks) return;
     gl.uniform2fv(place('squares'), marks.squares);
     gl.uniform3fv(place('walking'), marks.walking);
@@ -256,19 +264,21 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       prepare(one);
       gl.bindVertexArray(one.array);
       gl.bindBuffer(gl.ARRAY_BUFFER, copies);
-      for (const [i, place] of [3, 4].entries()) {
-        gl.vertexAttribPointer(place, 4, gl.FLOAT, false, NUMBERS.copy * 4, (one.first * NUMBERS.copy + i * 4) * 4);
+      let before = one.first * NUMBERS.copy;
+      for (const [place, size] of COPY) {
+        gl.vertexAttribPointer(place, size, gl.FLOAT, false, NUMBERS.copy * 4, before * 4);
+        before += size;
       }
       gl.drawElementsInstanced(gl.TRIANGLES, one.count, gl.UNSIGNED_INT, 0, one.copies);
     }
   };
 
   /** Takes in a shape of which there may be many copies. */
-  const keep = (name: Figure['shape'] | 'lump', { vertices, triangles }: Shape, program: Program, look?: Look): void => {
+  const keep = (name: string, { vertices, triangles }: Shape, program: Program, look?: Look): void => {
     const data = new Float32Array(vertices.length * NUMBERS.point);
     vertices.forEach(({ at, up, light, stuff = 0 }, i) => data.set([...at, ...up, light + 2 * stuff], i * NUMBERS.point));
     const array = load(data, [3, 3, 1], triangles);
-    for (const place of [3, 4]) {
+    for (const [place] of COPY) {
       gl.enableVertexAttribArray(place);
       gl.vertexAttribDivisor(place, 1);
     }
@@ -298,8 +308,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
     },
 
     async shape(name, shape, look) {
-      const program = look ? makeProgram(gl, MEN_POINTS, menColours(look.code), MAN) : plain;
+      const program = look ? (looks.get(look) ?? makeProgram(gl, MEN_POINTS, menColours(look.code), MAN)) : plain;
       if (look) {
+        looks.set(look, program);
         while (!program.ready()) await new Promise((done) => setTimeout(done, ASK_MS));
         program.check();
       }
@@ -318,7 +329,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       const all: number[] = [];
       for (const [name, one] of stock) {
         const own = figures.filter(({ shape }) => shape === name);
-        const numbers = own.map(({ x, y, z, size, turn, white, snow, glow }) => [x, y, z, size, turn, white ? 1 : 0, snow, glow]);
+        const numbers = own.map(({ x, y, z, size, turn, white, snow, glow, lean = [0, 0] }) => [x, y, z, size, turn, white ? 1 : 0, snow, glow, ...lean]);
         if (name === 'lump' && snowy) numbers.push(...lumps.flat());
         one.first = all.length / NUMBERS.copy;
         one.copies = numbers.length;
@@ -360,7 +371,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene | undefined {
       lumps[row * 8 + column] = own.map(({ x, y, wide, on }) => {
         const [right, down] = [column - 3.5 + x, row - 3.5 + y];
         const snow = on * Math.sqrt(runsOut(right) * runsOut(down));
-        return [right, Math.max(0, snow * DEEP - SINK) + 0.2 * wide, down, wide, 99 * x, 1, 0, 0];
+        return [right, Math.max(0, snow * DEEP - SINK) + 0.2 * wide, down, wide, 99 * x, 1, 0, 0, 0, 0];
       });
       gl.activeTexture(gl.TEXTURE2);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);

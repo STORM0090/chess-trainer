@@ -21,15 +21,22 @@ in float light;
 in vec4 spot;
 /** Turned by this angle; 1 for White; the snow on it; how strongly it glows, less than 0 in red. */
 in vec4 state;
+/** Which way it leans, and by what angle. */
+in vec2 lean;
 uniform mat4 camera;
 out vec3 wood, place, facing, straight;
 out float open;
 flat out int stuff;
 flat out vec4 own;
-flat out vec2 turned, foot;
+flat out vec2 foot;
+flat out mat3 turn;
 void main() {
-  turned = vec2(cos(state.x), sin(state.x));
-  mat3 turn = mat3(turned.x, 0, -turned.y, 0, 1, 0, turned.y, 0, turned.x);
+  float c = cos(state.x), s = sin(state.x), over = length(lean);
+  turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
+  if (over > 0.) {
+    vec3 k = vec3(lean.y, 0, -lean.x) / over;
+    turn = (mat3(cos(over)) + sin(over) * mat3(0, k.z, 0, -k.z, 0, k.x, 0, -k.x, 0) + (1. - cos(over)) * outerProduct(k, k)) * turn;
+  }
   wood = at;
   straight = up;
   facing = turn * up;
@@ -82,7 +89,8 @@ in vec3 wood, place, facing, straight;
 in float open;
 flat in int stuff;
 flat in vec4 own;
-flat in vec2 turned, foot;
+flat in vec2 foot;
+flat in mat3 turn;
 uniform vec3 eye;
 /** For Black and for White: the two colours of the wood, and how strong its pattern is. */
 uniform vec3 early[2], late[2];
@@ -96,7 +104,6 @@ void main() {
   int side = own.y > .5 ? 1 : 0;
   Surface s = varnished(wood, early[side], late[side], gain[side], straight);
   adorn(s);
-  mat3 turn = mat3(turned.x, 0, -turned.y, 0, 1, 0, turned.y, 0, turned.x);
   vec3 n = normalize(turn * s.up), v = normalize(eye - place);
   snowed(s, own.z, n, place + wood);
   float seen = dot(n, KEY) > 0. ? lit(place + normalize(facing) * .02, .0035) : 0.;
@@ -107,6 +114,15 @@ void main() {
   vec3 way = place - eye;
   vec2 shown = dotAt(eye.xz - way.xz * eye.y / way.y);
   if ((int(squares[squareOf(foot)].x) & ${MARK.prize}) == 0) colour.rgb = mix(mix(colour.rgb, vec3(.95, .97, .93), .75 * shown.x), vec3(.45, .82, .55), .92 * shown.y);
+}`;
+
+/** A square may be open: nothing of the board and its snow is there. */
+const HOLE = `
+/** The middle of the open square; far away when there is none. */
+uniform vec2 hole;
+bool opened(vec2 p) {
+  vec2 q = abs(p - hole);
+  return max(q.x, q.y) < .5;
 }`;
 
 /** The marks on the squares, for the wood and for the snow on it. */
@@ -180,6 +196,7 @@ uniform float black;
 out vec4 colour;
 ${STUDIO}
 ${MARKS}
+${HOLE}
 /** A letter of the frame at q, measured from its middle in its own directions. */
 float letter(vec2 q, float number) {
   vec2 at = q / .27 + .5;
@@ -187,6 +204,7 @@ float letter(vec2 q, float number) {
   return texture(letters, vec2((number + at.x) / 16., at.y)).r;
 }
 void main() {
+  if (facing.y > .5 && opened(place.xz)) discard;
   vec2 p = place.xz, side = abs(p);
   float out_ = max(side.x, side.y);
   vec2 cell = floor(p + 4.);
@@ -265,9 +283,11 @@ uniform vec3 eye;
 out vec4 colour;
 ${STUDIO}
 ${MARKS}
+${HOLE}
 ${SNOW}
 ${WHITE}
 void main() {
+  if (opened(place.xz)) discard;
   vec2 p = place.xz;
   float high = snowAt(p);
   // The wood is seen through thin snow, as on the usual board; but not at the rim, where all of it is white.
@@ -295,8 +315,10 @@ uniform vec3 eye;
 out vec4 colour;
 ${STUDIO}
 ${MARKS}
+${HOLE}
 ${WHITE}
 void main() {
+  if (opened(place.xz)) discard;
   vec3 rough = vec3(noise(wood * 3. + place * 9.), noise(wood * 3. + place * 9. + 40.), noise(wood * 3. + place * 9. + 80.)) - .5;
   vec3 n = normalize(facing + rough * .9);
   Surface s = Surface(snowOn(place.xz), vec3(0), n, .0, .5, 0.);

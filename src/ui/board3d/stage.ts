@@ -7,7 +7,7 @@ import type { Ground, Snow } from '../../core/snow';
 import type { BoardHint } from '../board/Board';
 import { PIECES, shapeOf, type Piece } from '../piece3d/pieces.ts';
 import type { Look } from '../piece3d/renderer.ts';
-import type { Shape } from '../piece3d/shape.ts';
+import type { Shape, Vec } from '../piece3d/shape.ts';
 import { STILL } from '../piece3d/spin.ts';
 import { watchSize } from '../watch-size.ts';
 import { between, HOME, kept, pinched, project, rayAt, sameView, turned, viewOf, type Camera } from './camera.ts';
@@ -57,6 +57,15 @@ export interface Fall {
   lumpsOf(column: number, row: number, ground: Ground, foot: number): Lump[];
 }
 
+/** What the hidden mode plays on the board. */
+export interface Act {
+  /** Its own shapes, with one look for all of them. */
+  shapes: Record<string, Shape>;
+  look: Look;
+  /** Changes what is seen at this moment: `figures` are the men, in the same order; more may be added. Tells the middle of an open square. */
+  play(men: readonly Man[], figures: Figure[]): readonly [number, number] | undefined;
+}
+
 export interface Stage {
   /** Shows the position. What is new in it goes to its place. */
   show(position: Position): void;
@@ -70,6 +79,12 @@ export interface Stage {
   home(): void;
   /** Where the middle of a square is seen, or what is so high above it, in parts of the picture. */
   placeOf(square: Square, height?: number): [number, number];
+  /** Where any place of the board is seen, in parts of the picture. */
+  seen(at: Vec): [number, number];
+  /** Lets something be played on the board, or no longer. Its shapes are there when the promise is. */
+  act(act: Act | undefined): Promise<void>;
+  /** What is played has changed. */
+  renew(): void;
   close(): void;
 }
 
@@ -137,6 +152,7 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
   let ahead: { from: Square; to: Square } | undefined;
   let going: { from: Camera; at: number } | undefined;
   let camera = kept(first);
+  let acting: Act | undefined;
   let fall: Fall | undefined;
   let coming: Promise<Fall | undefined> | undefined;
   /** The snow that lies on every square now, and the foot around which it lies, by the place on the screen. */
@@ -226,8 +242,12 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
     });
     // The snow gives way when the foot comes down, not before.
     if (share > 0.65) cover();
+    const marks = marksOf(position, feet);
+    marks.hole = acting?.play(men, figures);
+    // Whoever stood there does not darken the ground any more.
+    if (marks.hole) marks.squares[(marks.hole[0] + 3.5 + (marks.hole[1] + 3.5) * 8) * 2 + 1] = 0;
     scene.stand(figures);
-    scene.mark(marksOf(position, feet));
+    scene.mark(marks);
     return share < 1 || (chosen !== undefined && up < 1);
   };
 
@@ -554,6 +574,13 @@ export function openStage(canvas: HTMLCanvasElement, first: Camera, events: Stag
       const [x, z] = spotOf(square, position?.black ?? false);
       return project(viewOf(camera, aspect()), [x, height, z]);
     },
+    seen: (at) => project(viewOf(camera, aspect()), at),
+    async act(next) {
+      acting = next;
+      renew();
+      if (next) await Promise.all(Object.entries(next.shapes).map(([name, shape]) => add(name, shape, next.look)));
+    },
+    renew,
     close() {
       closing.abort();
       clearTimeout(waiting);
