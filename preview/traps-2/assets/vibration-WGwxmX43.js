@@ -1,0 +1,1 @@
+function e(){return typeof navigator.vibrate==`function`&&navigator.maxTouchPoints>0}function t(t){e()&&navigator.vibrate(t)}export{t as n,e as t};

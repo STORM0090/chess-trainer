@@ -1,0 +1,1 @@
+function e(e,t,n){let r=new ResizeObserver(t);r.observe(e),n.addEventListener(`abort`,()=>r.disconnect());let i=()=>{window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(`change`,()=>{t(),i()},{once:!0,signal:n})};i()}export{e as t};
