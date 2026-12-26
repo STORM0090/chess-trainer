@@ -5,6 +5,7 @@ import {
   backupHintDue,
   completeItem,
   emptyDay,
+  hasPlayed,
   newTrapHeldBack,
   planSession,
   recentDays,
@@ -33,6 +34,13 @@ function log(...offsets: number[]): Record<DayKey, DayRecord> {
 }
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+
+it('hasPlayed: only a finished game counts, not the other exercises', () => {
+  const day = applyActivity(applyActivity(applyActivity(emptyDay(START), 'puzzle', true, 3, 1), 'trapStep', true, 3, 1), 'review', true, 3, 1);
+  expect(hasPlayed({})).toBe(false);
+  expect(hasPlayed({ [START]: day })).toBe(false);
+  expect(hasPlayed({ [START]: day, '2026-11-02': applyActivity(emptyDay('2026-11-02'), 'game', true, 3, 1) })).toBe(true);
+});
 
 describe('applyActivity', () => {
   it('counts exercises and marks the day when the norm is reached, once', () => {

@@ -6,8 +6,9 @@ import { loadPart } from './load-part';
 /**
  * A screen whose code is loaded when it is opened, so it does not make the start slower. The
  * file is installed for offline use like the rest. Once loaded it stays in memory.
+ * `quiet`: it is a part of a screen that does without it, so nothing is said until it is there.
  */
-export function lazyScreen<Props extends object>(load: () => Promise<ComponentType<Props>>): ComponentType<Props> {
+export function lazyScreen<Props extends object>(load: () => Promise<ComponentType<Props>>, quiet = false): ComponentType<Props> {
   let loaded: ComponentType<Props> | undefined;
   return function LazyScreen(props: Props) {
     const [Screen, setScreen] = useState(() => loaded);
@@ -26,6 +27,6 @@ export function lazyScreen<Props extends object>(load: () => Promise<ComponentTy
         alive = false;
       };
     }, []);
-    return Screen ? <Screen {...props} /> : <Loading failed={failed} />;
+    return Screen ? <Screen {...props} /> : quiet ? null : <Loading failed={failed} />;
   };
 }

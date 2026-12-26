@@ -58,6 +58,10 @@ export function emptyDay(date: DayKey): DayRecord {
   };
 }
 
+/** Whether a game against the bot was ever finished. The other exercises have numbers of their own, the games are the rest. */
+export const hasPlayed = (days: Record<DayKey, DayRecord>): boolean =>
+  Object.values(days).some(({ done, puzzles, trapSteps, reviews }) => done > puzzles + trapSteps + reviews);
+
 /** Counts one finished exercise. The norm is checked once: a day that met it stays met. */
 export function applyActivity(
   day: DayRecord,

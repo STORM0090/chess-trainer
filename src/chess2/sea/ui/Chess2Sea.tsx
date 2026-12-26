@@ -473,7 +473,7 @@ export function Chess2Sea() {
           <a class="button" href={routeHref({ name: 'chess2World' })}>
             {sea.toWorld}
           </a>
-          <a class="button" href={routeHref({ name: 'chess2' })}>
+          <a class="button" href={routeHref({ name: 'chess2Duel' })}>
             {sea.toDuel}
           </a>
         </div>

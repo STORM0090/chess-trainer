@@ -1,0 +1,116 @@
+/* How Chess 2 looks: the same rooms in other colours, with rounder corners and larger headings. The screens
+   themselves know nothing about it: everything goes through the variables of styles.css. */
+
+:root[data-world='chess2'] {
+  --bg: #f7f3ff;
+  --surface: #ffffff;
+  --text: #221640;
+  --muted: #5d5480;
+  --border: #d9cff0;
+  --accent: #6d34e0;
+  --accent-text: #ffffff;
+  --ok: #0f6b3c;
+  --warn: #8a4b00;
+  --bad: #a8173a;
+  --header: #2c1d57;
+  --header-text: #f7f3ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-world='chess2'] {
+    --bg: #17122b;
+    --surface: #251d42;
+    --text: #f5f0ff;
+    --muted: #b8aed6;
+    --border: #43366f;
+    --accent: #ffb020;
+    --accent-text: #241600;
+    --ok: #6fe3a1;
+    --warn: #ffc65c;
+    --bad: #ff9aa8;
+    --header: #100b20;
+    --header-text: #f5f0ff;
+  }
+}
+
+[data-world='chess2'] :is(.panel, .diag-section, .dialog, .confirm, .trap-card) {
+  border-radius: 24px;
+}
+
+[data-world='chess2'] :is(.panel, .diag-section) {
+  padding: 1rem 1.125rem;
+}
+
+[data-world='chess2'] .button {
+  border-radius: 999px;
+  transition: scale 0.35s cubic-bezier(0.3, 2.2, 0.5, 1);
+}
+
+[data-world='chess2'] .button:active:not(:disabled) {
+  scale: 0.96;
+  transition-duration: 0.08s;
+}
+
+[data-world='chess2'] .screen-title {
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+[data-world='chess2'] .panel h2 {
+  font-size: 1.25rem;
+}
+
+[data-world='chess2'] .board3d {
+  background: radial-gradient(circle at 50% 38%, #56468a, #1a1232 78%);
+}
+
+/* The name is in the header on a phone too. */
+[data-world='chess2'] a.header-title {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+[data-world='chess2'] .nav {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The passage from one world to the other, see lever/cross.ts */
+
+.world-night {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #05030b;
+  animation: world-night 60ms both;
+}
+
+@keyframes world-night {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.93;
+  }
+}
+
+[data-crossing]::view-transition-old(root),
+[data-crossing]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-world='chess2'] .button {
+    transition: none;
+  }
+}

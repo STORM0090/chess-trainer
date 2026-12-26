@@ -9,7 +9,7 @@ import { databaseName, expectNoSidewaysScroll, testClock, watchForErrors } from 
 
 // The hidden mode: the prototype of the duel. Only previews and test builds have it.
 
-const ADDRESS = './#/chess2';
+const ADDRESS = './#/chess2/duel';
 const DATABASE = `${databaseName}#chess2`;
 
 test.beforeEach(({}, info) => {
@@ -80,7 +80,7 @@ test('a duel is played, survives a reload, is given up, and its line can be copi
   const problems = watchForErrors(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(ADDRESS);
-  await expect(page.getByRole('heading', { level: 1, name: 'Прототип дуэли' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Дуэль' })).toBeVisible();
   await expect(page.getByText('Здесь появятся сыгранные партии.')).toBeVisible();
   await page.getByRole('radio', { name: 'Соня' }).tap();
   await page.getByRole('radio', { name: 'Белые' }).tap();

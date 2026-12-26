@@ -27,6 +27,7 @@ export type Route =
   | { name: 'data' }
   | { name: 'diag' }
   | { name: 'chess2' }
+  | { name: 'chess2Duel' }
   | { name: 'chess2Sea' }
   | { name: 'chess2World' }
   | { name: 'notFound'; path: string };
@@ -62,6 +63,7 @@ export function parseRoute(hash: string): Route {
   if (path === 'data') return { name: 'data' };
   if (path === 'diag') return { name: 'diag' };
   if (path === 'chess2') return { name: 'chess2' };
+  if (path === 'chess2/duel') return { name: 'chess2Duel' };
   if (path === 'chess2/sea') return { name: 'chess2Sea' };
   if (path === 'chess2/3d') return { name: 'chess2World' };
   const trap = TRAP.exec(path)?.[1];
@@ -87,6 +89,8 @@ export function routeHref(route: Exclude<Route, { name: 'notFound' }>): string {
       return '#/games/practice';
     case 'reportMoves':
       return '#/report/moves';
+    case 'chess2Duel':
+      return '#/chess2/duel';
     case 'chess2Sea':
       return '#/chess2/sea';
     case 'chess2World':

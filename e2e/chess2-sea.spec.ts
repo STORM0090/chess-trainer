@@ -91,7 +91,7 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
   const problems = watchForErrors(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   // The way there leads through the duel.
-  await page.goto('./#/chess2');
+  await page.goto('./#/chess2/duel');
   await page.getByRole('link', { name: 'Большая морская карта' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'Большая морская карта' })).toBeVisible();
   await page.getByRole('radio', { name: 'Юнга' }).tap();

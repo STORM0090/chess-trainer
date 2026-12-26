@@ -30,10 +30,8 @@ const DataScreen = lazyScreen(() => import('./ui/screens/DataScreen').then((file
 const DiagScreen = lazyScreen(() => import('./ui/screens/DiagScreen').then((file) => file.DiagScreen));
 const LicensesScreen = lazyScreen(() => import('./ui/screens/LicensesScreen').then((file) => file.LicensesScreen));
 const SettingsScreen = lazyScreen(() => import('./ui/screens/SettingsScreen').then((file) => file.SettingsScreen));
-/** The hidden mode, a prototype: nothing leads to it, and only previews and test builds have it. */
-const Chess2Screen = lazyScreen(() => import('./chess2/ui/Chess2Screen').then((file) => file.Chess2Screen));
-const Chess2Sea = lazyScreen(() => import('./chess2/sea/ui/Chess2Sea').then((file) => file.Chess2Sea));
-const Chess2World = lazyScreen(() => import('./chess2/world/Chess2World').then((file) => file.WorldScreen));
+/** The hidden mode: a lever leads to it, and only previews and test builds have it. */
+const Chess2 = lazyScreen(() => import('./chess2/Chess2').then((file) => file.Chess2));
 const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
@@ -147,13 +145,7 @@ function Screen({ route }: { route: Route }) {
       return <DataScreen />;
     case 'diag':
       return <DiagScreen />;
-    case 'chess2':
-      return TRIAL ? <Chess2Screen /> : <NotFound />;
-    case 'chess2Sea':
-      return TRIAL ? <Chess2Sea /> : <NotFound />;
-    case 'chess2World':
-      return TRIAL ? <Chess2World /> : <NotFound />;
-    case 'notFound':
+    default:
       return <NotFound />;
   }
 }
@@ -168,6 +160,14 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route.name, 'id' in route ? route.id : '', 'theme' in route ? route.theme : '']);
+  if (TRIAL && (route.name === 'chess2' || route.name === 'chess2Duel' || route.name === 'chess2Sea' || route.name === 'chess2World')) {
+    return (
+      <>
+        <PwaNotice />
+        <Chess2 place={route.name} />
+      </>
+    );
+  }
   return (
     <>
       <header class="header">

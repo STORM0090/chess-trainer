@@ -27,7 +27,7 @@ const BUDGET = {
 /** The files of the hidden mode, by their names; vite.config.ts keeps the same ones out of the cache list. */
 const CHESS2 = /^assets\/chess2[^/]*\.(js|css)$/i;
 /** Texts from its rules, its storage, its words and its styles. No other script or style sheet may have them. */
-const CHESS2_MARKS = ['Not a legal order', '#chess2', 'Прототип дуэли', 'Not an order of the big map', 'Большая морская карта', 'Pirate Kit 2.1', '.world-stage', '.sea-board', '.deep-board'];
+const CHESS2_MARKS = ['Not a legal order', '#chess2', 'Сыграйте партий десять', 'Потяните рычаг', 'Not an order of the big map', 'Большая морская карта', 'Pirate Kit 2.1', '.world-stage', '.duel-board', '.lever-stage', '[data-world=', '.deep-board'];
 
 const PRECACHED = /\.(js|css|html|svg|png|webmanifest|txt)$/;
 

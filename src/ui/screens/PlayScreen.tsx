@@ -5,6 +5,7 @@ import { chooseMove, paramsFor } from '../../../shared/bot/policy.ts';
 import { bookMoves, gameEnd, insideTrapLines, resultFor, takeBackPlies, type GameEnd } from '../../core/bot-game';
 import { isPromotionMove, lastMoveSquares, legalDests, turnColor, type Dests, type PromotionPiece } from '../../core/chess-helpers';
 import { botMoment, botThinkingTime, FREE_PLIES, newClocks, switchClocks, TIME_RULES, timeLeft, timeOut, type Clocks } from '../../core/clock';
+import { hasPlayed } from '../../core/daily';
 import { TIME_CONTROLS, type TimeControl } from '../../core/progress';
 import { stormPiece, totalOf } from '../../core/storm';
 import type { CompiledTrap } from '../../core/trap-model';
@@ -466,6 +467,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
         waiting={pendingPromotion}
         track={track}
         ply={ply}
+        king={!end && !trap && hasPlayed(data.days) ? chess.findPiece({ type: 'k', color: side === 'white' ? 'w' : 'b' })[0] : undefined}
       >
         {clocks && <ClockFace clocks={clocks} side={side} name={t.play.you} onZero={() => loseOnTime(Date.now())} />}
       </GameBoard>
