@@ -1,5 +1,7 @@
 # QA checklist: Chess 2, the prototype of the turned board
 
+**Accepted by the owner on 2026-12-26.** The page is gone: the scene is in the game with the bot now, see `CHESS2-8.md`.
+
 Address: https://storm0090.github.io/chess-trainer/preview/chess2/#/chess2/flip
 
 A page of its own: nothing leads to it, the game with the bot, Chess 2, the lever and the shield are as before.
@@ -11,8 +13,8 @@ If "Обновить" is offered, tap it first. The page needs the network the f
 | --- | --- | --- | --- |
 | Automatic tests (CI, phone-sized screen) | see the runs of `chess2` on GitHub | | |
 | Looked at on the desktop: the S24, sideways, iPad, a wide window | Done | 2026-12-26 | Picture by picture; the sounds were measured, not heard by a person |
-| Samsung S24 Ultra, Chrome (A to C) | Waiting | | |
-| iPad Pro (M5), Safari (D) | Waiting | | |
+| Samsung S24 Ultra, Chrome (A to C) | Passed | 2026-12-26 | 45 pictures in a second, 43 while the board turns |
+| iPad Pro (M5), Safari (D) | Not checked | | Goes on in `CHESS2-8.md` |
 
 ## A. Samsung S24 Ultra: the whole way
 

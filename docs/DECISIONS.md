@@ -1254,6 +1254,9 @@ the haze. The rules are in `docs/CHESS2.md`, 11.4, the numbers in 11.9. Decided 
 
 ## Chess 2, the lever and the look (stage 3)
 
+**The lever, the shield and the passage in a circle were removed the same day**, see "Chess 2, the turned board in the game". The haze, the message about 3D, the
+colours and the first page stayed.
+
 2026-12-26, branch `chess2`. The owner's word: take `main` in (M13, T2), a more real haze, no flat map and a clear message when 3D does not start,
 then the lever: variant A (the fallen king) and the spare door C, the name "Chess 2", open after the first finished game with the bot, kept in "Ещё" once
 found. The description is in `docs/CHESS2.md`, sections 6 and 13. Decided without asking:
@@ -1314,6 +1317,32 @@ The owner's word of 2026-12-26: the shield, the wires and the lever look foreign
 - **Measured on the desktop** at the size and density of the S24, the processor made two times slower: no picture of the flight took over 5 ms. Not measured on the phone;
   the last line of the scene tells it there.
 - **Size.** Precache 1176.4 of 1200 KiB, start-up scripts 105.2 of 130 kB. Chess 2 is 525 KiB. Limits unchanged.
+
+## Chess 2, the turned board in the game
+
+Built on 2026-12-26 on the owner's word of the same day. The owner decided: whoever plays on the flat board sees the same scene, the board leans back into 3D; the whole
+scene once, then a card in "Ещё" with a turn of one or two seconds; the lever and the shield go; screws only after a loss to the bot, never over the buttons of the
+result and the review, never again after the first find. Decided while building:
+
+- **The lever is gone completely**, and with it what the 3D board and the progress of the trainer had learned for it: `scene.ts`, `shaders.ts` and `daily.ts` are those of `main`.
+  The key under which it was remembered is not read any more, so the owner sees the whole scene once.
+- **A loss is a loss**: mate, time and resignation. Not the practice of a trap, where the bot plays along a line, and not the endings.
+- **The picture lies inside the board until a screw is touched.** It is cut off at the edge of the board, so it cannot cover anything else at any size of the screen. With the first
+  touch it gets the whole page in the same task, and everything behind it becomes `inert`.
+- **Nothing is loaded before the loss**, not even in advance: a request in the middle of a game would be the only thing that could disturb a move. The price is about two seconds
+  between the result and the screws, a silence that the scene wants anyway.
+- **Found means turned over.** Whoever closes it at the screws or at the king has not seen the sea yet.
+- **It is remembered beside the database**, in `localStorage` (`src/storage/door.ts`), like the lever was. The progress file is untouched.
+- **The card has a picture of what the player saw**, taken out of the canvas when the sea is still. No file for it in the app.
+- **The card gets everything ready while "Ещё" is open**, on a canvas nobody sees: without that the chip needed longer for its programs than the whole turn takes. Measured on the
+  desktop: 1.7 s from the tap to the first page of Chess 2; with the processor made four times slower 2.2 s.
+- **Long work in small steps** (`world/steps.ts`). The relief and the ripples of the sea took up to 0.6 s in one piece with the processor made four times slower, just when the
+  buttons of the result appear. Now they rest every 6 ms. What is left there: 0.3 s once for the start of WebGL and 0.3 s for the longest sound.
+- **A scene that is closed early waits for the chip before it is freed.** Giving up a context while its programs are being made held up the page for three seconds on Windows.
+- **At most four million points in the picture.** An iPad at full density would need hundreds of megabytes. One run at that size ended with a crash of the page while two
+  browsers were drawing; the cause is not proven, and it did not happen again.
+- **"Для проверки: забыть вход"** at the end of the first page of Chess 2, so that the scene can be seen again. It must go before a release.
+- **Size.** Precache 1190.2 of 1200 KiB with `main` taken in, start-up scripts 106.5 of 130 kB, Chess 2 504.7 KiB. The owner allowed 1500 KiB for the precache if it is needed; it was not.
 
 ## Known open points
 

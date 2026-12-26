@@ -11,51 +11,24 @@ Chess 2 needs the network the first time.
 | --- | --- | --- | --- |
 | Automatic tests (CI, phone-sized screen) | see the runs of `chess2` on GitHub | | |
 | Looked at on the desktop, the screen size of the S24 | Done | 2026-12-26 | Both boards, light and dark, winter; the fall and the passage picture by picture |
-| Samsung S24 Ultra, Chrome (A to E) | Waiting | | |
+| Samsung S24 Ultra, Chrome (C to E) | Waiting | | |
 | iPad Pro (M5), Safari (F) | Waiting | | |
 
-## A. Samsung S24 Ultra: the fallen king
+## A and B: gone
 
-Before A1: if no game with the bot was ever finished in this preview, begin one and tap "Сдаться".
-The lever is there only while your king has no legal move. At the start of a game that is always so.
-
-| # | Step | Expected |
-| --- | --- | --- |
-| A1 | "Игра с ботом", begin a new game. Put a finger on your king and keep it still. | After a third of a second he trembles, after about a second he sways, with a short vibration. |
-| A2 | Lift the finger. | He stands as before. The game goes on. |
-| A3 | Hold him again until he sways, then swipe to the side. | He falls, his neighbour hops aside, the square opens, a lever with a violet ball comes up. **Is it easy to do, and hard to do by accident?** |
-| A4 | Touch nothing for ten seconds. | The lever goes down, the hatch closes, the king stands up. Make a move: the game goes on. |
-| A5 | The same, but tap another place of the board while the lever is up. | It closes at once. |
-| A6 | Again, and pull the lever down slowly. Let it go halfway. | It follows the finger, resists, and goes back. |
-| A7 | Pull it all the way. | A click and a vibration, dark for a moment, a circle spreads from the lever with the new colours, the pieces hop, then the page "Chess 2". **Smooth? Too fast, too slow?** |
-| A8 | Another game with the "3D" button on: A3 to A7. | The same with a real hatch and lever. Turn the board first: it works from every side. |
-| A9 | A game as Black. | The same. |
-| A10 | Usual board, White: e4, Nf3, Bc4. Hold the king for two seconds, then drag him to g1. | He does not tremble. He castles, no lever comes. |
-| A11 | The same position in a new game. Hold the king for two seconds, lift the finger, tap g1. | He stays chosen, the squares he can go to are shown, he castles. |
-| A12 | A11 with the "3D" button on. Then, in another game, hold him for two seconds and swipe. | He castles. The swipe turns the board, as from any other place; no lever comes. |
-
-## B. Samsung S24 Ultra: the shield in "Ещё"
-
-The shield is there only until the lever is found. **Do this part in an incognito tab**: everything starts from nothing there, and nothing has to be deleted.
-
-| # | Step | Expected |
-| --- | --- | --- |
-| B1 | "Ещё" before the first finished game. | No shield. |
-| B2 | Finish a game (resign), open "Ещё", scroll to the end. | A metal cover with four screws; the one at the lower left sticks out a little. |
-| B3 | Turn the screws with a finger, against the clock. | Small ticks; the loose one falls out after half a turn, the others after a little more than one. **Is it easy to turn them?** |
-| B4 | After the fourth. | The cover falls, behind it wires and the lever. Pull it: Chess 2. |
+The lever under the king and the shield in "Ещё" were removed on 2026-12-26 on the owner's word. The way in is the turned board now: `CHESS2-8.md`.
 
 ## C. Samsung S24 Ultra: Chess 2 itself
 
 | # | Step | Expected |
 | --- | --- | --- |
-| C1 | The first page. | "Chess 2", cards of the sea map and of the duel, a lever that stands down. Everything can be read. |
+| C1 | The first page. | "Chess 2", cards of the sea map and of the duel, "Назад в тренер". Everything can be read. |
 | C2 | "Море", "Дуэль" in the header, the name "Chess 2" at the left. | Each opens its page. The battle and the duel are where you left them. |
-| C3 | Push the lever up. | The same circle, and the trainer is back in its own colours. |
-| C4 | "Ещё". | The lever stands at the top with the name "Chess 2". |
+| C3 | "Назад в тренер". | The trainer is back in its own colours. |
+| C4 | "Ещё". | See part B of `CHESS2-8.md`. |
 | C5 | Close the app or the tab while Chess 2 is open, then start it from the icon. | The trainer opens. (A tab that Chrome restores by itself keeps its address.) |
 | C6 | Dark and light theme of the phone. | Both look right. **Your word on the colours.** |
-| C7 | Flight mode, after everything was opened once. | The lever, Chess 2 and the sea map work. |
+| C7 | Flight mode, after everything was opened once. | Chess 2 and the sea map work. |
 | C8 | "Сегодня": streak, exercises of the day, level of the bot before and after a visit. | Unchanged. |
 
 ## D. Samsung S24 Ultra: the fog
