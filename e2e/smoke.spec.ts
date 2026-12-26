@@ -192,6 +192,8 @@ test('a trap is chained, saved, reviewed, exported and imported', async ({ page 
 });
 
 test('the entry test sets the level and puzzles are served by theme', async ({ page }) => {
+  // The whole entry test and more puzzles: some 20 seconds, more on a busy machine.
+  test.setTimeout(60_000);
   const problems = watchForErrors(page);
   const puzzles = await loadPuzzles();
 

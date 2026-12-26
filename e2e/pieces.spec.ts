@@ -65,6 +65,8 @@ async function difference(page: Page, one: string, two: string): Promise<number>
 }
 
 test('a piece turns under the finger, all the way round', async ({ page }) => {
+  // Drawn without a graphics chip in CI.
+  test.setTimeout(90_000);
   const problems = watchForErrors(page);
   await page.goto('./#/more');
   await page.getByRole('link', { name: /Фигуры/ }).tap();
