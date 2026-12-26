@@ -2,17 +2,28 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { fmt } from '../../i18n';
 import { sea } from '../../i18n/chess2-sea.ru';
 import { HEIGHT, WIDTH } from '../sea/map';
-import type { State } from '../sea/state';
-import { drawSmallMap } from '../sea/ui/scene';
-import type { SeaBoardProps } from '../sea/ui/SeaBoard';
+import type { Happening, State } from '../sea/state';
+import type { Marked } from '../sea/ui/marks';
+import { drawSmallMap } from '../sea/ui/small-map';
 import { openBoard, type Board3d, type BoardState } from './board';
 import { outlineOf, type Eye } from './camera';
 import './Chess2Board3d.css';
 
 const words = sea.deep;
 
+interface SeaBoardProps {
+  /** The battle as the player sees it. */
+  view: State;
+  marks: readonly Marked[];
+  /** What has just happened before the player's eyes; it belongs to `view`. */
+  happened: readonly Happening[];
+  /** Look at this cell, if it is not in the picture. Another `n` asks once more. */
+  attention: { cell: number; n: number } | undefined;
+  onTap: (cell: number) => void;
+}
+
 /** The map in 3D: one finger moves it, two bring it closer, turn it and tilt it, a touch chooses. Nothing lies over it. */
-export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }: SeaBoardProps) {
+export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
   const board = useRef<Board3d>(undefined);
@@ -22,6 +33,8 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }
   const [state, setState] = useState<BoardState | 'loading'>('loading');
   const [speed, setSpeed] = useState<number>();
   const [above, setAbove] = useState(false);
+  /** Every try gets a canvas of its own: one that has failed stays as it is. */
+  const [tries, setTries] = useState(0);
 
   const drawSmall = (now: State) => {
     if (small.current && look.current) drawSmallMap(small.current, now, outlineOf(look.current.eye, look.current.aspect));
@@ -47,12 +60,12 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }
       opened.close();
       board.current = undefined;
     };
-  }, []);
+  }, [tries]);
 
   useEffect(() => {
     board.current?.put({ view, marks }, happened);
     drawSmall(view);
-  }, [view, marks]);
+  }, [view, marks, tries]);
 
   useEffect(() => {
     if (attention) board.current?.show(attention.cell);
@@ -62,11 +75,27 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }
   return (
     <div class="deep-board">
       <div class="deep-stage">
-        <canvas ref={canvas} class="deep-canvas" role="img" aria-label={sea.board} data-state={state} />
-        {!ready && (
+        <canvas key={tries} ref={canvas} class="deep-canvas" role="img" aria-label={sea.board} data-state={state} />
+        {state === 'loading' && (
           <p class="deep-wait" role="status">
-            {state === 'loading' ? words.loading : words[state]}
+            {words.loading}
           </p>
+        )}
+        {(state === 'unsupported' || state === 'failed') && (
+          <div class="deep-wait deep-none" role="alert">
+            <h2>{words.none}</h2>
+            <p>{words[state]}</p>
+            <button
+              type="button"
+              class="button button-primary"
+              onClick={() => {
+                setState('loading');
+                setTries(tries + 1);
+              }}
+            >
+              {words.again}
+            </button>
+          </div>
         )}
         {ready && <span class="deep-speed">{speed === undefined ? words.rest : fmt(words.speed, { n: speed })}</span>}
       </div>
@@ -77,7 +106,7 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }
           width={WIDTH * 8}
           height={HEIGHT * 8}
           role="img"
-          aria-label={sea.controls.map}
+          aria-label={words.small}
           // A click and not a press: otherwise a finger near its edge also pushes the button beside it.
           onClick={(event) => {
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
@@ -94,9 +123,6 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap, turnOver }
         </button>
         <button type="button" class="deep-button" disabled={!ready} onClick={() => board.current?.home()}>
           {words.home}
-        </button>
-        <button type="button" class="deep-button" onClick={turnOver}>
-          {words.flat}
         </button>
       </div>
     </div>

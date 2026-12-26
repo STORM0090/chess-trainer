@@ -6,8 +6,6 @@ import { viewFor } from '../src/chess2/sea/fog.ts';
 import { ALL_VARIATIONS, BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, THUNDERER, baseOf, priceOf } from '../src/chess2/sea/kinds.ts';
 import { battleOf, entryOf, newRecord, ordersOf, readRecord, startOf, withOrders, type SeaEntry } from '../src/chess2/sea/record.ts';
 import { orderText } from '../src/chess2/sea/play.ts';
-import { centred, cellUnder, hold, isInSight, smallest, zoom, type Camera } from '../src/chess2/sea/ui/camera.ts';
-import { CELLS, HEIGHT, WIDTH, cellNamed, nameOf, xOf, yOf } from '../src/chess2/sea/map.ts';
 import { armyText, lineText } from '../src/chess2/sea/ui/words.ts';
 import { sea } from '../src/i18n/chess2-sea.ru.ts';
 
@@ -53,90 +51,6 @@ describe('the record of a battle on the big map', () => {
     expect(() => entryOf(record, battleOf(record), 1)).toThrow('goes on');
     const given = { ...record, resigned: true };
     expect(entryOf(given, battleOf(given), 5)).toMatchObject({ id: record.id, at: 5, won: false, end: 'resign', round: 2, spent: 2000, rules: 7 } satisfies Partial<SeaEntry>);
-  });
-});
-
-describe('the camera', () => {
-  const room = { width: 360, height: 540, covered: 0 };
-  // The S24 Ultra: the small map and the buttons lie over the right edge.
-  const phone = { width: 384, height: 556, covered: 92 };
-  const sizes = [smallest(phone), 21, 24, 32.6, 44, 59, 84];
-  const isFree = ({ x, y, size }: Camera, cell: number) =>
-    xOf(cell) >= x - 1e-9 &&
-    yOf(cell) >= y - 1e-9 &&
-    (xOf(cell) + 1 - x) * size <= phone.width - phone.covered + 1e-6 &&
-    (yOf(cell) + 1 - y) * size <= phone.height + 1e-6;
-
-  it('brings every cell out from under the small map and the buttons, from near and from far', () => {
-    for (const size of sizes) {
-      const hidden = Array.from({ length: CELLS }, (_, cell) => cell).filter((cell) => {
-        // As far as a finger can push the map without losing the cell on the other side.
-        const pushed = hold({ size, x: Math.min(xOf(cell), 90), y: yOf(cell) }, phone);
-        return !isFree(pushed, cell);
-      });
-      expect(hidden.map(nameOf), `cells of ${size} pixels`).toEqual([]);
-    }
-  });
-
-  it('goes no farther past the edge than that, and not at all on the other sides', () => {
-    for (const size of sizes) {
-      const { x, y } = hold({ size, x: 90, y: 90 }, phone);
-      expect((WIDTH - x) * size).toBeCloseTo(phone.width - phone.covered);
-      expect(y).toBe(hold({ size, x: 90, y: 90 }, { ...phone, covered: 0 }).y);
-      expect(hold({ size, x: -90, y: -90 }, phone)).toEqual(hold({ size, x: -90, y: -90 }, { ...phone, covered: 0 }));
-    }
-  });
-
-  it('looks past the edge only at a cell that would be hidden', () => {
-    const from = { x: 0, y: 0, size: 44 };
-    for (const name of ['s25', 't25', 's24', 't24', 't1', 't2', 't3']) expect(isFree(centred(from, phone, cellNamed(name)), cellNamed(name)), name).toBe(true);
-    expect(centred(from, phone, cellNamed('q12')).x).toBeCloseTo(WIDTH - phone.width / 44);
-    expect(centred(from, phone, cellNamed('j2'))).toEqual(centred(from, { ...phone, covered: 0 }, cellNamed('j2')));
-  });
-
-  it('stays past the edge when the map comes closer, and ends with the whole map when it goes away', () => {
-    const pushed = hold({ size: 32, x: 90, y: 90 }, phone);
-    const closer = zoom(pushed, phone, 1.35, phone.width - phone.covered, 300);
-    expect(closer.x + (phone.width - phone.covered) / closer.size).toBeCloseTo(WIDTH);
-    let away: Camera = pushed;
-    for (let n = 0; n < 4; n++) away = zoom(away, phone, 1 / 1.35, phone.width / 2, phone.height / 2);
-    expect(away.size).toBe(smallest(phone));
-    expect(away.x).toBeCloseTo(0);
-    // From where the map was not pushed nothing is different.
-    const usual = { size: 44, x: 6, y: 9 };
-    for (const times of [0.7, 1.35]) expect(zoom(usual, phone, times, 192, 278)).toEqual(zoom(usual, { ...phone, covered: 0 }, times, 192, 278));
-  });
-
-  it('never leaves the map', () => {
-    for (const camera of [{ x: -5, y: -5, size: 44 }, { x: 90, y: 90, size: 44 }, { x: 3, y: 3, size: 500 }]) {
-      const { x, y, size } = hold(camera, room);
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(y).toBeGreaterThanOrEqual(0);
-      expect(x + room.width / size).toBeLessThanOrEqual(WIDTH);
-      expect(y + room.height / size).toBeLessThanOrEqual(HEIGHT);
-    }
-  });
-
-  it('shows the whole map when it is far away, in the middle', () => {
-    const far = zoom({ x: 5, y: 5, size: 44 }, room, 0.001, 0, 0);
-    expect(far.size).toBe(smallest(room));
-    expect(far.x * 2 + WIDTH).toBeCloseTo(room.width / far.size);
-  });
-
-  it('keeps the spot under the fingers', () => {
-    const before = { x: 6, y: 9, size: 44 };
-    const after = zoom(before, room, 1.4, 180, 270);
-    expect(after.x + 180 / after.size).toBeCloseTo(before.x + 180 / before.size);
-    expect(after.y + 270 / after.size).toBeCloseTo(before.y + 270 / before.size);
-  });
-
-  it('finds the cell that was touched', () => {
-    const cell = cellNamed('k12');
-    const camera = centred({ x: 0, y: 0, size: 44 }, room, cell);
-    expect(cellUnder(camera, room.width / 2, room.height / 2)).toBe(cell);
-    expect(isInSight(camera, room, cell)).toBe(true);
-    expect(isInSight(camera, room, cellNamed('a25'))).toBe(false);
-    expect(cellUnder({ x: -1, y: 0, size: 44 }, 10, 10)).toBe(-1);
   });
 });
 

@@ -1,56 +1,26 @@
 import type { Page } from '@playwright/test';
-import { CELLS, WIDTH, cellNamed } from '../src/chess2/sea/map.ts';
-import { cellUnder, placeOf, type Eye } from '../src/chess2/sea3d/camera.ts';
+import { CELLS, WIDTH } from '../src/chess2/sea/map.ts';
+import { placeOf } from '../src/chess2/sea3d/camera.ts';
 import { expect, test } from './test.ts';
 import { expectNoSidewaysScroll, settled, testClock, watchForErrors } from './helpers.ts';
+import { button, calmly, canvas, drawn, places, rested, tap, words } from './sea.ts';
 
-// The big sea map in 3D. It is drawn without a graphics card here, so the tests ask for calm: then a
-// picture is drawn only when something changes. What moves and how is tested in tests/chess2-sea3d-board.test.ts.
+// The map itself: cells, fingers, and what happens when it cannot be drawn. The battles are in
+// chess2-sea.spec.ts; what moves and how is tested in tests/chess2-sea3d-board.test.ts.
 
 test.describe.configure({ timeout: 180_000 });
+// Fewer points to draw; the places on the page are the same.
+test.use({ deviceScaleFactor: 1 });
 
 test.beforeEach(async ({ page }) => {
   test.skip(!testClock, 'the prototype is not in this build (build with VITE_TEST_CLOCK=1)');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // The lot of every new battle is the same: an even number, so the map is not turned over.
-  await page.addInitScript(() => (Math.random = () => 0.5));
+  await calmly(page);
 });
-
-const canvas = (page: Page) => page.locator('.deep-canvas');
-const words = (page: Page) => page.locator('.sea-words');
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 async function start(page: Page): Promise<void> {
   await page.goto('./#/chess2/sea');
   await page.getByRole('button', { name: 'В бой' }).click();
-  await expect(canvas(page)).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
-}
-
-/** Waits until nothing moves, and tells where the eye is. */
-async function rested(page: Page): Promise<Eye> {
-  await expect(canvas(page)).toHaveAttribute('data-rest', /yaw/, { timeout: 60_000 });
-  return JSON.parse((await canvas(page).getAttribute('data-rest')) ?? '') as Eye;
-}
-
-/** Where all these cells are on the page; those that are not in the picture are left out. */
-async function places(page: Page, cells: readonly number[]): Promise<{ cell: number; x: number; y: number }[]> {
-  const eye = await rested(page);
-  const box = await canvas(page).boundingBox();
-  if (!box) throw new Error('No canvas');
-  return cells.flatMap((cell) => {
-    const [across, down] = placeOf(eye, box.width / box.height, cell);
-    const [x, y] = [across * box.width, down * box.height];
-    // Less than a point from the edge a touch may be rounded out of the picture.
-    if (x < 1 || y < 1 || x > box.width - 1 || y > box.height - 1) return [];
-    expect(cellUnder(eye, box.width / box.height, across, down)).toBe(cell);
-    return [{ cell, x: box.x + x, y: box.y + y }];
-  });
-}
-
-async function tap(page: Page, name: string): Promise<void> {
-  const [place] = await places(page, [cellNamed(name)]);
-  if (!place) throw new Error(`${name} is not in the picture`);
-  await page.touchscreen.tap(place.x, place.y);
+  await drawn(page);
 }
 
 /** Of these places the ones where a finger would touch something else than the map. */
@@ -70,7 +40,7 @@ test('every one of the 500 cells can be touched, from afar, from above and from 
     expect(list).toHaveLength(CELLS);
     expect(await covered(page, list)).toEqual([]);
   }
-  // Near, the four corners are where the buttons of the flat map used to be. The small map brings them.
+  // Near, the four corners are where a button would hide them. The small map brings them.
   await button(page, 'К королю').tap();
   await settled(async () => (await rested(page)).far).toBeLessThan(30);
   const small = page.locator('.deep-small');
@@ -107,17 +77,51 @@ test('a piece is chosen and goes, by touches on the map', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the flat map stays behind a button, and the choice is remembered', async ({ page }) => {
+test('the map goes with one finger, comes closer with two, and is found again', async ({ page }) => {
   const errors = watchForErrors(page);
   await start(page);
-  await button(page, 'Плоская карта').tap();
-  await expect(page.locator('.sea-board')).toBeVisible();
-  await expect(canvas(page)).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator('.sea-board')).toBeVisible();
-  await button(page, 'Карта в 3D').tap();
-  await expect(canvas(page)).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
-  await page.reload();
-  await expect(canvas(page)).toBeVisible();
+  const before = await rested(page);
+  const box = await canvas(page).boundingBox();
+  if (!box) throw new Error('No canvas');
+  const fingers = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+    fingers.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x: box.x + x, y: box.y + y, id })) });
+  await touch('touchStart', [150, 100]);
+  for (let step = 1; step <= 5; step++) await touch('touchMove', [150, 100 + step * 30]);
+  await touch('touchEnd');
+  await settled(async () => (await rested(page)).z).toBeLessThan(before.z - 1);
+  const pushed = await rested(page);
+  expect(pushed.far).toBeCloseTo(before.far, 3);
+  // Pushing the map chooses nothing and gives no order.
+  await expect(words(page)).toContainText('Коснитесь фигуры');
+  await touch('touchStart', [150, 200], [220, 200]);
+  for (let step = 1; step <= 5; step++) await touch('touchMove', [150 - step * 10, 200], [220 + step * 10, 200]);
+  await touch('touchEnd');
+  await settled(async () => (await rested(page)).far).toBeLessThan(pushed.far * 0.8);
+  await button(page, 'К королю').tap();
+  await settled(async () => (await rested(page)).z).toBeGreaterThan(pushed.z + 1);
   expect(errors).toEqual([]);
+});
+
+test('when 3D does not start, the game says so and what to do, and goes on when it comes', async ({ page }) => {
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === 'webgl2' && !(window as { has3d?: boolean }).has3d ? null : context.call(this, kind, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await page.goto('./#/chess2/sea');
+  await page.getByRole('button', { name: 'В бой' }).click();
+  const alert = page.getByRole('alert');
+  await expect(alert.getByRole('heading', { name: '3D не запустилось' })).toBeVisible({ timeout: 30_000 });
+  await expect(alert).toContainText('Обновите браузер или включите в его настройках аппаратное ускорение. Битва сохранена.');
+  await expectNoSidewaysScroll(page);
+  await button(page, 'Попробовать ещё раз').tap();
+  await expect(alert).toBeVisible();
+  await page.evaluate(() => ((window as { has3d?: boolean }).has3d = true));
+  await button(page, 'Попробовать ещё раз').tap();
+  await drawn(page);
+  await expect(alert).toBeHidden();
+  await tap(page, 'i7');
+  await expect(words(page)).toContainText('Пешка');
 });

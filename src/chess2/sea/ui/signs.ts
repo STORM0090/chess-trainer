@@ -82,18 +82,3 @@ export function signUrl(kind: number, owner: Owner): string {
   if (!url) urls.set(key, (url = `data:image/svg+xml,${encodeURIComponent(signSvg(kind, owner))}`));
   return url;
 }
-
-const pictures = new Map<string, HTMLImageElement>();
-/** The picture for the canvas; `ready` is called when it can be drawn. */
-export function signPicture(kind: number, owner: Owner, ready: () => void): HTMLImageElement | undefined {
-  const key = `${kind}-${owner}`;
-  let picture = pictures.get(key);
-  if (!picture) {
-    picture = new Image();
-    pictures.set(key, picture);
-    picture.src = signUrl(kind, owner);
-  }
-  if (picture.complete && picture.naturalWidth > 0) return picture;
-  picture.addEventListener('load', ready, { once: true });
-  return undefined;
-}

@@ -5,7 +5,6 @@ import { routeHref } from '../../../router';
 import { Choice } from '../../../ui/Choice';
 import { endFeedback, pickFeedback } from '../../../ui/feedback';
 import { lazyScreen } from '../../../ui/lazy';
-import { isFlat, keepFlat } from '../../sea3d/flat';
 import { discreet, playOf } from '../../sea3d/timeline';
 import { CLASSIC, isArmy, type Army } from '../army';
 import { SeaBot } from '../ask';
@@ -22,7 +21,6 @@ import { ArmyCount, ArmyPick } from './ArmyPick';
 import { Journal, Rules } from './Papers';
 import { Omen } from './Omen';
 import type { MarkKind, Marked } from './marks';
-import { SeaBoard } from './SeaBoard';
 import { signUrl } from './signs';
 import { heard } from './sounds';
 import { cardOf, groundText, newsOf, pieceName, raidText, sightedText } from './words';
@@ -77,9 +75,6 @@ function markOf(view: State, piece: Piece | undefined, { to, n }: Order): MarkKi
 
 interface BattleProps {
   game: Game;
-  /** The map from above, drawn with signs, instead of the one in 3D. */
-  flat: boolean;
-  turnOver: (flat: boolean) => void;
   give: (one: Order) => void;
   surrender: () => void;
   again: () => void;
@@ -87,7 +82,7 @@ interface BattleProps {
   retry: () => void;
 }
 
-function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }: BattleProps) {
+function Battle({ game, give, surrender, again, failed, retry }: BattleProps) {
   const { state, happened, news } = game;
   const view = useMemo(() => viewFor(state, 0), [state]);
   const [touched, setTouched] = useState<number>();
@@ -204,11 +199,7 @@ function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }:
         <span class="sea-count">{fmt(sea.round, { n: view.round, last: LAST_ROUND })}</span>
         <span class="sea-count">{fmt(sea.spoils, { own: view.spoils[0], theirs: view.spoils[1] })}</span>
       </div>
-      {flat ? (
-        <SeaBoard view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} turnOver={() => turnOver(false)} />
-      ) : (
-        <SeaBoard3d view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} turnOver={() => turnOver(true)} />
-      )}
+      <SeaBoard3d view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} />
       {omen && !end && <Omen view={view} close={closeOmen} />}
       <div class="sea-panel">
         <p class="sea-words" aria-live="polite">
@@ -221,7 +212,7 @@ function Battle({ game, flat, turnOver, give, surrender, again, failed, retry }:
                 <strong>{card.title}</strong> {card.words}
               </>
             ) : (
-              (touched !== undefined && groundText(view, touched)) || news.join(' ') || (flat ? sea.hint : sea.deep.hint)
+              (touched !== undefined && groundText(view, touched)) || news.join(' ') || sea.hint
             ))}
         </p>
         {failed && (
@@ -301,16 +292,13 @@ export function Chess2Sea() {
   const [unreadable, setUnreadable] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  const [flat, setFlat] = useState(isFlat);
   const [choices, setChoices] = useState<SeaChoices>({ skill: 2, beast: false, army: CLASSIC });
   /** The state that was put last: an order given to an older one comes too late. */
   const latest = useRef<Game>(undefined);
   const bot = useRef<SeaBot>(undefined);
   const since = useRef(Date.now());
-  /** When what was played last on the board in 3D has come to its end. */
+  /** When what was played last on the board has come to its end. */
   const playedUntil = useRef(0);
-  const isDeep = useRef(!flat);
-  isDeep.current = !flat;
 
   useEffect(() => {
     let alive = true;
@@ -365,8 +353,8 @@ export function Chess2Sea() {
     const now = Date.now();
     const spent = own ? Math.min(LONGEST_THOUGHT_MS, now - since.current) : 0;
     since.current = now;
-    // In 3D a blow takes its time: it is heard when it is seen, and the next order waits for its end.
-    const { long, bang } = isDeep.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? playOf(happened, old, view, state.map.terrain) : { long: 0, bang: 0 };
+    // A blow takes its time: it is heard when it is seen, and the next order waits for its end.
+    const { long, bang } = !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? playOf(happened, old, view, state.map.terrain) : { long: 0, bang: 0 };
     playedUntil.current = now + long;
     if (bang > 0) setTimeout(() => heard(happened, after, own), bang);
     else heard(happened, after, own);
@@ -441,11 +429,6 @@ export function Chess2Sea() {
         <Battle
           key={game.record.id}
           game={game}
-          flat={flat}
-          turnOver={(next) => {
-            setFlat(next);
-            keepFlat(next);
-          }}
           give={give}
           surrender={surrender}
           again={() => setGame(undefined)}
