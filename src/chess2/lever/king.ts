@@ -69,11 +69,13 @@ type State =
   | { name: 'rest' }
   | { name: 'held'; id: number; from: Point; at: number; now: Point; loose: boolean; felt: boolean }
   | { name: 'opens'; at: number; from: Pose; landed: boolean; creaked: boolean }
-  /** \`patient\` is when somebody touched the lever last. */
-  | { name: 'open'; patient: number }
+  /** `waited`: so long nobody has touched the lever; `at` is the last picture. */
+  | { name: 'open'; at: number; waited: number }
   | { name: 'closes'; at: number; from: Pose }
   | { name: 'crosses'; at: number };
 
+/** One picture counts for no more than this while the lever waits for a finger. */
+const SLOWEST_MS = 100;
 /** Without a square beside him he only leans. */
 const LEANS = 0.12;
 
@@ -169,7 +171,7 @@ export function watchKing(host: Host): () => void {
         if (calm.matches && isReady) ms = OPENS_MS;
         show(opening(ms, state.from));
         if (ms < OPENS_MS) break;
-        state = { name: 'open', patient: now };
+        state = { name: 'open', at: now, waited: 0 };
         grip = createGrip(gives);
         box.dataset.lever = 'open';
         break;
@@ -177,7 +179,12 @@ export function watchKing(host: Host): () => void {
       case 'open':
       case 'crosses': {
         show({ ...pose, lever: grip?.step(now) ?? 0, hop: state.name === 'crosses' ? now - state.at : undefined });
-        if (state.name === 'open' && !finger && !grip?.given && now - state.patient > PATIENCE_MS) close(now);
+        if (state.name === 'open') {
+          // On a slow device a picture may take a second: the player has not seen the lever for that long.
+          state.waited = finger ? 0 : state.waited + Math.min(SLOWEST_MS, now - state.at);
+          state.at = now;
+          if (state.waited > PATIENCE_MS && !grip?.given) close(now);
+        }
         break;
       }
       case 'closes': {
@@ -256,7 +263,6 @@ export function watchKing(host: Host): () => void {
     grip?.hold(false);
     // A tap moves it a little: it can be pulled.
     if (performance.now() - finger.start < 250 && Math.abs(event.clientY - finger.from) < STILL_PX) grip?.nudge();
-    state.patient = performance.now();
     finger = undefined;
   };
   listen('pointerup', release);
