@@ -1,6 +1,6 @@
 # Explanations, batch 9: the eight traps of T2 (8 files, 75 lines)
 
-Status: **written and reviewed by a fresh context on 2026-12-26; not read by the owner yet.** Numbers 6 and 7 stay reserved for the deferred batches.
+Status: **written, reviewed by a fresh context and read by the owner on 2026-12-26.** The texts are in the trap files. Numbers 6 and 7 stay reserved for the deferred batches.
 
 The rules are those of [batch 1](batch-1.md): one or two sentences for the main line, a phrase
 for the others; "по доске" checked with chess.js, "по оценке движка" from the stored verify
