@@ -30,6 +30,8 @@ import {
 } from '../core/progress';
 import { MAX_OWN, type OwnExercise } from '../core/own-games';
 import type { Grade } from '../core/schedule';
+import { chooseStorm, countStorm, dressStorm, type Skin, type Start, type StormState } from '../core/storm';
+import type { Capture } from '../core/track';
 import {
   newOwnStat,
   applyPuzzleStat,
@@ -274,6 +276,24 @@ export function recordBotGame(level: number, result: GameResult, rated = true): 
     await db.saveDay(day);
   });
   return next;
+}
+
+function changeStorm(change: (storm: StormState) => StormState): void {
+  const storm = change(state.data.storm);
+  setData({ ...state.data, storm });
+  // After a write that failed this page knows more than the database.
+  const failed = state.storage === 'failed';
+  persist(() => db.changeStorm(failed ? () => storm : change));
+}
+
+/** This piece counts from now on, or none. */
+export const chooseStormPiece = (start: Start | null): void => changeStorm((storm) => chooseStorm(storm, start));
+
+export const setStormSkin = (start: Start, skin: Skin): void => changeStorm((storm) => dressStorm(storm, start, skin));
+
+/** Adds what a piece captured in a finished game. */
+export function recordStorm(start: Start, captures: Capture[]): void {
+  if (captures.length > 0) changeStorm((storm) => countStorm(storm, start, captures));
 }
 
 /** Records a spaced review of a learned trap. Does nothing when the review is not due. */

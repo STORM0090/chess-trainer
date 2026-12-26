@@ -11,6 +11,7 @@ import {
   type AppData,
 } from '../src/core/progress';
 import { initSchedule } from '../src/core/schedule';
+import { emptyStorm } from '../src/core/storm';
 import { applyPuzzleStat, emptyTactics, newOwnStat } from '../src/core/tactics';
 
 const fixtures = import.meta.glob<string>('./fixtures/*.json', { eager: true, query: '?raw', import: 'default' });
@@ -80,6 +81,13 @@ function sample(): AppData {
       test: { at: NOW, results: [true, true, false, true, true, true, false, true, true, false], level: 1 },
       recent: [true, false, true],
       updatedAt: NOW,
+    },
+    storm: {
+      active: 'g1',
+      pieces: {
+        g1: { taken: { p: 71, n: 20, b: 28, r: 18, q: 10 }, best: 5, skin: 'neon' },
+        a2: { taken: { p: 0, n: 0, b: 0, r: 0, q: 0 }, best: 0, skin: 'gold' },
+      },
     },
   };
 }
@@ -260,6 +268,41 @@ describe('progress file', () => {
     if (!file.ok) throw new Error('not read');
     expect(importResult(file, sample())).toBe(file.data);
     expect(file.data.own).toEqual({});
+  });
+
+  it('a file from before StormTrack leaves the numbers on the device alone', () => {
+    const older = parseBackup(
+      fileWith((file) => {
+        file.format = 11;
+        delete file.data.storm;
+      }),
+    );
+    if (!older.ok) throw new Error('not read');
+    expect(older.data.storm).toEqual(emptyStorm());
+    const result = importResult(older, sample());
+    expect(result).toEqual({ ...older.data, storm: sample().storm });
+    // A file that has them replaces them.
+    const newer = parseBackup(fileWith((file) => (file.data.storm = { active: null, pieces: {} })));
+    expect(newer.ok && importResult(newer, sample()).storm).toEqual(emptyStorm());
+  });
+
+  it('takes no impossible numbers of StormTrack', () => {
+    const wrong: ((storm: any) => void)[] = [
+      (storm) => (storm.active = 'e4'),
+      (storm) => (storm.pieces.e4 = storm.pieces.g1),
+      (storm) => (storm.pieces.g1.taken.p = -1),
+      (storm) => (storm.pieces.g1.taken.p = 1.5),
+      (storm) => delete storm.pieces.g1.taken.q,
+      (storm) => (storm.pieces.g1.best = 16),
+      (storm) => (storm.pieces.g1.best = 0),
+      (storm) => (storm.pieces.a2.best = 1),
+      (storm) => (storm.pieces.g1.skin = 'silver'),
+      (storm) => (storm.pieces = []),
+    ];
+    for (const change of wrong) {
+      expect(parseBackup(fileWith((file) => change(file.data.storm))), String(change)).toEqual({ ok: false, problem: 'damaged' });
+    }
+    expect(parseBackup(fileWith((file) => delete file.data.storm))).toEqual({ ok: false, problem: 'damaged' });
   });
 
   it('opens a bot level above this ladder at its top level', () => {
@@ -611,6 +654,20 @@ describe('a file written by the real build of M15', () => {
     if (!parsed.ok) throw new Error('not read');
     expect(parsed.data.settings).toMatchObject({ board3d: true, winterOff: 2026, bellsOn: false, pieces: 'retro' });
     expect(parsed.data.settings.camera?.yaw).toBeCloseTo(-0.628, 3);
+    expect(Object.keys(parsed.data.own)).toHaveLength(1);
+  });
+});
+
+// Exported by the M13 build on 2026-12-26: the file of M15 imported, the knight g1 chosen for
+// StormTrack and made of neon, then one game in which it took a knight. The usual board was used.
+describe('a file written by the real build of M13', () => {
+  it('opens with the numbers of StormTrack and everything older', () => {
+    const text = fixture('backup-format-12.json');
+    expect(JSON.parse(text)).toMatchObject({ app: 'chess-trainer', format: 12, appVersion: '0.12.0' });
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error('not read');
+    expect(parsed.data.storm).toEqual({ active: 'g1', pieces: { g1: { taken: { p: 0, n: 1, b: 0, r: 0, q: 0 }, best: 1, skin: 'neon' } } });
+    expect(parsed.data.settings).toMatchObject({ winterOff: 2026, bellsOn: false, pieces: 'retro' });
     expect(Object.keys(parsed.data.own)).toHaveLength(1);
   });
 });
