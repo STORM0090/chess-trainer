@@ -181,6 +181,8 @@ test('a game against the bot begins under snow; a piece shakes it off and treads
 });
 
 test('snow comes back to a square and a piece without a blink, also when the graphics chip lost its memory', async ({ page }) => {
+  // A game of fifteen moves: some 12 seconds, more on a busy machine.
+  test.setTimeout(60_000);
   await scriptedBot(page, ['e7e5', 'g8f6', 'b8c6', 'f8c5', 'd7d6', 'c8e6', 'd8d7', 'e8g8', 'a7a6', 'h7h6', 'a8b8']);
   await page.goto('./#/play');
   await page.getByRole('button', { name: 'Начать партию' }).tap();

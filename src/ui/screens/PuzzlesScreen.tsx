@@ -54,6 +54,13 @@ export function PuzzlesScreen() {
         )}
       </section>
 
+      <a class="trap-card" href={routeHref({ name: 'endings' })}>
+        <span class="trap-card-text">
+          <span class="trap-card-title">{t.endings.title}</span>
+          <span class="trap-card-meta theme-help">{t.endings.card}</span>
+        </span>
+      </a>
+
       <p class="hint">{t.puzzles.intro}</p>
       {TACTICS_LEVELS.map((own, index) => {
         if (own.themes.length === 0) return null;
