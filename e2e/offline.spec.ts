@@ -28,10 +28,14 @@ test('the app works offline after the first visit', async ({ page, context }) =>
 
   // Puzzles are a separate file: it must come from the cache too.
   await page.getByRole('link', { name: 'Задачи', exact: true }).tap();
-  await expect(page.locator('.trap-card')).toHaveCount(9);
+  await expect(page.locator('.trap-list .trap-card')).toHaveCount(9);
   await page.locator('.trap-card', { hasText: 'Мат в 1 ход' }).tap();
   await solvePuzzle(page, puzzles);
   await expect(page.getByText('Решено без ошибок и подсказок.')).toBeVisible();
+
+  // The endings need no engine and no file of their own.
+  await page.goto('./#/endings/pawn');
+  await expect(page.locator('.learn-screen .status')).toHaveText('Ваш ход');
 
   // A trap, and the result is saved while offline.
   await page.goto('./#/trap/fools-mate/chain');

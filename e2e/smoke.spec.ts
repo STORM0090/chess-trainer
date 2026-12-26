@@ -200,7 +200,7 @@ test('the entry test sets the level and puzzles are served by theme', async ({ p
   await page.goto('./');
   await page.getByRole('link', { name: 'Задачи', exact: true }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'Задачи' })).toBeVisible();
-  await expect(page.locator('.trap-card')).toHaveCount(9);
+  await expect(page.locator('.trap-list .trap-card')).toHaveCount(9);
   await expect(page.getByText(/Уровень пока не определён/)).toBeVisible();
   await expectNoSidewaysScroll(page);
 

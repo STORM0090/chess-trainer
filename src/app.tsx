@@ -29,6 +29,8 @@ const DataScreen = lazyScreen(() => import('./ui/screens/DataScreen').then((file
 const DiagScreen = lazyScreen(() => import('./ui/screens/DiagScreen').then((file) => file.DiagScreen));
 const LicensesScreen = lazyScreen(() => import('./ui/screens/LicensesScreen').then((file) => file.LicensesScreen));
 const SettingsScreen = lazyScreen(() => import('./ui/screens/SettingsScreen').then((file) => file.SettingsScreen));
+const EndingsScreen = lazyScreen(() => import('./ui/screens/EndingScreen').then((file) => file.EndingsScreen));
+const EndingScreen = lazyScreen(() => import('./ui/screens/EndingScreen').then((file) => file.EndingScreen));
 const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
@@ -121,6 +123,10 @@ function Screen({ route }: { route: Route }) {
       return <PuzzleTestScreen />;
     case 'puzzleTheme':
       return <PuzzleThemeScreen theme={route.theme} />;
+    case 'endings':
+      return <EndingsScreen />;
+    case 'ending':
+      return <EndingScreen key={route.ending} ending={route.ending} />;
     case 'board':
       return <BoardScreen />;
     case 'pieces':
@@ -146,13 +152,13 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = useRoute();
   const inTraps = ['traps', 'trap', 'learn', 'chain', 'review', 'playTrap'].includes(route.name);
-  const inPuzzles = ['puzzles', 'puzzleTest', 'puzzleTheme'].includes(route.name);
+  const inPuzzles = ['puzzles', 'puzzleTest', 'puzzleTheme', 'endings', 'ending'].includes(route.name);
   const inToday = route.name === 'today' || route.name === 'session';
   const inMore = ['more', 'settings', 'data', 'diag', 'board', 'pieces', 'style', 'play', 'licenses', 'games', 'gamesPractice', 'report', 'reportMoves'].includes(route.name);
   // A new screen starts at the top; without this the page keeps the scroll of the previous one.
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [route.name, 'id' in route ? route.id : '', 'theme' in route ? route.theme : '']);
+  }, [route.name, 'id' in route ? route.id : '', 'theme' in route ? route.theme : '', 'ending' in route ? route.ending : '']);
   return (
     <>
       <header class="header">
