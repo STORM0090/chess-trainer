@@ -172,7 +172,8 @@ export function openFlip(canvas: HTMLCanvasElement, watched: () => Camera | unde
         goal[1] = HOME.pitch;
         lens.quickness = 4.6;
       }
-      if (!camera || !first || (!isTurned && sameView(camera, first))) return;
+      // Whoever has changed from the flat board to the 3D one sees that one from now on.
+      if (!camera || (first && !isTurned && sameView(camera, first))) return;
       isTurned = true;
       flat = false;
       goal.splice(0, 5, camera.yaw, camera.pitch, camera.zoom, camera.x, camera.z);
