@@ -1,31 +1,23 @@
-import type { Chess, Square } from 'chess.js';
 import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { TRIAL } from '../../build-info';
-import type { Color } from '../../core/chess-helpers';
-import { STORM_EXAMPLE, trackPiece } from '../../core/track';
 import { t } from '../../i18n';
 import { updateSettings, useStore } from '../../storage/store';
 import type { Board3DProps } from '../board3d/Board3D';
 import type { Stage, StageState } from '../board3d/stage';
+import { spotOf } from '../board3d/men';
 import { loadPart } from '../load-part';
+import { StormBadge, StormPlus } from '../play/StormBadge';
+import type { Track } from '../play/useTrack';
 import { Board } from './Board';
 
 /** The code of the 3D board; it stays once it is loaded. */
 let loaded: ComponentType<Board3DProps> | undefined;
 
-/**
- * The StormTrack piece of a game. It will be chosen when captures are counted (M13). Until then it is
- * the king's knight of the player, with an example on its counter, and only in previews.
- */
-export function useStorm(chess: Chess, side: Color): Board3DProps['storm'] {
-  return useMemo(() => {
-    const square: Square | undefined = TRIAL ? trackPiece(chess.history({ verbose: true }), side === 'white' ? 'g1' : 'g8') : undefined;
-    return square && { square, number: STORM_EXAMPLE };
-  }, [chess.fen()]);
-}
-
-interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' | 'onLook' | 'stage'> {
+interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' | 'onLook' | 'stage' | 'storm' | 'counts'> {
+  /** The piece that counts its captures. */
+  track: Track | undefined;
+  /** How many moves were made. */
+  ply: number;
   /** Stands right under the board, above the buttons: the clock of the player. */
   children?: ComponentChildren;
 }
@@ -34,7 +26,7 @@ interface GameBoardProps extends Omit<Board3DProps, 'camera' | 'shown' | 'tell' 
  * The board of a game: the usual one or, when the player wants it, the 3D one. The usual board stays
  * until the other is ready, and comes back when the device cannot show it.
  */
-export function GameBoard({ waiting, storm, children, ...board }: GameBoardProps) {
+export function GameBoard({ waiting, track, ply, children, ...board }: GameBoardProps) {
   const { board3d, camera } = useStore().data.settings;
   const [Board3D, setBoard3D] = useState(() => loaded);
   const [state, setState] = useState<'loading' | StageState>('loading');
@@ -42,6 +34,10 @@ export function GameBoard({ waiting, storm, children, ...board }: GameBoardProps
   /** In the next game the 3D board is there at once: no usual board for a blink of an eye before it. */
   const [again, setAgain] = useState(board3d && loaded !== undefined);
   const shown = board3d && Board3D !== undefined && (again || state === 'ready');
+
+  const black = board.orientation === 'black';
+  const [square, number] = [track?.square, track?.number];
+  const storm = useMemo(() => (square && number !== undefined ? { square, number } : undefined), [square, number]);
 
   const tell = (next: StageState) => {
     setState(next);
@@ -66,7 +62,7 @@ export function GameBoard({ waiting, storm, children, ...board }: GameBoardProps
   return (
     <>
       <div class="game-board">
-        {!shown && <Board {...board} />}
+        {!shown && <Board {...board} counts={square} />}
         {board3d && Board3D && (
           <Board3D
             {...board}
@@ -77,6 +73,17 @@ export function GameBoard({ waiting, storm, children, ...board }: GameBoardProps
             tell={tell}
             onLook={(next) => updateSettings({ camera: next })}
             stage={stage}
+          />
+        )}
+        {track && (
+          <StormPlus
+            track={track}
+            ply={ply}
+            placeOf={(at) => {
+              const [x, z] = spotOf(at, black);
+              // In 3D it comes out over the head of the piece.
+              return (shown && stage.current?.placeOf(at, 1)) || [(x + 4) / 8, (z + 4) / 8];
+            }}
           />
         )}
       </div>
@@ -105,6 +112,7 @@ export function GameBoard({ waiting, storm, children, ...board }: GameBoardProps
             {message}
           </p>
         )}
+        {track && <StormBadge track={track} />}
       </div>
     </>
   );

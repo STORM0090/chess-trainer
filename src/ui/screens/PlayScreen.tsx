@@ -7,18 +7,21 @@ import { bookMoves, gameEnd, insideTrapLines, resultFor, takeBackPlies, type Gam
 import { isPromotionMove, lastMoveSquares, legalDests, turnColor, type Dests, type PromotionPiece } from '../../core/chess-helpers';
 import { botMoment, botThinkingTime, FREE_PLIES, newClocks, switchClocks, TIME_RULES, timeLeft, timeOut, type Clocks } from '../../core/clock';
 import { TIME_CONTROLS, type TimeControl } from '../../core/progress';
+import { stormPiece, totalOf } from '../../core/storm';
 import type { CompiledTrap } from '../../core/trap-model';
 import { browserAnalyse, engineRuns, MOVE_TIME_LIMIT_MS, warmUpEngine } from '../../engine/bot-analyse';
 import { fmt, t } from '../../i18n';
 import { withScreenOn } from '../../platform/wake-lock';
 import { routeHref } from '../../router';
-import { recordBotGame, updateSettings, useStore } from '../../storage/store';
-import { GameBoard, useStorm } from '../board/GameBoard';
+import { recordBotGame, recordStorm, updateSettings, useStore } from '../../storage/store';
+import { GameBoard } from '../board/GameBoard';
 import { PromotionPicker } from '../board/PromotionPicker';
 import { endFeedback } from '../feedback';
 import { ClockFace } from '../play/ClockFace';
 import { useHint } from '../play/useHint';
+import { useTrack, type Track } from '../play/useTrack';
 import { openReview } from '../report/review-state';
+import { stormName, stormNameInside } from '../storm-name';
 import { useSnow } from '../winter/useSnow';
 import { MissingTrap } from './TrapScreen';
 
@@ -168,7 +171,23 @@ export function PlayScreen() {
         {t.play.start}
       </button>
       <p class="hint-text">{t.play.trapHint}</p>
+      <StormPanel />
     </div>
+  );
+}
+
+/** Which piece counts its captures. */
+function StormPanel() {
+  const { storm } = useStore().data;
+  const { active } = storm;
+  return (
+    <section class="panel">
+      <h2 class="panel-title">{t.storm.title}</h2>
+      <p>{active ? fmt(t.storm.now, { piece: stormNameInside(active), total: totalOf(stormPiece(storm, active)) }) : t.storm.nobody}</p>
+      <a class="button" href={routeHref({ name: 'pieces' })}>
+        {active ? t.storm.change : t.storm.choose}
+      </a>
+    </section>
   );
 }
 
@@ -348,6 +367,9 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
     };
   }, [ply, end === undefined, botFailed]);
 
+  // Practice of a trap does not count: there the bot loses pieces by the book.
+  const track = useTrack(chess, side, trap === undefined);
+
   // The result is recorded once, when the game ends.
   useEffect(() => {
     if (!end || recorded) return;
@@ -359,6 +381,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
     // bullet and for a game with a hint or a take-back.
     const rated = trap === undefined && rules.rated && !helped;
     const next = recordBotGame(level, result, rated);
+    if (track) recordStorm(track.start, track.captures.map(({ kind }) => kind));
     const why = trap ? t.play.trapNoLevel : !rules.rated ? t.play.bulletNoLevel : t.play.helpNoLevel;
     setRecorded(rated ? { result, next } : { result, next: trap ? next : level, unrated: why });
   }, [end === undefined]);
@@ -399,7 +422,6 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
 
   const dests = useMemo(() => (canMove ? legalDests(chess) : NO_DESTS), [ply, canMove]);
   const snow = useSnow(chess);
-  const storm = useStorm(chess, side);
   const status = end
     ? endText(end, side)
     : thinking
@@ -441,7 +463,8 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
         hint={end ? undefined : hint.shape}
         snow={snow}
         waiting={pendingPromotion}
-        storm={storm}
+        track={track}
+        ply={ply}
       >
         {clocks && <ClockFace clocks={clocks} side={side} name={t.play.you} onZero={() => loseOnTime(Date.now())} />}
       </GameBoard>
@@ -510,7 +533,7 @@ function Game({ side, level, control, trap, onAgain }: GameProps) {
           </section>
         )}
         {end && recorded && (
-          <AfterGame history={history} side={side} level={level} recorded={recorded} trap={trap} onAgain={onAgain} />
+          <AfterGame history={history} side={side} level={level} recorded={recorded} trap={trap} track={track} onAgain={onAgain} />
         )}
       </div>
       {pendingPromotion && (
@@ -573,6 +596,7 @@ function AfterGame({
   level,
   recorded,
   trap,
+  track,
   onAgain,
 }: {
   history: string[];
@@ -580,6 +604,7 @@ function AfterGame({
   level: number;
   recorded: Recorded;
   trap: CompiledTrap | undefined;
+  track: Track | undefined;
   onAgain: (level: number) => void;
 }) {
   return (
@@ -594,6 +619,16 @@ function AfterGame({
               ? fmt(t.play.nextDown, { n: recorded.next })
               : fmt(t.play.nextSame, { n: recorded.next })}
       </p>
+      {track && (
+        <p class="storm-after">
+          <span class="storm-bolt" aria-hidden="true" />
+          {fmt(track.captures.length ? t.storm.after : t.storm.afterNothing, {
+            piece: stormName(track.start, side),
+            n: track.captures.length,
+            total: track.number,
+          })}
+        </p>
+      )}
       <div class="panel-actions">
         <button type="button" class="button button-primary" onClick={() => onAgain(recorded.next)}>
           {t.play.again}

@@ -4,7 +4,7 @@
 import { HEAD, STUDIO } from '../piece3d/shaders.ts';
 
 /** The marks of a square. They are bits of one number, so a square can have several. */
-export const MARK = { last: 1, chosen: 2, target: 4, prize: 8, check: 16, hint: 32, ahead: 64 } as const;
+export const MARK = { last: 1, chosen: 2, target: 4, prize: 8, check: 16, hint: 32, ahead: 64, storm: 128 } as const;
 
 /** How high fresh snow lies, in squares, and how far its thin edge sinks into the board. */
 export const DEEP = 0.105;
@@ -145,6 +145,12 @@ vec3 marked(vec3 base, vec2 p, float snow) {
     base = mix(base, vec3(.03, .26, .05), .95 * corner);
   }
   if ((marks & ${MARK.hint}) != 0) base = mix(base, vec3(.02, .3, .05), .95 * smoothstep(.05 + fine, .05 - fine, abs(far - .44)));
+  if ((marks & ${MARK.storm}) != 0) {
+    // The sign of StormTrack, in the near right corner: there no piece of its own square hides it.
+    float sign_ = length(q - .365);
+    base = mix(base, vec3(.012, .009, .004), smoothstep(.115 + fine, .115 - fine, sign_));
+    base = mix(base, vec3(.62, .115, .004), smoothstep(.09 + fine, .09 - fine, sign_));
+  }
   return mix(base, vec3(.02, .3, .05), .9 * smoothstep(fine, -fine, toArrow(p)));
 }
 /** Little light reaches the ground right beside a foot. */

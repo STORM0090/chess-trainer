@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test.ts';
-import { expectNoSidewaysScroll, NO_TEST_CLOCK, testClock, watchForErrors } from './helpers.ts';
+import { expectNoSidewaysScroll, watchForErrors } from './helpers.ts';
 
 // The test machines draw without a graphics chip: one point per pixel is nine times less work.
 test.use({ deviceScaleFactor: 1 });
@@ -114,10 +114,10 @@ test('every piece is shown in both colours', async ({ page }) => {
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
   const seen = new Set<string>();
-  for (const colour of ['Белые', 'Чёрные']) {
+  for (const [colour, places] of [['Белые', 'a2 b1 c1 a1 d1 e1'], ['Чёрные', 'a7 b8 c8 a8 d8 e8']] as const) {
     await page.getByRole('radio', { name: colour }).tap();
-    for (const piece of ['Пешка', 'Конь', 'Слон', 'Ладья', 'Ферзь', 'Король']) {
-      await page.getByRole('radio', { name: piece }).tap();
+    for (const [i, piece] of ['Пешка', 'Конь', 'Слон', 'Ладья', 'Ферзь', 'Король'].entries()) {
+      await page.getByRole('radio', { name: `${piece} ${places.split(' ')[i]}` }).tap();
       await expect(canvas).toHaveAttribute('aria-label', new RegExp(`${piece}, ${colour}`));
       await page.waitForTimeout(250);
       seen.add(await picture(page));
@@ -127,22 +127,38 @@ test('every piece is shown in both colours', async ({ page }) => {
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
-test('the counter of StormTrack can be put under a piece, in test builds only', async ({ page }) => {
+test('a piece in five skins, each of its own kind', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const problems = watchForErrors(page);
+  await page.goto('./#/pieces');
+  await expect(page.locator('canvas')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const pictures: string[] = [];
+  for (const skin of ['Дерево', 'Мрамор', 'Золото', 'Неон', 'Малахит']) {
+    await page.getByRole('radio', { name: skin }).tap();
+    await page.waitForTimeout(250);
+    const next = await picture(page);
+    for (const other of pictures) expect(await difference(page, other, next), skin).toBeGreaterThan(3);
+    pictures.push(next);
+  }
+  // The skin belongs to this piece, and stays.
+  await page.getByRole('radio', { name: 'Слон c1' }).tap();
+  await expect(page.getByRole('radio', { name: 'Дерево' })).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Малахит' })).toHaveAttribute('aria-checked', 'true');
+  expect(problems, 'errors in the browser console').toEqual([]);
+});
+
+test('the piece that counts stands on its counter, the others do not', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const problems = watchForErrors(page);
   await page.goto('./#/pieces');
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
-  const counter = page.getByRole('checkbox', { name: 'Счётчик StormTrack' });
-  await expect(counter).toHaveCount(testClock ? 1 : 0);
-  if (!testClock) return;
   const plain = await picture(page);
-  await counter.check();
-  await expect(page.getByText('Число 147 для примера')).toBeVisible();
+  await page.getByRole('button', { name: 'Считать взятия этой фигуры' }).tap();
   await page.waitForTimeout(400);
   expect(await difference(page, plain, await picture(page))).toBeGreaterThan(5);
-  await counter.uncheck();
-  await expect(page.getByText('Число 147 для примера')).toHaveCount(0);
+  await page.getByRole('radio', { name: /Конь b1/ }).tap();
   await page.waitForTimeout(400);
   expect(await difference(page, plain, await picture(page)), 'the plain piece comes back').toBeLessThan(0.5);
   await expectNoSidewaysScroll(page);
@@ -178,13 +194,12 @@ test('a piece whose file does not come: the message does not blame the phone, th
   await page.route(/\/knight-[^/]*\.js$/, (route) => route.abort());
   await page.goto('./#/pieces');
   await expect(page.getByText(/^Не удалось показать фигуру/)).toBeVisible();
-  await page.getByRole('radio', { name: 'Король' }).tap();
+  await page.getByRole('radio', { name: 'Король e1' }).tap();
   await expect(page.locator('canvas')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
   await expect(page.getByText(/^Не удалось показать фигуру/)).toHaveCount(0);
 });
 
 test('a counter that the graphics chip refuses: a message, and the plain piece goes on turning', async ({ page }) => {
-  test.skip(!testClock, NO_TEST_CLOCK);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     const { shaderSource } = WebGL2RenderingContext.prototype;
@@ -196,9 +211,9 @@ test('a counter that the graphics chip refuses: a message, and the plain piece g
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
   const start = await picture(page);
-  await page.getByRole('checkbox', { name: 'Счётчик StormTrack' }).check();
+  await page.getByRole('button', { name: 'Считать взятия этой фигуры' }).tap();
   await expect(page.getByText(/^Не удалось показать фигуру/)).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Счётчик StormTrack' }).uncheck();
+  await page.getByRole('button', { name: 'Больше не считать' }).tap();
   await expect(canvas).toHaveAttribute('data-state', 'ready');
   expect(await difference(page, start, await picture(page)), 'the plain piece is back').toBeLessThan(0.5);
   await swipe(page, 150, 0);
@@ -213,7 +228,7 @@ test('a phone without WebGL gets still pictures', async ({ page }) => {
   await expect(page.getByText(/не показывает объёмные фигуры/)).toBeVisible();
   await expect(page.getByText(/Крутите фигуру/)).toHaveCount(0);
   await expect(page.getByRole('img', { name: 'Конь, Белые' })).toHaveCSS('background-image', /svg/);
-  await page.getByRole('radio', { name: 'Король' }).tap();
+  await page.getByRole('radio', { name: 'Король e1' }).tap();
   await page.getByRole('radio', { name: 'Чёрные' }).tap();
   await expect(page.getByRole('img', { name: 'Король, Чёрные' })).toHaveCSS('background-image', /svg/);
   await expectNoSidewaysScroll(page);

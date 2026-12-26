@@ -1,3 +1,5 @@
+import { SKIN_CODE } from './skins.ts';
+
 // What the graphics chip runs. The picture is a small photo studio: a table that turns with the
 // piece, a large soft light at the front left, a narrow one at the right and one behind.
 
@@ -154,13 +156,16 @@ uniform float gain;
 out vec4 colour;
 ${STUDIO}
 ${look}
+${SKIN_CODE}
 void main() {
   Surface s = varnished(wood, early, late, gain, straight);
+  vec3 toEye = normalize(eye - place);
+  vec3 glow = clad(s, normalize(turn * s.up), toEye);
   adorn(s);
   if (wood.y < .0005) s = felt(wood, s.up);
   vec3 n = normalize(turn * s.up);
   float seen = dot(n, KEY) > 0. ? lit(place + normalize(facing) * .012, .014) : 0.;
-  colour = vec4(shine(s, n, normalize(eye - place), open, seen), 1);
+  colour = vec4(min(shine(s, n, toEye, open, seen) + glow, 1.), 1);
 }`;
 
 export const TABLE_POINTS = `${HEAD}
