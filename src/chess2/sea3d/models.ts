@@ -4,7 +4,8 @@
 
 import { add, ball, block, join, lathe, madeOf, moved, spun, type Shape, type Vec } from '../../ui/piece3d/shape.ts';
 import { STUFF } from '../world/stuff.ts';
-import { crystal, gold, rolled, stretched, tilted, turnedSmall } from '../world/variations.ts';
+import { gold, rolled, stretched, tilted, turnedSmall } from '../world/tools.ts';
+import { crystal } from '../world/variations.ts';
 
 const { PI, sin, cos, hypot } = Math;
 

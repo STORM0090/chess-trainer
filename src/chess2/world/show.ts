@@ -2,8 +2,8 @@
 // looks at it, calmly when nothing happens, and falls asleep when nobody has touched it for long.
 
 import { between, groundOf, kept, pinched, rayAt, turned, viewOf, type Camera, type Ray } from '../../ui/board3d/camera.ts';
-import { PIECES, shapeOf, type Piece } from '../../ui/piece3d/pieces.ts';
-import type { Vec } from '../../ui/piece3d/shape.ts';
+import { PIECES, type Piece } from '../../ui/piece3d/pieces.ts';
+import type { Shape, Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
 import { baseOf, cellOf, decorOf, floorOf, FOG, LAND, movesOf, nameOf, SCRIPT, TROOPS, type Man, type Sort, type Step, type TroopName } from './diorama.ts';
 import { createPicture, type Picture, type Puff, type Thing } from './picture.ts';
@@ -11,6 +11,7 @@ import { loadProps } from './props.ts';
 import { MARK } from './shaders.ts';
 import { mixed, STYLES, type Style, type StyleName } from './styles.ts';
 import { cellAt, isWet, middleOf, mountainsOf, WATER } from './terrain.ts';
+import { dressedShape } from './dressed.ts';
 import { VARIATIONS, variationShape } from './variations.ts';
 
 export type ShowState = 'ready' | 'unsupported' | 'failed';
@@ -97,7 +98,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   let ready = false;
   let broken = false;
   let props: Awaited<ReturnType<typeof loadProps>> | undefined;
-  let shapes: [Sort, Awaited<ReturnType<typeof shapeOf>>][] = [];
+  let shapes: [Sort, Shape][] = [];
 
   let camera = kept(START);
   let going: { from: Camera; at: number } | undefined;
@@ -234,7 +235,7 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
         hulls.push(x, z, bow[0] * (1 + sailing), bow[1] * (1 + sailing));
         return;
       }
-      const turn = (white ? 0 : Math.PI) + (TURN[baseOf(sort)] ?? 0);
+      const turn = (white || sort === 'k' ? 0 : Math.PI) + (TURN[baseOf(sort)] ?? 0);
       things.push({ shape: sort, x, y, z, size: SCALE, turn, white, seed: id / 20, ...more });
     };
 
@@ -639,8 +640,8 @@ export function openShow(canvas: HTMLCanvasElement, first: StyleName, events: Sh
   watchSize(canvas, resize, signal);
   Promise.all([
     loadProps(),
-    ...PIECES.map(async (name) => [name, await shapeOf(name, 'board')] as [Sort, Awaited<ReturnType<typeof shapeOf>>]),
-    ...VARIATIONS.map(async (name) => [name, await variationShape(name)] as [Sort, Awaited<ReturnType<typeof shapeOf>>]),
+    ...PIECES.map(async (name) => [name, await dressedShape(name)] as [Sort, Shape]),
+    ...VARIATIONS.map(async (name) => [name, await variationShape(name)] as [Sort, Shape]),
   ])
     .then(async ([models, ...pieces]) => {
       props = models;

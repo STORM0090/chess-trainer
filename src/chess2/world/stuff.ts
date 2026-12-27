@@ -28,4 +28,8 @@ export const STUFF = {
   pale: 18,
   /** What a shell has left of a tree. */
   coal: 19,
+  /** Dark wood let into a white piece, so it is known from above. On a black one it is the wood of the piece. */
+  inlay: 20,
+  /** The head of a bishop: the wood of the piece with a dark band along the cleft. */
+  mitre: 21,
 } as const;

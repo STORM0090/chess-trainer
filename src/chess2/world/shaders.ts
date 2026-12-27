@@ -303,10 +303,22 @@ void main() {
   bool light = own.y > .5 && own.y < 1.5, nobody = own.y > 1.5;
   float rough, glow = 0.;
   Surface s = Surface(vec3(.5), n, 0., 0., 0.);
-  if (stuff == ${STUFF.piece}) {
+  if (stuff == ${STUFF.piece} || stuff == ${STUFF.inlay} || stuff == ${STUFF.mitre}) {
     float grain = plank(wood, rough);
-    s.base = nobody ? mix(vec3(.17, .013, .011), vec3(.045, .005, .005), grain) * (1. - .14 * rough) : mix(light ? white : black, light ? white2 : black2, grain) * (1. - .14 * rough) * (light ? .62 : 1.);
     s.gloss = 1. - .3 * rough;
+    if (nobody) s.base = mix(vec3(.17, .013, .011), vec3(.045, .005, .005), grain);
+    else if (!light) s.base = mix(black, black2, grain);
+    else {
+      // Pale wood in the sun shows its stripes and not its shape. So the stripes are quiet, the folds are stained as on an
+      // old piece, and what turns away from the eye is darker: one part stands out from the next, and all from the meadow.
+      float fold = smoothstep(.35, .95, open), turned_ = 1. - max(dot(n, v), 0.);
+      s.base = mix(white, white2, .12 + .5 * grain) * .5 * mix(vec3(.3, .2, .13), vec3(1), fold) * (1. - .55 * turned_ * turned_);
+      float dark = stuff == ${STUFF.inlay} ? 1. : 0.;
+      // The cleft of the bishop: a slanted slab, see piece3d/pieces.ts.
+      if (stuff == ${STUFF.mitre}) dark = smoothstep(.078, .066, abs(dot(wood.xy - vec2(0, 1.13), vec2(.7776, -.6288)))) * smoothstep(-.05, -.03, dot(wood.xy - vec2(0, 1.13), vec2(.6288, .7776)));
+      s.base = mix(s.base, mix(vec3(.085, .03, .013), vec3(.03, .011, .006), grain), dark);
+    }
+    s.base *= 1. - .14 * rough;
   } else if (stuff <= ${STUFF.darkWood} || stuff == ${STUFF.bark}) {
     // Planks: fine fibres along the thing, and every one a little different.
     vec3 q = wood * 9.;
