@@ -68,8 +68,10 @@ async function turnOver(page: Page): Promise<void> {
     for (let turn = 0; turn < 6 && (await screw(page, n).isEnabled({ timeout: 1000 }).catch(() => false)); turn++) await page.keyboard.press('Enter');
     if (n < 4) await expect(screw(page, n)).toBeDisabled({ timeout: 60_000 });
   }
-  await expect(secret(page)).toHaveAttribute('data-flip', 'king', { timeout: 60_000 });
-  await button(page, 'Король: вытащить вверх').press('Enter');
+  // The king has the focus as soon as the last screw is out. On a slow machine the last press of the loop comes only then, and
+  // has pulled him already.
+  await expect(secret(page)).toHaveAttribute('data-flip', /^(king|sea)$/, { timeout: 60_000 });
+  await button(page, 'Король: вытащить вверх').press('Enter', { timeout: 5000 }).catch(() => undefined);
   await expect(secret(page)).toHaveAttribute('data-flip', 'sea', { timeout: 90_000 });
 }
 
