@@ -1387,9 +1387,10 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
 - **Two times moved against the storyboard.** The words I, HATE, CHESS hit the wall at 2.30, 2.47 and 2.66 (2.20, 2.38, 2.56
   before), because the title before them needs 0.6 s to be read. The watch runs from 1.08 to 3.21 (1.40 to 3.53 before): it
   stops, and is seen to have stopped, before the pawns come. It still runs for exactly 2.13 s.
-- **The letter A.** Two shapes were drawn and read by a machine at 384 px: a pointed opening with a lightning bolt as the
-  crossbar was read as an A in 6 of 6 pictures, the one with a straight foot in none, without the bolt in 4 of 6. The bolt
-  stays (`docs/mockups/intro-logo-a.png`).
+- **The letter A.** Two shapes were drawn (`docs/mockups/intro-logo-a.png`) and given to a text recognition in rows of
+  letters that are no word, so the neighbours gave no hint. The pointed opening with a lightning bolt as its crossbar was
+  read as an A in 6 of 6 pictures, the one whose crossbar is cut in two by the bolt in none, an ordinary A of the same
+  letters in 4 of 6. So the first one is used. On a screen of 384 px the name is 318 px wide.
 - **Flashes are counted.** The first version of the rewind made six flashes within a second over a quarter of the picture;
   three are allowed (WCAG 2.3.1). Now it loses its light on the way back. The king on the lathe flickered with every turn
   of his shape; now he gets brighter once. The words come out of the shade and light up when they hit; the letters of the
@@ -1408,9 +1409,10 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
 - **Size.** Precache 1192 of 1200 KiB with the address of the preview, start-up scripts 106.8 of 130 kB. The intro has three
   files of its own (112 KiB); with the models it shares with Chess 2 and the 3D board, 189 KiB gzipped are loaded, and only
   when it is opened. There are 8 KiB left for stage 3, enough for a trigger and two buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
-- **Found on the way, not changed:** the skin of `krakenArm()` in `src/chess2/sea3d/models.ts` is wound against its normals.
-  The intro turns it round for itself. Whether the arms look wrong on the 3D sea map, which hides back sides too, is
-  for the branch `chess2` to look at.
+- **Found on the way, not changed:** in `src/chess2/sea3d/models.ts` 728 of the 5948 faces of `krakenArm()`, its skin, are
+  wound against their normals; no other model of the sea map is built like that. The intro turns them round for itself. The
+  3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it should show the inside of the arms: read in the
+  code, not looked at. For the branch `chess2`.
 
 ## Known open points
 
