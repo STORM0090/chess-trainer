@@ -97,6 +97,7 @@ and `docs/archive/` only for the topic at hand, by section or grep, never whole.
 - `npm run chess2:selfplay -- --games 300 --banners 30,20 --pairs 3-3`: matches of the bots of Chess 2 (`docs/CHESS2.md`, section 8)
 - `npm run chess2:sea -- --games 160 --skills 3-3`: battles of the bots on the big sea map of Chess 2 (`docs/CHESS2.md`, section 11)
 - `npm run chess2:levels -- --level 1 --games 800`: battles of the bots on a level of the campaign of Chess 2 (`docs/CHESS2-LEVELS.md`, section 7)
+- `npm run intro:wav`: the sound of the launch intro as WAV files in `.cache/intro/wav/` (`docs/INTRO.md`)
 - `npm run build:puzzles`: rebuild `content/puzzles/` from the Lichess archive in `.cache/lichess/`
 - `npm run build:openings`: rebuild `content/openings/book.json` from the files in `.cache/openings/`
 - `npm run build:pieces`: rebuild the flat piece sets in `content/styles/` (loads the sources of lila into `.cache/pieces/`)

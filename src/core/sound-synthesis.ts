@@ -9,7 +9,7 @@
 // wooden bar struck with a soft mallet: a tone and a faint fourth-octave partial.
 // The tones stay above 200 Hz: a phone speaker hardly plays anything lower.
 
-import type { MoveSound } from './move-sound';
+import type { MoveSound } from './move-sound.ts';
 
 /** The badges of the game review that have a sound; the others keep the sound of the move. */
 export const BADGE_SOUND_NAMES = ['brilliant', 'only', 'inaccuracy', 'mistake', 'blunder', 'missedMate', 'missedWin'] as const;
