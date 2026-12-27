@@ -55,8 +55,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,txt}'],
-        // The engine (1.9 MB) and the hidden mode are cached on first use instead of on install.
-        globIgnores: ['engine/**', 'assets/[Cc]hess2*'],
+        // The engine (1.9 MB) and the hidden mode are cached on first use instead of on install,
+        // the launch intro not at all.
+        globIgnores: ['engine/**', 'assets/[Cc]hess2*', 'assets/[Ii]ntro*'],
         // The root app's scope also covers /preview/<branch>/. Without this, the first visit
         // to a preview would be answered with the root app's cached index.html.
         navigateFallbackDenylist: [/\/preview\//],
@@ -80,12 +81,12 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // Whatever the parts of the hidden mode share gets a name of theirs too, so it stays out of the
-        // files that are installed for offline use.
-        chunkFileNames: ({ name, moduleIds }) =>
-          moduleIds.some((id) => /\/src\/(chess2|i18n\/chess2)/.test(id.replaceAll('\\', '/'))) && !/^chess2/i.test(name)
-            ? 'assets/chess2-[name]-[hash].js'
-            : 'assets/[name]-[hash].js',
+        // Whatever the parts of the hidden mode or of the launch intro share gets a name of theirs too, so
+        // it stays out of the files that are installed for offline use.
+        chunkFileNames: ({ name, moduleIds }) => {
+          const owner = ['intro', 'chess2'].find((part) => moduleIds.some((id) => new RegExp(`/src/(i18n/)?${part}`).test(id.replaceAll('\\', '/'))));
+          return owner && !name.toLowerCase().startsWith(owner) ? `assets/${owner}-[name]-[hash].js` : 'assets/[name]-[hash].js';
+        },
       },
     },
   },

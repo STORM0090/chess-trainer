@@ -34,6 +34,7 @@ const EndingsScreen = lazyScreen(() => import('./ui/screens/EndingScreen').then(
 const EndingScreen = lazyScreen(() => import('./ui/screens/EndingScreen').then((file) => file.EndingScreen));
 /** The hidden mode: only previews and test builds have it. */
 const Chess2 = lazyScreen(() => import('./chess2/Chess2').then((file) => file.Chess2));
+const Intro = lazyScreen(() => import('./intro/Intro').then((file) => file.Intro));
 const PuzzleTestScreen = lazyScreen(() => import('./ui/screens/PuzzleTestScreen').then((file) => file.PuzzleTestScreen));
 
 function useRoute(): Route {
@@ -171,6 +172,15 @@ export function App() {
       <>
         <PwaNotice />
         <Chess2 place={route.name} />
+      </>
+    );
+  }
+  // The launch intro is not finished either: it is only looked at in previews.
+  if (TRIAL && route.name === 'intro') {
+    return (
+      <>
+        <PwaNotice />
+        <Intro />
       </>
     );
   }
