@@ -1,10 +1,36 @@
-// The big sea map of Chess 2, for the browser tests: where its cells are on the page, and how to touch them.
+// The sea maps of Chess 2, for the browser tests: where their cells are on the page, and how to touch them.
 // It is drawn without a graphics card here, so the tests ask for calm: then a picture is drawn only when something changes.
 
 import type { Page } from '@playwright/test';
 import { cellNamed } from '../src/chess2/sea/map.ts';
-import { cellUnder, placeOf, type Eye } from '../src/chess2/sea3d/camera.ts';
+import type { AnyRecord } from '../src/chess2/sea/record.ts';
+import { cameraFor, type Camera, type Eye } from '../src/chess2/sea3d/camera.ts';
+import { databaseName } from './helpers.ts';
 import { expect } from './test.ts';
+
+export const DATABASE = `${databaseName}#chess2-sea`;
+const BIG = cameraFor({ width: 20, height: 25 });
+
+/** Puts a saved battle where the app looks for it: "current" is that on the big map. The page must have been opened before. */
+export async function saveBattle(page: Page, record: AnyRecord, key: 'current' | 'campaign' = 'current'): Promise<void> {
+  await page.evaluate(
+    ([name, value, place]) =>
+      new Promise<void>((done, fail) => {
+        const opening = indexedDB.open(name as string);
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const tx = db.transaction('game', 'readwrite');
+          tx.objectStore('game').put(value, place as string);
+          tx.oncomplete = () => {
+            db.close();
+            done();
+          };
+        };
+      }),
+    [DATABASE, record, key] as const,
+  );
+}
 
 export const canvas = (page: Page) => page.locator('.deep-canvas');
 export const words = (page: Page) => page.locator('.sea-words');
@@ -27,7 +53,7 @@ export async function rested(page: Page): Promise<Eye> {
 }
 
 /** Where all these cells are on the page; those that are not in the picture are left out. */
-export async function places(page: Page, cells: readonly number[]): Promise<{ cell: number; x: number; y: number }[]> {
+export async function places(page: Page, cells: readonly number[], { placeOf, cellUnder }: Camera = BIG): Promise<{ cell: number; x: number; y: number }[]> {
   const eye = await rested(page);
   const box = await canvas(page).boundingBox();
   if (!box) throw new Error('No canvas');
@@ -41,8 +67,8 @@ export async function places(page: Page, cells: readonly number[]): Promise<{ ce
   });
 }
 
-export async function tap(page: Page, name: string): Promise<void> {
-  const [place] = await places(page, [cellNamed(name)]);
+export async function tap(page: Page, name: string, camera: Camera = BIG): Promise<void> {
+  const [place] = await places(page, [cellNamed(name)], camera);
   if (!place) throw new Error(`${name} is not in the picture`);
   await page.touchscreen.tap(place.x, place.y);
 }

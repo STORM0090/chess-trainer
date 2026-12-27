@@ -9,12 +9,11 @@ import type { State } from '../src/chess2/sea/state.ts';
 import { seededRandom } from '../shared/bot/policy.ts';
 import { expect, test } from './test.ts';
 import { databaseName, expectNoSidewaysScroll, testClock, watchForErrors } from './helpers.ts';
-import { button, calmly, canvas, drawn, rested, tap, words } from './sea.ts';
+import { button, calmly, canvas, DATABASE, drawn, rested, saveBattle, tap, words } from './sea.ts';
 
 // Battles on the big sea map of the hidden mode; the map itself is in chess2-sea3d.spec.ts. Only previews and test builds have it.
 
 const ADDRESS = './#/chess2/sea';
-const DATABASE = `${databaseName}#chess2-sea`;
 
 // The map is drawn without a graphics card here, which is slow on a busy machine.
 test.describe.configure({ timeout: 120_000 });
@@ -28,27 +27,6 @@ test.beforeEach(async ({ page }, info) => {
 
 const status = (page: Page) => page.locator('.sea-turn');
 const journal = (page: Page) => page.locator('.duel-journal li');
-
-/** Puts a saved battle where the app looks for it. The page must have been opened before. */
-async function saveBattle(page: Page, record: SeaRecord): Promise<void> {
-  await page.evaluate(
-    ([name, value]) =>
-      new Promise<void>((done, fail) => {
-        const opening = indexedDB.open(name as string);
-        opening.onerror = () => fail(opening.error);
-        opening.onsuccess = () => {
-          const db = opening.result;
-          const tx = db.transaction('game', 'readwrite');
-          tx.objectStore('game').put(value, 'current');
-          tx.oncomplete = () => {
-            db.close();
-            done();
-          };
-        };
-      }),
-    [DATABASE, record] as const,
-  );
-}
 
 /** Two bots play until the player can give such an order at the start of a turn. */
 function battleBefore(wanted: (one: Order, state: State) => boolean, beast = false): { record: SeaRecord; state: State; order: Order } {
