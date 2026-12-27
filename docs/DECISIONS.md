@@ -1367,6 +1367,8 @@ are looked at again after the owner has played levels 1 and 2, and go if it is t
 - **Progress is read from the journal**, there is no second place that could disagree with it: a level is open when the one before it was won, "Полегче" is there while the last two
   battles of the level were lost. The journal of the sea keeps every battle.
 - **Two saved battles side by side**, one of the campaign and one on the big map, under two keys of the same store. The database keeps its version, old battles and the journal stay.
+- **An order is safe as soon as it is seen.** The database was asked to save and then waited for answers; a page that went away in the same moment took the order with it (9 of 24 times in
+  a test that reloads at once, 0 of 24 now that the transaction is told to finish, `tx.commit()`). This was so before the campaign too; a test in CI came upon it.
 - **A level that is changed later** gets another `edition`: a battle that was going on is given up with the usual notice, the journal stays.
 - **The first picture of a level has the ship in it**, unlike that of the big map: on this map the sea is what is new.
 - **File names.** What the pages of Chess 2 share is named by the bundler after one of the files. Two style sheets had got names without "chess2" and were on the way into the files that

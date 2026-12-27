@@ -61,8 +61,10 @@ export async function loadCampaign(): Promise<{ game: unknown; journal: LevelEnt
 export async function saveSea(game: AnyRecord, entry?: AnyEntry): Promise<void> {
   const db = await database();
   const tx = db.transaction(['game', 'journal'], 'readwrite');
-  await Promise.all([tx.objectStore('game').put(game, isOfLevel(game) ? CAMPAIGN : CURRENT), entry && tx.objectStore('journal').put(entry)]);
-  await tx.done;
+  const puts = [tx.objectStore('game').put(game, isOfLevel(game) ? CAMPAIGN : CURRENT), entry && tx.objectStore('journal').put(entry)];
+  // Without waiting for the answers: whoever closes the app right after an order would lose that order.
+  tx.commit();
+  await Promise.all([...puts, tx.done]);
 }
 
 export async function saveArmy(army: number[]): Promise<void> {

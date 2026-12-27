@@ -121,6 +121,30 @@ test('a battle on the sea map is played by touch, survives a reload, is given up
   expect(problems, 'errors in the browser console').toEqual([]);
 });
 
+test('the last order is kept, even when the page goes away in the same moment', async ({ page }) => {
+  await page.goto(ADDRESS);
+  // Without the order to the database not to wait, more than one time in three was lost.
+  for (let round = 0; round < 4; round++) {
+    if (round > 0) await button(page, 'Новая битва').tap();
+    await button(page, 'В бой').tap();
+    await button(page, 'Сдаться').tap();
+    await expect(button(page, 'Да, сдаюсь')).toBeVisible();
+    await Promise.all([
+      page.waitForEvent('load'),
+      page.evaluate((old) => {
+        new MutationObserver((_, watcher) => {
+          if (document.querySelectorAll('.duel-journal li').length === old) return;
+          watcher.disconnect();
+          location.reload();
+        }).observe(document.body, { childList: true, subtree: true });
+        [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Да, сдаюсь')?.click();
+      }, round),
+    ]);
+    await expect(status(page)).toHaveText('Победил бот');
+    await expect(journal(page)).toHaveCount(round + 1);
+  }
+});
+
 test('up to three officers are changed for variations, and the army is offered again', async ({ page }) => {
   const problems = watchForErrors(page);
   await page.goto(ADDRESS);
