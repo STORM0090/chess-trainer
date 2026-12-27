@@ -45,6 +45,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the lever and the look (stage 3) | The merge of M13 and T2, the haze that opens in a round front, no flat map, how the king falls, the two doors, what stays out of the trainer |
 | Chess 2, the turned board (prototype) | Why nothing of it exists before the mate, how two boards become one, how the pieces fall, what is computed when |
 | Chess 2, the campaign and level 1 | How one sheet holds maps of any size, what a level is, how a battle of it is saved, the medal, "Полегче", why the numbers differ from the model |
+| The launch intro, stage 1 | Flashes, times that moved, the letter A, how fine the picture is, what is loaded when |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1375,6 +1376,41 @@ are looked at again after the owner has played levels 1 and 2, and go if it is t
   are installed with the trainer; `npm run check:size` found it. The files are called `chess2-battle.ts` and `Chess2Campaign.tsx` for that reason.
 - **The cache of Chess 2 on the device holds 70 files instead of 30.** One version has about 30 now, so the first files were thrown out while the last ones came in.
 - **Size.** Precache 1190.4 of 1200 KiB, start-up scripts 106.6 of 130 kB, Chess 2 524.7 KiB. Limits unchanged.
+
+## The launch intro, stage 1
+
+The plan, the times and the rules are in `docs/INTRO.md`. The owner approved plan and storyboard on 2026-12-27 with five
+corrections: the lower part of the king in the logo must be read as an A, CHESS TRAINER is as big as CHESS 2 and the window
+opens on it, the king of the horde is the same white grump, short version first and the long one once after the find, GRAND
+THEFT ROOK stays and goes with one line. The following was decided while building (2026-12-28).
+
+- **Two times moved against the storyboard.** The words I, HATE, CHESS hit the wall at 2.30, 2.47 and 2.66 (2.20, 2.38, 2.56
+  before), because the title before them needs 0.6 s to be read. The watch runs from 1.08 to 3.21 (1.40 to 3.53 before): it
+  stops, and is seen to have stopped, before the pawns come. It still runs for exactly 2.13 s.
+- **The letter A.** Two shapes were drawn and read by a machine at 384 px: a pointed opening with a lightning bolt as the
+  crossbar was read as an A in 6 of 6 pictures, the one with a straight foot in none, without the bolt in 4 of 6. The bolt
+  stays (`docs/mockups/intro-logo-a.png`).
+- **Flashes are counted.** The first version of the rewind made six flashes within a second over a quarter of the picture;
+  three are allowed (WCAG 2.3.1). Now it loses its light on the way back. The king on the lathe flickered with every turn
+  of his shape; now he gets brighter once. The words come out of the shade and light up when they hit; the letters of the
+  title and the white horses go into the shade right before the lens (the horses alone made four flashes on a monitor). Now
+  there are at most three whole ones in both shapes and both versions. The count takes a moving edge for a flash too, so it
+  is stricter than needed.
+- **The picture follows the sound**, never the other way round: the clock is that of the speaker. If the phone is too slow,
+  the scene is drawn with fewer points (down to 40 percent), and no picture waits. Before the start the eight heaviest
+  moments are drawn unseen and timed.
+- **The sound is computed in a worker** when the page opens, about two seconds on the PC, instead of being stored: the code
+  of all instruments is 22 KiB, a recording would be over 200.
+- **No new dependency**, no sample, no font. ffmpeg was already on the owner's PC and was only used to look at the draft.
+- **Every caption is whole as long as it is read**, on ten shapes of screen from a phone upright to a phone on its side, with
+  the bars of a browser and without them. The captions are placed by the edges of the picture (`edgesAt` in `view.ts`), and a
+  test checks each letter: before it, a monitor cut THE ROOOOK! and CHESS 2, and a tablet GENGHIS KHAN.
+- **Size.** Precache 1192 of 1200 KiB with the address of the preview, start-up scripts 106.8 of 130 kB. The intro has three
+  files of its own (112 KiB); with the models it shares with Chess 2 and the 3D board, 189 KiB gzipped are loaded, and only
+  when it is opened. There are 8 KiB left for stage 3, enough for a trigger and two buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
+- **Found on the way, not changed:** the skin of `krakenArm()` in `src/chess2/sea3d/models.ts` is wound against its normals.
+  The intro turns it round for itself. Whether the arms look wrong on the 3D sea map, which hides back sides too, is
+  for the branch `chess2` to look at.
 
 ## Known open points
 
