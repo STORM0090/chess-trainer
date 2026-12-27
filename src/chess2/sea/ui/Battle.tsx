@@ -11,12 +11,12 @@ import { KNIGHT, KRAKEN, PAWN, PROMOTIONS, kindOf } from '../kinds';
 import { kingCell, nameOf } from '../map';
 import { attacks, isFarLeap, isInCheck, reach } from '../moves';
 import { END, countWinner, isSafe, landingsOf, ordersOf, type Order } from '../play';
-import { ORDERS, SIEGE, passengersOf, pieceAt, type Piece, type State } from '../state';
+import { ORDERS, passengersOf, pieceAt, type Piece, type State } from '../state';
 import { Omen } from './Omen';
 import type { MarkKind, Marked } from './marks';
 import { signUrl } from './signs';
 import type { Game } from './chess2-battle';
-import { cardOf, groundText, pieceName, raidText } from './words';
+import { cardOf, groundText, pieceName, raidText, siegeText } from './words';
 import './sea.css';
 
 const SeaBoard3d = lazyScreen(() => import('../../sea3d/Chess2Board3d').then((file) => file.SeaBoard3d));
@@ -154,8 +154,7 @@ export function Battle({ game, give, surrender, failed, retry, children }: Battl
     if (view.beast?.marks.length) warnings.push(fmt(sea.kraken.soon, { cell: nameOf(view.beast.at) }));
     const raid = raidText(view);
     if (raid) warnings.push(raid);
-    if (view.siege[1] > 0) warnings.push(fmt(sea.siegeFoe, { n: view.siege[1], last: SIEGE }));
-    if (view.siege[0] > 0) warnings.push(fmt(sea.siegeOwn, { n: view.siege[0], last: SIEGE }));
+    for (const side of [1, 0] as const) if (view.siege[side] > 0) warnings.push(siegeText(side, view.siege[side]));
     if (view.round < dawn && view.round >= dawn - SOON) warnings.push(fmt(sea.dawnSoon, { n: dawn }));
     if (view.round > last - 2 * SOON) warnings.push(fmt(sea.countSoon, { last, who: countWinner(view) === 0 ? sea.leader.you : sea.leader.bot }));
   }

@@ -1,6 +1,7 @@
 // What is open in the campaign, and how its battles are kept.
 
 import { describe, expect, it } from 'vitest';
+import { siegeText } from '../src/chess2/sea/ui/words';
 import { seededRandom } from '../shared/bot/policy.ts';
 import { CLASSIC, withOfficer } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
@@ -118,5 +119,14 @@ describe('the texts of the campaign', () => {
       expect(words?.fresh).toBeTruthy();
       if (levelOf(number)) expect([words?.danger, words?.advice, words?.medal].every(Boolean)).toBe(true);
     }
+  });
+});
+
+describe('a castle that is held', () => {
+  it('is told in turns in a row, which nobody takes for pieces', () => {
+    expect(siegeText(0, 1)).toBe('Вы держите замок врага уже 1 ход. Продержитесь ещё 2 хода подряд, и победа.');
+    expect(siegeText(0, 2)).toBe('Вы держите замок врага уже 2 хода подряд. Продержитесь ещё 1 ход, и победа.');
+    expect(siegeText(1, 1)).toBe('Враг держит ваш замок уже 1 ход. Ещё 2 хода подряд, и он победит! Выбейте его.');
+    expect(siegeText(1, 2)).toBe('Враг держит ваш замок уже 2 хода подряд. Ещё 1 ход, и он победит! Выбейте его.');
   });
 });
