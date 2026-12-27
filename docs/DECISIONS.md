@@ -44,6 +44,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the whole sea map in 3D | How 500 cells stay within reach of a finger, how the phone rests, what the bot matches say after the change of the fog, how the haze keeps its secrets |
 | Chess 2, the lever and the look (stage 3) | The merge of M13 and T2, the haze that opens in a round front, no flat map, how the king falls, the two doors, what stays out of the trainer |
 | Chess 2, the turned board (prototype) | Why nothing of it exists before the mate, how two boards become one, how the pieces fall, what is computed when |
+| Chess 2, the campaign and level 1 | How one sheet holds maps of any size, what a level is, how a battle of it is saved, the medal, "Полегче", why the numbers differ from the model |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1344,6 +1345,34 @@ result and the review, never again after the first find. Decided while building:
   browsers were drawing; the cause is not proven, and it did not happen again.
 - **"Для проверки: забыть вход"** at the end of the first page of Chess 2, so that the scene can be seen again. It must go before a release.
 - **Size.** Precache 1190.2 of 1200 KiB with `main` taken in, start-up scripts 106.5 of 130 kB, Chess 2 504.7 KiB. The owner allowed 1500 KiB for the precache if it is needed; it was not.
+
+## Chess 2, the campaign and level 1
+
+Built on 2026-12-27 on the owner's word of the same day: all proposals of `docs/CHESS2-LEVELS.md` accepted, stage 1 only. Two reservations of the owner: coins and camps
+are looked at again after the owner has played levels 1 and 2, and go if it is too much again; CC0 models may be downloaded, with source and licence in
+`THIRD_PARTY_NOTICES.md` (stage 1 needed none). Decided while building:
+
+- **One sheet for all maps.** The numbers of the cells stay those of a sheet of 20×25; a smaller map lies in its lower left corner, and what is outside is `BEYOND`, a ground
+  that nobody enters and both sides know. So cell names, saved orders and the tests of the big map stay as they are. Only what is drawn or stored by area (haze, marks, feet) counts the
+  cells of its own map, `plotOf`.
+- **A level is data** (`src/chess2/sea/levels/`): a drawing like the one in the document, the rounds, the army and the errors of the bot, the reward, the test for the medal. The lot
+  only turns the map over from left to right.
+- **The same rules for both.** The big map and the level go through the same functions with another `Field` (maps, rounds, lives of the kraken, who gets a new ship). Checked with 320
+  battles of the bots on the big map before and after: the detailed reports are the same in everything but the time.
+- **The order of the pieces** is the same on both maps of a level (officers, pawns, ship). The model outside the repository numbered them by cells. That changes which of two equal
+  orders a bot takes, and with it some shares by up to ten wins; with the numbers of the model 30 of 30 battles are the same, order by order.
+- **The medal needs a victory.** The document did not say so. Otherwise one could drive the kraken away and give up.
+- **"Полегче" is more than no look at the answer.** With that alone the weakest bot in the place of the player won 55 % instead of 48 %. Now one order in three is any legal order
+  (`whims`): 48 % become 72 %, and for the Boatswain 68 % become 84 %.
+- **Progress is read from the journal**, there is no second place that could disagree with it: a level is open when the one before it was won, "Полегче" is there while the last two
+  battles of the level were lost. The journal of the sea keeps every battle.
+- **Two saved battles side by side**, one of the campaign and one on the big map, under two keys of the same store. The database keeps its version, old battles and the journal stay.
+- **A level that is changed later** gets another `edition`: a battle that was going on is given up with the usual notice, the journal stays.
+- **The first picture of a level has the ship in it**, unlike that of the big map: on this map the sea is what is new.
+- **File names.** What the pages of Chess 2 share is named by the bundler after one of the files. Two style sheets had got names without "chess2" and were on the way into the files that
+  are installed with the trainer; `npm run check:size` found it. The files are called `chess2-battle.ts` and `Chess2Campaign.tsx` for that reason.
+- **The cache of Chess 2 on the device holds 70 files instead of 30.** One version has about 30 now, so the first files were thrown out while the last ones came in.
+- **Size.** Precache 1190.4 of 1200 KiB, start-up scripts 106.6 of 130 kB, Chess 2 524.7 KiB. Limits unchanged.
 
 ## Known open points
 
