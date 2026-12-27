@@ -34,6 +34,7 @@
     "bot:calibrate": "node scripts/bot-calibrate.ts",
     "chess2:selfplay": "node scripts/chess2-selfplay.ts",
     "chess2:sea": "node scripts/chess2-sea.ts",
+    "chess2:levels": "node scripts/chess2-levels.ts",
     "count:traps": "node scripts/count-traps.ts"
   },
   "dependencies": {
