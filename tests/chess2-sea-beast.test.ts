@@ -26,7 +26,7 @@ describe('the kraken', () => {
     const head = up.pieces.find((piece) => piece?.kind === KRAKEN);
     expect(head).toMatchObject({ owner: 1, id: up.beast?.id });
     expect(distance(head?.at as number, cellNamed('b9'))).toBe(1);
-    expect(up.beast?.marks).toEqual(armsAt(head?.at as number));
+    expect(up.beast?.marks).toEqual(armsAt(up.map, head?.at as number));
     // Nothing is lost yet, and the player sees the head and all the marked cells.
     expect(at(up, 'b9')?.kind).toBe(FRIGATE);
     const view = viewFor(up, 0);
@@ -84,7 +84,7 @@ describe('the kraken', () => {
     const state = scene([`0:${KNIGHT} e9`, `0:${KNIGHT} d8`]);
     state.pieces.push({ id: state.pieces.length, owner: 1, kind: KRAKEN, at: cellNamed('c8'), ship: 0, frozen: 0, rest: 0, done: false, held: false });
     state.board[cellNamed('c8')] = state.pieces.length - 1;
-    state.beast = { at: cellNamed('c8'), hits: 0, rest: 0, marks: armsAt(cellNamed('c8')), id: state.pieces.length - 1 };
+    state.beast = { at: cellNamed('c8'), hits: 0, rest: 0, marks: armsAt(state.map, cellNamed('c8')), id: state.pieces.length - 1 };
     const after = give(state, 'go:e9-c8');
     expect(at(after, 'e9')?.kind).toBe(KNIGHT);
     expect(after.beast?.hits).toBe(1);
@@ -97,7 +97,7 @@ describe('the kraken', () => {
     if (frozen) frozen.frozen = 2;
     state.board[cell] = state.pieces.length;
     state.pieces.push({ id: state.pieces.length, owner: 1, kind: KRAKEN, at: cell, ship: 0, frozen: 0, rest: 0, done: false, held: false });
-    state.beast = { at: cell, hits: 0, rest: 0, marks: armsAt(cell), id: state.pieces.length - 1 };
+    state.beast = { at: cell, hits: 0, rest: 0, marks: armsAt(state.map, cell), id: state.pieces.length - 1 };
     const after = give(state, 'end');
     expect([at(after, 'd8'), at(after, 'd9')]).toEqual([undefined, undefined]);
     expect(at(after, 'd7')?.kind).toBe(KNIGHT);

@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fmt } from '../../i18n';
 import { sea } from '../../i18n/chess2-sea.ru';
-import { HEIGHT, WIDTH } from '../sea/map';
+import { cellOf, landOf, topOf } from '../sea/map';
 import type { Happening, State } from '../sea/state';
 import type { Marked } from '../sea/ui/marks';
 import { drawSmallMap } from '../sea/ui/small-map';
 import { openBoard, type Board3d, type BoardState } from './board';
-import { outlineOf, type Eye } from './camera';
+import { cameraFor, type Eye } from './camera';
 import './Chess2Board3d.css';
 
 const words = sea.deep;
@@ -30,6 +30,9 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoard
   const look = useRef<{ eye: Eye; aspect: number }>(undefined);
   const latest = useRef({ view, onTap });
   latest.current = { view, onTap };
+  // It stays the same for the whole battle.
+  const map = landOf(view.map);
+  const camera = useMemo(() => cameraFor(map), [map]);
   const [state, setState] = useState<BoardState | 'loading'>('loading');
   const [speed, setSpeed] = useState<number>();
   const [above, setAbove] = useState(false);
@@ -37,13 +40,13 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoard
   const [tries, setTries] = useState(0);
 
   const drawSmall = (now: State) => {
-    if (small.current && look.current) drawSmallMap(small.current, now, outlineOf(look.current.eye, look.current.aspect));
+    if (small.current && look.current) drawSmallMap(small.current, now, camera.outlineOf(look.current.eye, look.current.aspect));
   };
 
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
-    const opened = openBoard(element, {
+    const opened = openBoard(element, map, {
       tell: setState,
       speed: setSpeed,
       looked: (eye, aspect) => {
@@ -60,7 +63,7 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoard
       opened.close();
       board.current = undefined;
     };
-  }, [tries]);
+  }, [tries, map]);
 
   useEffect(() => {
     board.current?.put({ view, marks }, happened);
@@ -103,16 +106,16 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoard
         <canvas
           class="deep-small"
           ref={small}
-          width={WIDTH * 8}
-          height={HEIGHT * 8}
+          width={map.width * 8}
+          height={map.height * 8}
           role="img"
           aria-label={words.small}
           // A click and not a press: otherwise a finger near its edge also pushes the button beside it.
           onClick={(event) => {
             const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-            const column = Math.floor(((event.clientX - left) / width) * WIDTH);
-            const row = Math.floor(((event.clientY - top) / height) * HEIGHT);
-            if (column >= 0 && row >= 0 && column < WIDTH && row < HEIGHT) board.current?.goTo(row * WIDTH + column);
+            const column = Math.floor(((event.clientX - left) / width) * map.width);
+            const row = Math.floor(((event.clientY - top) / height) * map.height);
+            if (column >= 0 && row >= 0 && column < map.width && row < map.height) board.current?.goTo(cellOf(column, topOf(map) + row));
           }}
         />
         <button type="button" class="deep-button" disabled={!ready} onClick={() => board.current?.whole()}>

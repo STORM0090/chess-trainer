@@ -2,16 +2,17 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '../shared/bot/policy.ts';
-import { randomArmy } from '../src/chess2/sea/army.ts';
+import { CLASSIC, randomArmy } from '../src/chess2/sea/army.ts';
 import { playTurn } from '../src/chess2/sea/bot.ts';
 import { shown, viewFor } from '../src/chess2/sea/fog.ts';
 import { BASTION, FRIGATE, FROST, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, SIREN, THUNDERER } from '../src/chess2/sea/kinds.ts';
-import { BRIDGE, BUSH, cellNamed, HEIGHT, LAND, UNKNOWN, WIDTH, xOf, yOf } from '../src/chess2/sea/map.ts';
+import { BEYOND, BRIDGE, BUSH, cellNamed, cellsOf, HEIGHT, LAND, landOf, plotOf, seaMap, UNKNOWN, yOf, type SeaMap } from '../src/chess2/sea/map.ts';
+import { levelOf, type Level } from '../src/chess2/sea/levels/index.ts';
 import { newBattle, parseOrder, play } from '../src/chess2/sea/play.ts';
 import type { Happening, State } from '../src/chess2/sea/state.ts';
 import type { Marked } from '../src/chess2/sea/ui/marks.ts';
 import { openBoard, type Board3d } from '../src/chess2/sea3d/board.ts';
-import { cellAt, placeOf, type Eye } from '../src/chess2/sea3d/camera.ts';
+import { cameraFor, type Camera, type Eye } from '../src/chess2/sea3d/camera.ts';
 import { discreet, playOf } from '../src/chess2/sea3d/timeline.ts';
 import { FULL, SPOTS } from '../src/chess2/world/haze.ts';
 import type { Moment, Thing } from '../src/chess2/world/picture.ts';
@@ -71,9 +72,15 @@ let eye: Eye;
 let speeds: (number | undefined)[];
 let taps: number[];
 let told: Promise<string>;
+/** The map the board was opened with. */
+let land: SeaMap;
+let camera: Camera;
+const cellAt = (x: number, z: number): number => camera.cellAt(x, z);
+const placeOf = (from: Eye, aspect: number, cell: number): [number, number] => camera.placeOf(from, aspect, cell);
 
 /** A new board on a new canvas; the time begins again. */
-const openNew = (): void => {
+const openNew = (map: SeaMap = seaMap(false)): void => {
+  [land, camera] = [map, cameraFor(map)];
   [now, frames, handlers, calm, canvas.dataset, speeds, taps] = [1000, [], new Map(), false, {}, [], []];
   seen.draws.length = 0;
   seen.haze = new Uint8Array();
@@ -91,19 +98,29 @@ const openNew = (): void => {
   vi.stubGlobal('ResizeObserver', Watcher);
   let tell: (state: string) => void;
   told = new Promise((done) => (tell = done));
-  board = openBoard(canvas as unknown as HTMLCanvasElement, { tell: (state) => tell(state), speed: (count) => void speeds.push(count), looked: (next) => (eye = next), tap: (cell) => void taps.push(cell) });
+  board = openBoard(canvas as unknown as HTMLCanvasElement, land, { tell: (state) => tell(state), speed: (count) => void speeds.push(count), looked: (next) => (eye = next), tap: (cell) => void taps.push(cell) });
 };
-beforeEach(openNew);
+beforeEach(() => openNew());
 afterEach(() => {
   board.close();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-const show = (state: State, happened: readonly Happening[] = [], marks: Marked[] = []): void => board.put({ view: viewFor(state, 0), marks }, happened);
+const show = (state: State, happened: readonly Happening[] = [], marks: Marked[] = []): void => {
+  // The lot has turned the map over: every battle has a board of its own.
+  if (landOf(state.map) !== land) {
+    board.close();
+    openNew(landOf(state.map));
+  }
+  board.put({ view: viewFor(state, 0), marks }, happened);
+};
 /** All spots of the haze over a cell, 1 where it is thickest. */
 const hazeOver = (cell: number): number[] =>
-  Array.from({ length: SPOTS * SPOTS }, (_, i) => (seen.haze[((yOf(cell) * SPOTS + Math.floor(i / SPOTS)) * WIDTH * SPOTS + xOf(cell) * SPOTS + (i % SPOTS)) * 4] ?? 0) / FULL);
+  Array.from({ length: SPOTS * SPOTS }, (_, i) => {
+    const [column, row] = [plotOf(land, cell) % land.width, Math.floor(plotOf(land, cell) / land.width)];
+    return (seen.haze[((row * SPOTS + Math.floor(i / SPOTS)) * land.width * SPOTS + column * SPOTS + (i % SPOTS)) * 4] ?? 0) / FULL;
+  });
 /** The haze in the middle of a cell. */
 const hazeAt = (cell: number): number => hazeOver(cell)[(SPOTS / 2) * SPOTS + SPOTS / 2] as number;
 const last = () => seen.draws.at(-1) as (typeof seen.draws)[number];
@@ -308,6 +325,13 @@ describe('what an order looks like', () => {
 function betrayed(before: State, after: State): number {
   const inSight = (cell: number): boolean => before.seen[0][cell] === 1 || after.seen[0][cell] === 1;
   const told_ = new Set([before, after].flatMap(({ pieces, beast, raid }) => [...pieces.flatMap((piece) => (piece ? [piece.at] : [])), ...(beast ? [beast.at, ...beast.marks] : []), ...(raid ? [raid.at] : [])]));
+  // Whoever is seen to leave and to arrive may be seen on the way, also over a cell in the fog between the two.
+  for (const piece of before.pieces) {
+    const there = piece && after.pieces[piece.id];
+    if (!there || there.at === piece.at) continue;
+    const [[ax, az], [bx, bz]] = [camera.middleOf(piece.at), camera.middleOf(there.at)];
+    for (let i = 0; i <= 40; i++) told_.add(cellAt(ax + ((bx - ax) * i) / 40, az + ((bz - az) * i) / 40));
+  }
   const mayShow = (x: number, z: number): boolean => inSight(cellAt(x, z)) || told_.has(cellAt(x, z));
   let half = 0;
   for (const { things, moment } of seen.draws) {
@@ -321,8 +345,9 @@ function betrayed(before: State, after: State): number {
       const [x, z] = [moment.hulls[i] as number, moment.hulls[i + 1] as number];
       if (!mayShow(x, z) && !heads.some((head) => head.x === x && head.z === z)) bad.push(['foam', i]);
     }
-    moment.feet.forEach((wide, cell) => {
-      if (wide > 0 && !inSight(cell) && !told_.has(cell)) bad.push(['a foot', cell]);
+    // The picture counts the cells of its own map.
+    cellsOf(land).forEach((cell, i) => {
+      if ((moment.feet[i] ?? 0) > 0 && !inSight(cell) && !told_.has(cell)) bad.push(['a foot', cell]);
     });
     expect(bad).toEqual([]);
   }
@@ -364,7 +389,7 @@ describe('the fog', () => {
     expect(at('gate').some((cell) => yOf(cell) > HEIGHT / 2)).toBe(true);
     for (const [cell, kind] of state.map.terrain.entries()) if (kind === BRIDGE) expect(at('leaf')).toContain(cell);
     expect([...at('pine'), ...at('pine2'), ...at('tree'), ...at('tree2')]).toContain(wood);
-    expect(moment.burnt?.[wood]).toBe(0);
+    expect(moment.burnt?.[plotOf(land, wood)]).toBe(0);
     for (const shape of ['chest', 'box', 'lid']) expect(at(shape).filter((cell) => state.known[0][cell] === UNKNOWN)).toEqual([]);
   });
 
@@ -429,9 +454,14 @@ describe('a ship in the fog', () => {
 });
 
 describe('a whole battle', () => {
-  it('is played from the first order to the last, and never shows what the player does not know', { timeout: 30_000 }, async () => {
+  const level = levelOf(1) as Level;
+  it.each([
+    ['on the big map', (random: () => number) => newBattle({ seed: 11, armies: [randomArmy(random), randomArmy(random)], raids: true, beast: true })],
+    ['on level 1', () => newBattle({ seed: 10, armies: [CLASSIC, level.foe], raids: false, beast: true, field: level })],
+    ['on level 1, turned over', () => newBattle({ seed: 7, armies: [CLASSIC, level.foe], raids: false, beast: true, field: level })],
+  ])('is played from the first order to the last, and never shows what the player does not know: %s', { timeout: 30_000 }, async (_, begin) => {
     const random = seededRandom(11);
-    let state = newBattle({ seed: 11, armies: [randomArmy(random), randomArmy(random)], raids: true, beast: true });
+    let state = begin(random);
     show(state);
     await told;
     run(1000);
@@ -474,7 +504,7 @@ describe('a whole battle', () => {
     const cells = drawn.map(({ x, z }) => cellAt(x, z)).sort();
     expect(cells).toEqual(standing.map((piece) => piece?.at).sort());
     view.terrain.forEach((kind, cell) => {
-      if (view.round >= 40) return;
+      if (view.round >= view.rules.dawn || kind === BEYOND) return;
       if (view.seen[0][cell]) expect(Math.max(...hazeOver(cell))).toBe(0);
       else expect(hazeAt(cell)).toBeGreaterThan(kind === UNKNOWN ? 0.4 : 0.35);
     });

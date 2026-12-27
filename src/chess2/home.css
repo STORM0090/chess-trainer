@@ -41,12 +41,16 @@
   outline-offset: 3px;
 }
 
-.home2-sea {
+.home2-campaign {
   min-height: 12.5rem;
   background:
     radial-gradient(120% 90% at 88% 0%, rgb(255 190 92 / 0.85), rgb(255 140 90 / 0.32) 34%, transparent 60%),
     linear-gradient(178deg, transparent 57%, rgb(8 28 66 / 0.6)),
     linear-gradient(160deg, #3b2a86, #3f4fc0 45%, #0f4f86);
+}
+
+.home2-sea {
+  background: linear-gradient(150deg, #0f6f9a, #123a6e);
 }
 
 .home2-duel {
@@ -99,6 +103,9 @@
 }
 .home2 > :nth-child(5) {
   animation-delay: 0.15s;
+}
+.home2 > :nth-child(6) {
+  animation-delay: 0.2s;
 }
 
 @keyframes home2-comes {

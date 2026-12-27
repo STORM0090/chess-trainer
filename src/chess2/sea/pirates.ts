@@ -1,7 +1,7 @@
 // The pirates: nobody's friends. They come seldom, on a ship of their own, and everybody hears of it two
 // rounds before.
 
-import { CELLS, HEIGHT, NEAR, cellOf, distance } from './map.ts';
+import { CELLS, NEAR, cellOf, distance, topOf, yOf } from './map.ts';
 import { KING, PIRATE, PIRATE_SHIP, kindOf } from './kinds.ts';
 import { canHit, canStand, reach } from './moves.ts';
 import { goAlong } from './play.ts';
@@ -18,7 +18,7 @@ const STAYS = 8;
 
 /** Decides when, where and against whom the pirates come next. */
 export function nextRaid(state: State): void {
-  const { raid } = state;
+  const { raid, map } = state;
   const right = lot(state) < 0.5;
   const first: Side = lot(state) < 0.5 ? 0 : 1;
   const later = Math.floor(lot(state) * (FIRST_RAID.to - FIRST_RAID.from + 1));
@@ -27,7 +27,7 @@ export function nextRaid(state: State): void {
     round: raid ? raid.round + BETWEEN_RAIDS : FIRST_RAID.from + later,
     // The lot decides about the first visit, then they take turns.
     target: raid ? rivalOf(raid.target) : first,
-    at: cellOf(right ? 19 : 0, (HEIGHT - 1) / 2),
+    at: cellOf(right ? map.width - 1 : 0, topOf(map) + ((map.height - 1) >> 1)),
     crew: CREW,
     out: false,
   };
@@ -60,7 +60,8 @@ export function actPirates(state: State): void {
 function toShore(state: State, target: Side): Int16Array {
   const steps = new Int16Array(CELLS).fill(-1);
   const queue: number[] = [];
-  const half = (cell: number) => (target === 0 ? cell >= cellOf(0, 15) : cell < cellOf(0, 10));
+  const [top, high] = [topOf(state.map), state.map.height];
+  const half = (cell: number) => (target === 0 ? yOf(cell) - top >= high * 0.6 : yOf(cell) - top < high * 0.4);
   for (let cell = 0; cell < CELLS; cell++) {
     if (!isWater(state.terrain[cell] as number) || !half(cell)) continue;
     if ((NEAR[cell] as readonly number[]).some((to) => to >= 0 && isLandingPlace(state, to))) {

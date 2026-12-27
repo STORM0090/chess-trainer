@@ -1,7 +1,7 @@
 // What an order does, and what happens between two turns. `play` is the only way from one state of a
 // battle to the next; the same start and the same orders always give the same battle.
 
-import { BUSH, ISLAND, LAND, NEAR, ROCK, cellNamed, distance, kingCell, nameOf, next, xOf, yOf } from './map.ts';
+import { BUSH, CELLS, ISLAND, LAND, NEAR, ROCK, cellNamed, distance, kingCell, nameOf, next, xOf, yOf } from './map.ts';
 import {
   BASTION,
   FRIGATE,
@@ -9,7 +9,6 @@ import {
   HEAD_PRICE,
   KING,
   KRAKEN,
-  KRAKEN_LIVES,
   PAWN,
   PETREL,
   PROMOTIONS,
@@ -25,8 +24,6 @@ import { canHit, canStand, carriersFor, isFarLeap, isInCheck, isShielded, kingFo
 import { actBeast } from './beast.ts';
 import { actPirates, nextRaid } from './pirates.ts';
 import {
-  DAWN,
-  LAST_ROUND,
   ORDERS,
   SIEGE,
   addPiece,
@@ -73,7 +70,7 @@ export function parseOrder(text: string): Order | undefined {
   const found = /^(go|use|land):([a-t]\d{1,2})-([a-t]\d{1,2})(?::(\d+))?$/.exec(text);
   if (!found) return undefined;
   const [from, to] = [cellNamed(found[2] as string), cellNamed(found[3] as string)];
-  if ([from, to].some((cell) => cell < 0 || cell >= 500)) return undefined;
+  if ([from, to].some((cell) => cell < 0 || cell >= CELLS)) return undefined;
   return order(found[1] as Do, from, to, Number(found[4] ?? 0));
 }
 
@@ -155,14 +152,14 @@ export function strike(state: State, victim: Piece, by: Owner | undefined, king 
   return true;
 }
 
-/** The kraken is hit on its head: it dives without its prey, and with the third blow for good. */
+/** The kraken is hit on its head: it dives without its prey, and with the last of its lives for good. */
 function hurtBeast(state: State, head: Piece, by: Owner | undefined): void {
   const { beast } = state;
   if (!beast) return;
   const hits = beast.hits + 1;
   state.board[head.at] = 0;
   state.pieces[head.id] = undefined;
-  state.beast = hits < KRAKEN_LIVES ? { ...beast, hits, marks: [], rest: 5, id: 0 } : undefined;
+  state.beast = hits < state.rules.lives ? { ...beast, hits, marks: [], rest: 5, id: 0 } : undefined;
   tell(state, 'dive', head.at, { kind: KRAKEN, owner: 1, n: hits });
   if (by === 0) state.spoils[0] += HEAD_PRICE;
 }
@@ -364,9 +361,9 @@ function finishTurn(state: State): void {
   if (side === 1) {
     actBeast(state);
     actPirates(state);
-    if (state.round >= LAST_ROUND) return over(state, 'count', countWinner(state));
+    if (state.round >= state.rules.last) return over(state, 'count', countWinner(state));
     state.round++;
-    if (state.round === DAWN) tell(state, 'dawn', 0);
+    if (state.round === state.rules.dawn) tell(state, 'dawn', 0);
   }
   state.side = rival;
   state.left = ORDERS;
@@ -393,7 +390,7 @@ function startTurn(state: State): void {
   state.shells = state.shells.filter(({ owner }) => owner !== side);
   for (const { at, owner } of down) fall(state, at, owner);
 
-  state.shipless[side] = hasShip(state, side) ? 0 : state.shipless[side] + 1;
+  state.shipless[side] = hasShip(state, side) || !state.rules.fleets[side] ? 0 : state.shipless[side] + 1;
   const water = state.shipless[side] >= NEW_SHIP ? dockWater(state, side) : undefined;
   if (water !== undefined) {
     addPiece(state, side, FRIGATE, water);

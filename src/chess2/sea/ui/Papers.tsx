@@ -2,7 +2,8 @@ import { useState } from 'preact/hooks';
 import { fmt } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, MOCKINGBIRD, PAWN, PETREL, PIRATE, PIRATE_SHIP, QUEEN, ROOK, SIREN, THUNDERER, baseOf, isVariation, priceOf } from '../kinds';
-import type { SeaEntry } from '../record';
+import type { Rules as Numbers } from '../field';
+import type { AnyEntry } from '../record';
 import { signUrl } from './signs';
 import { journalText, lineText, pieceName, totalText } from './words';
 
@@ -25,22 +26,31 @@ const PIECES = [KING, QUEEN, ROOK, BASTION, THUNDERER, BISHOP, MOCKINGBIRD, FROS
 
 const isPirate = (kind: number): boolean => kind === PIRATE || kind === PIRATE_SHIP;
 
-export function Rules() {
+interface RulesProps {
+  numbers: Numbers;
+  /** On the first levels of the campaign nobody comes by sea, and there are no islands. */
+  isCampaign?: boolean;
+}
+
+export function Rules({ numbers, isCampaign = false }: RulesProps) {
   const text = sea.rules;
+  const { last, dawn, lives } = numbers;
+  const filled = (lines: readonly string[]) =>
+    lines.map((words) => fmt(words, { last, dawn, lives: text.lives[lives] ?? '', many: isCampaign ? text.manyInCampaign : text.many }));
   return (
     <details class="panel">
       <summary>{text.title}</summary>
-      <List title={text.ends} lines={text.endList} />
-      <List title={text.army} lines={text.armyList} />
+      <List title={text.ends} lines={filled(text.endList)} />
+      <List title={text.army} lines={filled(text.armyList)} />
       <List title={text.turn} lines={text.turnList} />
       <List title={text.pawns} lines={text.pawnList} />
-      <List title={text.fog} lines={text.fogList} />
-      <List title={text.sea} lines={text.seaList} />
-      <List title={text.pirates} lines={text.pirateList} />
-      <List title={text.trump} lines={text.trumpList} />
+      <List title={text.fog} lines={filled(text.fogList)} />
+      <List title={text.sea} lines={isCampaign ? text.seaList : [...text.seaList, ...text.chestList]} />
+      {!isCampaign && <List title={text.pirates} lines={text.pirateList} />}
+      <List title={text.trump} lines={filled(text.trumpList)} />
       <h3>{text.pieces}</h3>
       <div class="duel-pieces">
-        {PIECES.map((kind) => (
+        {PIECES.filter((kind) => !isCampaign || !isPirate(kind)).map((kind) => (
           <p key={kind}>
             <img class={isPirate(kind) ? 'sea-sign sea-sign-pirate' : 'sea-sign'} src={signUrl(kind, isPirate(kind) ? 2 : 0)} alt="" width={44} height={44} loading="lazy" />
             <span>
@@ -59,10 +69,10 @@ export function Rules() {
 }
 
 /** Every battle that has ended, the last one on top, and a button that copies all of them as text. */
-export function Journal({ entries }: { entries: readonly SeaEntry[] }) {
+export function Journal({ entries, head }: { entries: readonly AnyEntry[]; head: string }) {
   const text = sea.journal;
   const [copied, setCopied] = useState<'yes' | 'failed'>();
-  const all = journalText(entries, BUILD);
+  const all = journalText(entries, head, BUILD);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(all);

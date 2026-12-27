@@ -4,7 +4,7 @@
 //
 // It hunts by the view of the bot, like all its pieces.
 
-import { BRIDGE, CELLS, NEAR, yOf, xOf, distance } from './map.ts';
+import { BRIDGE, CELLS, NEAR, distance, isOn, type Size } from './map.ts';
 import { KING, KRAKEN, kindOf, priceOf } from './kinds.ts';
 import { believed, viewFor } from './fog.ts';
 import { takeOff } from './play.ts';
@@ -18,11 +18,11 @@ const LEAST_PREY = 3;
 export const DIGESTS = 4;
 
 /** The cells its arms hold when its head is here. */
-export const armsAt = (cell: number): number[] => [cell, ...(NEAR[cell] as readonly number[]).filter((to) => to >= 0)];
+export const armsAt = (map: Size, cell: number): number[] => [cell, ...(NEAR[cell] as readonly number[]).filter((to) => to >= 0 && isOn(map, to))];
 
 /** What it would drag down from here, less what would go down of its own side. */
 function preyAt(view: State, cell: number): number {
-  return armsAt(cell).reduce((sum, to) => {
+  return armsAt(view.map, cell).reduce((sum, to) => {
     const piece = pieceAt(view, to);
     if (!piece || piece.kind === KING || piece.kind === KRAKEN || piece.frozen > 0 || piece.owner === 2) return sum;
     return sum + (piece.owner === 0 ? 1 : -1) * priceOf(piece.kind);
@@ -62,7 +62,7 @@ export function aimOf(view: State, beast: Beast): Aim {
     best(hunted, (cell) => preyAt(view, cell) - (steps[cell] as number) / 2) ??
     (ships.length > 0
       ? best(places, (cell) => -Math.min(...ships.map((ship) => distance(ship, cell))) - (steps[cell] as number) / 100)
-      : best(places.filter((cell) => yOf(cell) === 12 && xOf(cell) > 3 && xOf(cell) < 16), (cell) => -(steps[cell] as number)));
+      : best(places.filter((cell) => view.map.haunt.includes(cell)), (cell) => -(steps[cell] as number)));
   if (goal === undefined) return { at: beast.at, surfaces: false };
   let at = goal;
   while ((steps[at] as number) > SWIMS || !isWater(terrain[at] as number)) at = from[at] as number;
@@ -81,7 +81,7 @@ export function actBeast(state: State): void {
   // Somebody it did not know of sits there, or the water is dammed: it waits below.
   if (state.board[at] !== 0 || !isWater(state.terrain[at] as number)) return;
   beast.id = addPiece(state, 1, KRAKEN, at).id;
-  beast.marks = armsAt(at);
+  beast.marks = armsAt(state.map, at);
   state.happened.push({ what: 'surface', at, kind: KRAKEN, owner: 1, id: beast.id });
 }
 

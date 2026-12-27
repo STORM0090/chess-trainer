@@ -1,4 +1,4 @@
-// The big map in 3D, brought to life: who stands where, what an order looks like, the fog, the camera,
+// A sea map in 3D, brought to life: who stands where, what an order looks like, the fog, the camera,
 // the fingers. It draws as long as something moves, and nothing at all when nothing does.
 
 import { rayAt, SLOPE, within } from '../../ui/board3d/camera.ts';
@@ -6,10 +6,10 @@ import { PIECES, shapeOf } from '../../ui/piece3d/pieces.ts';
 import type { Shape, Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
 import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, QUEEN, ROOK, SIREN, THUNDERER, baseOf } from '../sea/kinds.ts';
-import { BRIDGE, BUSH, CELLS, HEIGHT, ISLAND, ROCK, UNKNOWN, WIDTH, kingCell, xOf, type SeaMap } from '../sea/map.ts';
+import { BRIDGE, BUSH, ISLAND, ROCK, UNKNOWN, cellsOf, kingCell, plotOf, xOf, type SeaMap } from '../sea/map.ts';
 import { isShielded } from '../sea/moves.ts';
 import { RAID_NEWS } from '../sea/pirates.ts';
-import { DAWN, passengersOf, pieceAt, type Happening, type Owner, type Piece, type State } from '../sea/state.ts';
+import { passengersOf, pieceAt, type Happening, type Owner, type Piece, type State } from '../sea/state.ts';
 import type { MarkKind, Marked } from '../sea/ui/marks.ts';
 import { createHaze, type Gone, type Walk } from '../world/haze.ts';
 import { createPicture, type Picture, type Puff, type Thing } from '../world/picture.ts';
@@ -19,8 +19,8 @@ import { STYLES, type Style } from '../world/styles.ts';
 import { mountainsOf, WATER } from '../world/terrain.ts';
 import { VARIATIONS, variationShape } from '../world/variations.ts';
 import { coarser } from './coarse.ts';
-import { beginning, between, isInSight, kept, leaned, middleOf, pinched, pushed, SLANT, towards, viewOf, whole, type Eye } from './camera.ts';
-import { DECK, decorOf, floorOf, leavesOf, luck, mapOf, type Decor, type Fixture, type Phase } from './decor.ts';
+import { between, cameraFor, SLANT, viewOf, type Eye } from './camera.ts';
+import { DECK, decorOf, floorOf, leavesOf, luck, type Decor, type Fixture, type Phase } from './decor.ts';
 import { bead, coins, ice, krakenArm, krakenHead, leaf, opened, pirate, ring, shard, shell, shield, stump } from './models.ts';
 import { pick, type Body } from './pick.ts';
 import { isShip, playOf, type Act, type Arrival, type Loss, type Move, type Sight } from './timeline.ts';
@@ -157,9 +157,8 @@ const part = (value: number, from: number, to: number): number => within((value 
 const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
 const nearTurn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-/** The way of a ship without corners: places close to each other, and how far each is from the start. */
-function trackOf(path: readonly number[]): { x: number; z: number; far: number }[] {
-  const points = path.map((cell) => middleOf(cell));
+/** The way of a ship from cell to cell without corners: places close to each other, and how far each is from the start. */
+function trackOf(points: readonly [number, number][]): { x: number; z: number; far: number }[] {
   const places: [number, number][] = [points[0] ?? [0, 0]];
   for (let i = 1; i < points.length - 1; i++) {
     const [a, b, c] = [points[i - 1], points[i], points[i + 1]] as [[number, number], [number, number], [number, number]];
@@ -178,7 +177,13 @@ function trackOf(path: readonly number[]): { x: number; z: number; far: number }
   });
 }
 
-export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board3d {
+/** `map` as it is at the start of the battle: everybody knows it, the haze lies over it. */
+export function openBoard(canvas: HTMLCanvasElement, map: SeaMap, events: BoardEvents): Board3d {
+  const camera = cameraFor(map);
+  const { middleOf, beginning, isInSight, kept, leaned, pinched, pushed, towards } = camera;
+  const cells = cellsOf(map);
+  /** The picture counts only the cells of this map. */
+  const plot = (cell: number): number => plotOf(map, cell);
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const closing = new AbortController();
   const { signal } = closing;
@@ -187,7 +192,6 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   let ready = false;
   let broken = false;
   let shapes: Map<string, Shape> | undefined;
-  let map: SeaMap | undefined;
   let decor: Decor | undefined;
   let byCell: Fixture[][] = [];
   let bridges: number[] = [];
@@ -217,7 +221,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   /** The shadow of the kraken swims from place to place. */
   let shadow: { x: number; z: number; dark: number } | undefined;
 
-  const haze = createHaze(WIDTH, HEIGHT);
+  const haze = createHaze(map.width, map.height);
   /** The picture has got no haze yet. */
   let isBare = true;
 
@@ -236,7 +240,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   const aspect = (): number => (canvas.clientHeight > 0 ? canvas.clientWidth / canvas.clientHeight : 1);
   const swellAt = (x: number, z: number): number =>
     LOOK.swell * (Math.sin(x * 2.1 + z * 1.3 + time * 1.1) + Math.sin(z * 2.4 - x * 1.2 + time * 1.4) + 0.6 * Math.sin(x * 3.7 + z * 0.6 - time * 1.9));
-  const floorAt = (cell: number): number => (decor ? floorOf(decor.land, cell) : 0);
+  const floorAt = (cell: number): number => floorOf(map, cell);
   const isWet = (cell: number): boolean => floorAt(cell) === WATER;
 
   /* Dust, spray, fire */
@@ -359,7 +363,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       default:
     }
   };
-  const pieceOnBridge = (cell: number): boolean => map?.terrain[cell] === BRIDGE;
+  const pieceOnBridge = (cell: number): boolean => map.terrain[cell] === BRIDGE;
   const chestPlace = (cell: number): Vec => {
     const box = byCell[cell]?.find(({ phase }) => phase === 'full')?.thing;
     return box ? [box.x, box.y + 0.2, box.z] : placeOf(cell, 0.2);
@@ -402,7 +406,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   };
   const voyage = (move: Move, share: number): { x: number; z: number; turn: number; sailing: number } => {
     let track = trails.get(move);
-    if (!track) trails.set(move, (track = trackOf(move.path)));
+    if (!track) trails.set(move, (track = trackOf(move.path.map(middleOf))));
     const gone = ease(share);
     const total = track.at(-1)?.far ?? 0;
     const at = (far: number): [number, number] => {
@@ -424,9 +428,13 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
 
   let isFar = false;
   let things: Thing[] = [];
-  const feet = new Float32Array(CELLS);
-  const marks = new Uint16Array(CELLS);
-  const burnt = new Float32Array(CELLS);
+  // By the numbers of the picture.
+  const feet = new Float32Array(cells.length);
+  const marks = new Uint16Array(cells.length);
+  const burnt = new Float32Array(cells.length);
+  const mark = (cell: number, bit: number): void => {
+    marks[plot(cell)] = (marks[plot(cell)] ?? 0) | bit;
+  };
   let walking: number[] = [];
   let hulls: number[] = [];
   /** Ships, and how much of them is there: the bridges make room for them. */
@@ -448,7 +456,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     things.push({ shape: isFar ? far(name) : name, x, y, z, size, white: owner === 0, nobody: owner === 2, seed: (id % 23) / 23, glow, gone, ...(tip ? { tip } : {}), ...more, turn });
     const wide = (FEET[base] ?? 0.42) * size;
     // Whoever dissolves leaves no shade on the ground.
-    if (still !== undefined) feet[still] = wide * (1 - gone);
+    if (still !== undefined) feet[plot(still)] = wide * (1 - gone);
     else if (foot) walking.push(x, z, wide * foot * (1 - gone));
     cast(`p${id} ${kind}`, x, z, x, y, z, size, turn, tip?.[0] ?? 0, tip?.[1] ?? 0, gone);
   };
@@ -820,7 +828,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     if (wait) held.delete(cell);
     const ground = view.terrain[cell] ?? UNKNOWN;
     // Where nobody has been the map tells of the wood; whether it still stands, and what is in a chest, nobody knows.
-    if (ground === UNKNOWN) return map?.terrain[cell] === BUSH ? 'wood' : 'coal';
+    if (ground === UNKNOWN) return map.terrain[cell] === BUSH ? 'wood' : 'coal';
     // What was a wood and is one no more has burnt.
     return phaseOf(ground) ?? 'coal';
   };
@@ -843,10 +851,10 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       const isTaken = view.board[cell] !== 0 && cell !== view.beast?.at;
       const bit = kind === 'use' && isTaken ? MARK.grip : MARKS[kind];
       if (!bit) continue;
-      marks[cell] = (marks[cell] ?? 0) | bit;
+      mark(cell, bit);
     }
-    for (const { at: cell } of view.shells) marks[cell] = (marks[cell] ?? 0) | MARK.danger;
-    if (view.beast) for (const cell of view.beast.marks) marks[cell] = (marks[cell] ?? 0) | MARK.arms;
+    for (const { at: cell } of view.shells) mark(cell, MARK.danger);
+    if (view.beast) for (const cell of view.beast.marks) mark(cell, MARK.arms);
 
     // Those who are there, and those who are just leaving.
     for (const piece of view.pieces) {
@@ -887,13 +895,13 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     }
 
     // The land itself: it is always the same, so everybody knows it, also where nobody has been.
-    for (let cell = 0; cell < CELLS; cell++) {
+    for (const cell of cells) {
       const list = byCell[cell];
       if (!list) continue;
       const phase = phaseAt(view, cell, now);
-      if (phase === 'coal' && map?.terrain[cell] === BUSH) burnt[cell] = 1;
+      if (phase === 'coal' && map.terrain[cell] === BUSH) burnt[plot(cell)] = 1;
       // A chest comes out of the haze when it is found.
-      const gone = phase === 'full' || phase === 'empty' ? part(haze.at(cell), THIN, 1) : 0;
+      const gone = phase === 'full' || phase === 'empty' ? part(haze.at(plot(cell)), THIN, 1) : 0;
       const aside = 1 - 0.42 * (parted.get(cell) ?? 0);
       for (const { thing, phase: only, small } of list) {
         if ((only && only !== phase) || (small && isFar)) continue;
@@ -913,13 +921,13 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       const [x, z] = middleOf(cell);
       // It opens for a ship that comes, and closes behind it. For one in the fog it does not: that would tell of it.
       const open = Math.max(0, ...ships.map(([sx, sz, there]) => there * (1 - ease(part(Math.hypot(sx - x, sz - z), 0.6, 1.25)))));
-      things.push(...leavesOf(cell, open));
+      things.push(...leavesOf(camera, cell, open));
       cast(`l${cell}`, x, z, open);
     }
     for (const [cell, start] of scorched) {
       const share = 1 - (now - start) / SCORCH_MS;
       if (share <= 0) scorched.delete(cell);
-      else burnt[cell] = Math.max(burnt[cell] ?? 0, Math.min(1, share * 2));
+      else burnt[plot(cell)] = Math.max(burnt[plot(cell)] ?? 0, Math.min(1, share * 2));
     }
   };
   /** The hinge of the lid of a chest. */
@@ -971,18 +979,17 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     return { walks, gone };
   };
   const veil = (view: State, now: number, isDawn: boolean): void => {
-    const goal = new Float32Array(CELLS);
-    for (let cell = 0; cell < CELLS; cell++) {
+    const goal = cells.map((cell) => {
       // Around somebody who must be seen the haze is thin.
       const isKnown = view.terrain[cell] !== UNKNOWN || pieceAt(view, cell) !== undefined;
-      goal[cell] = view.seen[0][cell] || view.round >= DAWN ? 0 : isKnown ? THIN : 1;
-    }
+      return view.seen[0][cell] || view.round >= view.rules.dawn ? 0 : isKnown ? THIN : 1;
+    });
     const { walks, gone } = lookouts(play?.at === now ? play.acts : [], now);
     if (isDawn) {
       const [x, z] = middleOf(view.map.castles[0][4] ?? 0);
       walks.push({ places: [{ x, z, at: now }], pace: 75 });
     }
-    haze.settle(goal, now, walks, gone);
+    haze.settle(Float32Array.from(goal), now, walks, gone);
   };
   const blow = (now: number): boolean => {
     if (!isBare && !calm.matches) return haze.blow(now);
@@ -1066,8 +1073,8 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     for (const piece of view.pieces) if (piece?.owner === 0) towardsGoal(weary, piece.id, !play && view.side === 0 && piece.done && !view.end ? 0.36 : 0, 900);
     // The trees also make room for a mark, or nobody would see it.
     const wanted = new Set(scene.marks.filter(({ kind }) => TARGETS.includes(kind)).map(({ cell }) => cell));
-    for (let cell = 0; cell < CELLS; cell++) {
-      if (map?.terrain[cell] !== BUSH) continue;
+    for (const cell of cells) {
+      if (map.terrain[cell] !== BUSH) continue;
       const isFull = view.board[cell] !== 0 || wanted.has(cell);
       if (isFull || parted.has(cell)) towardsGoal(parted, cell, isFull ? 1 : 0, 350);
     }
@@ -1152,11 +1159,11 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
 
   const start = (): Eye | undefined => {
     if (!scene || canvas.clientHeight === 0) return undefined;
-    return beginning(
-      scene.view.pieces.flatMap((piece) => (piece?.owner === 0 && piece.kind !== FRIGATE ? [piece.at] : [])),
-      kingCell(scene.view.map, 0),
-      aspect(),
-    );
+    const own = scene.view.pieces.filter((piece) => piece?.owner === 0 && piece.ship === 0) as Piece[];
+    const king = kingCell(map, 0);
+    // The big map has no room for the ship in this picture. On a small one it stands close to the army.
+    if (map.alike) return beginning(own.filter(({ kind }) => kind !== FRIGATE).map(({ at }) => at), king, aspect());
+    return beginning(own.map(({ at }) => at), king, aspect(), 1.3);
   };
   const resize = (): void => {
     const [wide, high] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
@@ -1201,7 +1208,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   const tap = (finger: Finger): void => {
     if (!scene || !eye) return;
     const targets = new Set(scene.marks.filter(({ kind }) => TARGETS.includes(kind)).map(({ cell }) => cell));
-    const { cell, behind } = pick(rayAt(viewOf(eye, aspect()), ...inPicture(finger)), bodies(scene.view), targets);
+    const { cell, behind } = pick(rayAt(viewOf(eye, aspect()), ...inPicture(finger)), bodies(scene.view), targets, camera);
     const again = lastTap && Math.hypot(lastTap.x - finger.x, lastTap.y - finger.y) < 2 * TAP_PX && lastTap.cell === cell && cell !== behind && behind >= 0;
     const meant = again ? behind : cell;
     lastTap = again || cell < 0 ? undefined : { ...finger, cell, behind };
@@ -1284,16 +1291,17 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
   };
   const build = (): boolean => {
     if (!decor || !shapes) return false;
-    picture = createPicture(canvas, decor.land, { shadow: 4096, fine: 20, haze: HAZE });
+    const { land, posts } = decor;
+    picture = createPicture(canvas, land, { shadow: 4096, fine: 20, haze: HAZE });
     if (!picture) return false;
     for (const [name, shape] of shapes) picture.shape(name, shape);
-    decor.land.kinds.forEach((_, cell) => {
-      if (!byCell[cell]?.some(({ thing }) => thing.shape === `mountain ${cell}`) || !decor) return;
+    for (const cell of cells) {
+      if (!byCell[cell]?.some(({ thing }) => thing.shape === `mountain ${cell}`)) continue;
       const [x, z] = middleOf(cell);
-      const shape = mountainsOf(decor.land, cell);
-      picture?.shape(`mountain ${cell}`, { ...shape, vertices: shape.vertices.map((point) => ({ ...point, at: [point.at[0] - x, point.at[1], point.at[2] - z] as Vec })) });
-    });
-    picture.ground(decor.posts);
+      const shape = mountainsOf(land, plot(cell));
+      picture.shape(`mountain ${cell}`, { ...shape, vertices: shape.vertices.map((point) => ({ ...point, at: [point.at[0] - x, point.at[1], point.at[2] - z] as Vec })) });
+    }
+    picture.ground(posts);
     casts = new Map();
     isBare = true;
     return true;
@@ -1376,12 +1384,11 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     }
     return all;
   };
-  const begin = (view: State): void => {
-    map = mapOf(view.map);
+  const begin = (): void => {
     decor = decorOf(map);
     byCell = [];
     for (const one of decor.fixtures) (byCell[one.cell] ??= []).push(one);
-    bridges = Array.from(map.terrain, (kind, cell) => (kind === BRIDGE ? cell : -1)).filter((cell) => cell >= 0);
+    bridges = cells.filter((cell) => map.terrain[cell] === BRIDGE);
     load()
       .then(async (all) => {
         shapes = all;
@@ -1403,9 +1410,9 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
     const old = scene?.view;
     const { view } = next;
     scene = next;
-    if (!map) begin(view);
+    if (!decor) begin();
     for (const piece of view.pieces) {
-      if (piece && isShip(piece.kind) && !headings.has(piece.id)) headings.set(piece.id, piece.owner === 0 ? Math.PI - 0.35 : piece.owner === 1 ? 0.35 : xOf(piece.at) < WIDTH / 2 ? Math.PI / 2 : -Math.PI / 2);
+      if (piece && isShip(piece.kind) && !headings.has(piece.id)) headings.set(piece.id, piece.owner === 0 ? Math.PI - 0.35 : piece.owner === 1 ? 0.35 : xOf(piece.at) < map.width / 2 ? Math.PI / 2 : -Math.PI / 2);
     }
     const now = performance.now();
     const chosen = next.marks.find(({ kind }) => kind === 'chosen');
@@ -1420,7 +1427,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
         cues = [];
       }
       if (old && ready && !calm.matches && happened.length > 0) {
-        const { acts } = playOf(happened, old, view, map?.terrain ?? view.terrain);
+        const { acts } = playOf(happened, old, view, map.terrain);
         const tracks = new Map<number, (Move | Loss | Arrival)[]>();
         for (const act of acts) {
           if (act.act === 'sight') {
@@ -1441,7 +1448,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
           const phase = phaseOf(old.terrain[act.cell] ?? 0);
           if (phase) held.set(act.cell, { phase, until: now + act.at + (act.what === 'blast' ? 260 : 0) });
         }
-      } else if (old && calm.matches) for (const act of playOf(happened, old, view, map?.terrain ?? view.terrain).acts) land(act);
+      } else if (old && calm.matches) for (const act of playOf(happened, old, view, map.terrain).acts) land(act);
       for (const list of [old?.pieces ?? [], view.pieces]) {
         for (const piece of list) {
           if (!piece || piece.owner === 0 || piece.kind === KRAKEN || piece.ship !== 0) continue;
@@ -1480,7 +1487,7 @@ export function openBoard(canvas: HTMLCanvasElement, events: BoardEvents): Board
       if (now) look(towards(now, aspect(), cell));
     },
     whole() {
-      look(whole(aspect(), 0, SLANT));
+      look(camera.whole(aspect(), 0, SLANT));
     },
     above() {
       const now = aim();

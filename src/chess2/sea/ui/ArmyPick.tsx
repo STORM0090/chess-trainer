@@ -9,6 +9,11 @@ import { pieceName } from './words';
 interface ArmyPickProps {
   army: Army;
   choose: (army: Army) => void;
+  /** The variations there are to choose from; all of them when nothing is said. */
+  open?: readonly number[];
+  most?: number;
+  help?: string;
+  full?: string;
 }
 
 /** The files of a chess board: places of the army, and between them the queen and the king. */
@@ -16,22 +21,23 @@ const FILES = [0, 1, 2, QUEEN, KING, 3, 4, 5] as const;
 /** Files of the queen and the king: they are always themselves. */
 const isFixed = (file: number): boolean => file === 3 || file === 4;
 
-/** The army for the next battle: a chess set, in which up to three officers can be changed for a variation. */
-export function ArmyPick({ army, choose }: ArmyPickProps) {
+/** The army for the next battle: a chess set, in which a few officers can be changed for a variation. */
+export function ArmyPick({ army, choose, open, most = MOST_VARIATIONS, help = sea.army.help, full = sea.army.full }: ArmyPickProps) {
   const text = sea.army;
   const [slot, setSlot] = useState<number>();
   const count = variationsOf(army).length;
   const now = slot === undefined ? undefined : army[slot];
-  const isFull = count >= MOST_VARIATIONS && now !== undefined && !isVariation(now);
+  const kindsFor = (place: number) => choicesFor(place).filter((kind) => !isVariation(kind) || !open || open.includes(kind));
+  const isFull = count >= most && now !== undefined && !isVariation(now);
   return (
     <section class="panel" aria-label={text.title}>
       <h2>{text.title}</h2>
-      <p class="hint-text">{text.help}</p>
+      <p class="hint-text">{help}</p>
       <div class="sea-row">
         {FILES.map((place, file) => {
           const kind = isFixed(file) ? place : (army[place] as number);
           const picture = <img src={signUrl(kind, 0)} alt="" width={40} height={40} />;
-          if (isFixed(file)) return <span key={file}>{picture}</span>;
+          if (isFixed(file) || kindsFor(place).length < 2) return <span key={file}>{picture}</span>;
           return (
             <button
               key={file}
@@ -53,7 +59,7 @@ export function ArmyPick({ army, choose }: ArmyPickProps) {
       </p>
       {slot !== undefined && (
         <div class="sea-options" role="radiogroup" aria-label={fmt(text.slot, { name: pieceName(CLASSIC[slot] as number), n: slot < 3 ? slot + 1 : slot + 3 })}>
-          {choicesFor(slot).map((kind) => (
+          {kindsFor(slot).map((kind) => (
             <button
               key={kind}
               type="button"
@@ -69,16 +75,18 @@ export function ArmyPick({ army, choose }: ArmyPickProps) {
               </span>
             </button>
           ))}
-          {isFull && <p class="hint-text">{text.full}</p>}
+          {isFull && <p class="hint-text">{full}</p>}
         </div>
       )}
       <div class="sea-buttons">
         <button type="button" class="button" disabled={count === 0} onClick={() => choose(CLASSIC)}>
           {text.classic}
         </button>
-        <button type="button" class="button" onClick={() => choose(randomArmy(Math.random))}>
-          {text.random}
-        </button>
+        {!open && (
+          <button type="button" class="button" onClick={() => choose(randomArmy(Math.random))}>
+            {text.random}
+          </button>
+        )}
       </div>
     </section>
   );

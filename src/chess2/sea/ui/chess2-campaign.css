@@ -1,0 +1,135 @@
+/* The levels of the campaign, one below the other, and the card of the one that is chosen. */
+
+.duel-panels .level-list {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-world='chess2'] .level {
+  padding: 0;
+  overflow: hidden;
+}
+
+.level-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.75rem 1.125rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.level-head:disabled {
+  opacity: 0.6;
+}
+
+.level-head:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 24px;
+}
+
+.level-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.level-open .level-number,
+.level-won .level-number {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Gold for the medal. */
+.level-medal .level-number {
+  border-color: #ffd23d;
+  background: linear-gradient(160deg, #ffe27a, #d99a10);
+  color: #3a2500;
+}
+
+.level-name {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.level-name strong {
+  font-size: 1.0625rem;
+}
+
+.level-name small,
+.level-state {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.level-state {
+  flex: none;
+  max-width: 5.5rem;
+  text-align: right;
+}
+
+.level-card {
+  padding: 0 1.125rem 1.125rem;
+}
+
+.level-card > * + :not(dl) {
+  margin-top: 0.75rem;
+}
+
+/* It looks out of the corner; the words go round it. */
+.level-trump {
+  float: right;
+  margin: 0 0 0.25rem 0.75rem;
+}
+
+.level-card dl {
+  margin: 0;
+}
+
+.level-card dl > * + * {
+  margin-top: 0.5rem;
+}
+
+.level-card dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.level-card dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+/* A panel in a panel needs no second frame. */
+.level-card > .panel {
+  padding: 0.75rem 0 0;
+  border: 0;
+  background: none;
+}
+
+.level-gift {
+  color: var(--ok);
+  font-weight: 700;
+}

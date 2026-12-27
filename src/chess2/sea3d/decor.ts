@@ -1,10 +1,10 @@
-// What never moves on the big map in 3D: walls, woods, mountains, islands, docks, bridges. Every thing
+// What never moves on a sea map in 3D: walls, woods, mountains, islands, docks, bridges. Every thing
 // belongs to a cell, so nothing of a cell that nobody has seen is ever handed to the picture.
 
 import type { Thing } from '../world/picture.ts';
 import { GROUND, isWet, noise, WATER, type Land, type Post } from '../world/terrain.ts';
-import { BRIDGE, BUSH, CASTLE, CELLS, HEIGHT, ISLAND, LAND, MOUNTAIN, ROCK, SEA, SHALLOW, WIDTH, kingCell, seaMap, xOf, yOf, type SeaMap } from '../sea/map.ts';
-import { middleOf } from './camera.ts';
+import { BRIDGE, BUSH, CASTLE, ISLAND, LAND, MOUNTAIN, ROCK, SEA, SHALLOW, WIDTH, cellOf, cellsOf, kingCell, topOf, xOf, yOf, type SeaMap } from '../sea/map.ts';
+import { cameraFor, type Camera } from './camera.ts';
 
 const GROUNDS: Readonly<Record<number, number>> = {
   [SEA]: GROUND.sea,
@@ -18,11 +18,9 @@ const GROUNDS: Readonly<Record<number, number>> = {
   [ROCK]: GROUND.island,
 };
 
-export const landOfMap = ({ terrain }: SeaMap): Land => ({ width: WIDTH, height: HEIGHT, kinds: Array.from(terrain, (kind) => GROUNDS[kind] ?? GROUND.sea) });
+const groundAt = ({ terrain }: SeaMap, cell: number): number => GROUNDS[terrain[cell] as number] ?? GROUND.sea;
 
-/** Which of the two maps a battle is fought on. Its castles say it, and everybody knows where they are. */
-export const mapOf = ({ castles }: Pick<SeaMap, 'castles'>): SeaMap =>
-  [false, true].map(seaMap).find((map) => kingCell(map, 0) === castles[0][4]) ?? seaMap(false);
+export const landOfMap = (map: SeaMap): Land => ({ width: map.width, height: map.height, kinds: cellsOf(map).map((cell) => groundAt(map, cell)) });
 
 /** A wood stands until a shell burns it; a chest is closed, then open. */
 export type Phase = 'wood' | 'coal' | 'full' | 'empty';
@@ -52,23 +50,48 @@ export const CHEST = { x: 0.05, z: -0.27, turn: 0.25, size: 0.86 };
 /** The floor of a bridge, and how deep its feet stand. */
 export const DECK = { top: 0.02, foot: -0.33 };
 
+/** Rocks far out in the sea of the big map, at the corners of these cells: column, row, which one, how large. */
+type Crag = readonly [column: number, row: number, shape: 'crag' | 'crag2', size: number];
+const CRAGS: readonly Crag[] = [
+  [2, 8, 'crag', 0.7],
+  [18, 9, 'crag2', 0.8],
+  [1, 16, 'crag2', 0.76],
+  [18, 17, 'crag', 0.68],
+  [7, 24, 'crag2', 0.7],
+  [13, 1, 'crag', 0.7],
+  [6, 2, 'crag2', 0.64],
+  [14, 23, 'crag', 0.64],
+];
+/** On the other maps the lot says where they are, never two of them close together. */
+function cragsOf({ width, height }: SeaMap): Crag[] {
+  const crags: Crag[] = [];
+  for (let row = 1; row < height; row++) {
+    for (let column = 1; column < width; column++) {
+      if (luck(column, row) < 0.72 || crags.some(([x, y]) => Math.hypot(x - column, y - row) < 4)) continue;
+      crags.push([column, row, luck(row, column) < 0.5 ? 'crag' : 'crag2', 0.6 + 0.16 * luck(column + 7, row)]);
+    }
+  }
+  return crags;
+}
+
 const TREES = ['pine', 'tree', 'pine2', 'tree2'] as const;
 
 export function decorOf(map: SeaMap): Decor {
   const land = landOfMap(map);
-  const { kinds } = land;
+  const { width, height, kinds } = land;
+  const { middleOf } = cameraFor(map);
   const fixtures: Fixture[] = [];
   const posts: Post[] = [];
   const put = (cell: number, shape: string, x: number, z: number, more: Partial<Thing> = {}, rest: Omit<Fixture, 'cell' | 'thing'> = {}): void => {
     fixtures.push({ cell, thing: { shape, x, y: 0, z, size: 1, turn: 0, white: true, seed: luck(x, z), wide: 0.9, ...more }, ...rest });
   };
   const post = (x: number, z: number, radius: number, shade: number, foam = false): void => void posts.push({ x, z, radius, shade, foam });
-  const kindAt = (column: number, row: number): number => (column < 0 || row < 0 || column >= WIDTH || row >= HEIGHT ? GROUND.sea : (kinds[row * WIDTH + column] ?? 0));
+  const kindAt = (column: number, row: number): number => (column < 0 || row < 0 || column >= width || row >= height ? GROUND.sea : (kinds[row * width + column] ?? 0));
   /** Nothing grows so near to the water. */
   const isByWater = (x: number, z: number): boolean => {
     for (let i = 0; i < 8; i++) {
       const [px, pz] = [x + 0.3 * Math.cos(i * 0.785), z + 0.3 * Math.sin(i * 0.785)];
-      if (isWet(kindAt(Math.floor(px + WIDTH / 2), Math.floor(pz + HEIGHT / 2)))) return true;
+      if (isWet(kindAt(Math.floor(px + width / 2), Math.floor(pz + height / 2)))) return true;
     }
     return noise(x * 3, z * 3) > 0.85;
   };
@@ -102,7 +125,8 @@ export function decorOf(map: SeaMap): Decor {
     }
   }
 
-  kinds.forEach((kind, cell) => {
+  cellsOf(map).forEach((cell, i) => {
+    const kind = kinds[i];
     const [x, z] = middleOf(cell);
     if (kind === GROUND.wood) {
       // Trees stand around the middle, where a piece may stand.
@@ -156,7 +180,7 @@ export function decorOf(map: SeaMap): Decor {
   for (const side of [0, 1] as const) {
     for (const dock of map.docks[side]) {
       const [x, z] = middleOf(dock);
-      const out = isWet(kindAt(xOf(dock) - 1, yOf(dock))) ? -1 : 1;
+      const out = isWet(kindAt(xOf(dock) - 1, yOf(dock) - topOf(map))) ? -1 : 1;
       const white = side === 0;
       put(dock, 'dock', x + out * 0.6, z, { y: -0.27, size: 0.78, white });
       put(dock, 'flag', x + out * 0.4, z - 0.42, { size: 0.95, turn: 0.4, white });
@@ -168,33 +192,25 @@ export function decorOf(map: SeaMap): Decor {
 
   /* Rocks far out in the sea, at the corners of the cells, so that they are in nobody's way */
 
-  for (const [column, row, shape, size] of [
-    [2, 8, 'crag', 0.7],
-    [18, 9, 'crag2', 0.8],
-    [1, 16, 'crag2', 0.76],
-    [18, 17, 'crag', 0.68],
-    [7, 24, 'crag2', 0.7],
-    [13, 1, 'crag', 0.7],
-    [6, 2, 'crag2', 0.64],
-    [14, 23, 'crag', 0.64],
-  ] as const) {
-    const at = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([dx = 0, dy = 0]) => (row + dy) * WIDTH + column + dx);
-    if (at.some((cell) => cell < 0 || cell >= CELLS || kinds[cell] !== GROUND.sea)) continue;
-    const [x, z] = [column - WIDTH / 2, row - HEIGHT / 2];
-    put(at[0] as number, shape, x, z, { y: WATER - 0.05, size, turn: 5 * luck(column, row) });
+  const crags = map.alike ? CRAGS : cragsOf(map);
+  for (const [column, row, shape, size] of crags) {
+    const isSea = [[-1, -1], [0, -1], [-1, 0], [0, 0]].every(([dx = 0, dy = 0]) => kindAt(column + dx, row + dy) === GROUND.sea);
+    if (!isSea || row >= height) continue;
+    const [x, z] = [column - width / 2, row - height / 2];
+    put(cellOf(column - 1, topOf(map) + row - 1), shape, x, z, { y: WATER - 0.05, size, turn: 5 * luck(column, row) });
     post(x, z, 0.09 * size, 0.3, true);
   }
   return { land, fixtures, posts };
 }
 
 /** The height on which somebody stands. */
-export const floorOf = (land: Land, cell: number): number => {
-  const kind = land.kinds[cell] ?? 0;
+export const floorOf = (map: SeaMap, cell: number): number => {
+  const kind = groundAt(map, cell);
   return kind === GROUND.sea ? WATER : kind === GROUND.bridge ? DECK.top : 0;
 };
 
 /** The two halves of the bridge over a cell, open by so much from 0 to 1: a ship passes between them. */
-export function leavesOf(cell: number, open: number): Thing[] {
+export function leavesOf({ middleOf }: Pick<Camera, 'middleOf'>, cell: number, open: number): Thing[] {
   const [x, z] = middleOf(cell);
   return [-1, 1].map((end): Thing => ({
     shape: 'leaf',

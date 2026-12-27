@@ -2,6 +2,7 @@
 // state only: give it the view of a side (fog.ts), and it answers what that side can know.
 
 import {
+  BEYOND,
   BRIDGE,
   BUSH,
   CASTLE,
@@ -13,14 +14,12 @@ import {
   SEA,
   SHALLOW,
   UNKNOWN,
-  HEIGHT,
   distance,
   landOf,
   next,
   xOf,
   yOf,
 } from './map.ts';
-import { PAWNS } from './army.ts';
 import {
   BASTION,
   BISHOP,
@@ -209,7 +208,7 @@ export function marchFrom(terrain: Uint8Array, cell: number, side: Side): number
 }
 
 /** The row from which a pawn may go two cells: the one it stood on at the start. */
-const isAtStart = ({ at, owner }: Piece): boolean => yOf(at) === (owner === 0 ? PAWNS : HEIGHT - 1 - PAWNS);
+const isAtStart = ({ map }: State, { at, owner }: Piece): boolean => yOf(at) === map.pawns[owner as Side];
 
 /** One step towards the castle of the enemy, two from the start, and a blow slantwise ahead. */
 function pawn(state: State, piece: Piece, visit: Visit): void {
@@ -218,7 +217,7 @@ function pawn(state: State, piece: Piece, visit: Visit): void {
   const free = marchFrom(state.terrain, piece.at, side).filter((cell) => state.board[cell] === 0);
   for (const to of free) visit(to, false, AT_ONCE);
   const ahead = around[AHEAD[side]] as number;
-  if (isAtStart(piece) && free.includes(ahead) && state.terrain[ahead] !== BUSH) {
+  if (isAtStart(state, piece) && free.includes(ahead) && state.terrain[ahead] !== BUSH) {
     const second = (NEAR[ahead] as readonly number[])[AHEAD[side]] as number;
     // A pawn sees one cell only: what lies behind it is taken from the map.
     if (canStand('land', groundOf(state, second)) && state.board[second] === 0) visit(second, false, LINE);
@@ -396,7 +395,7 @@ export function uses(state: State, piece: Piece, use: Use): void {
   if (canDo(state, piece, THUNDERER)) {
     for (let cell = 0; cell < CELLS; cell++) {
       const far = distance(cell, at);
-      if (far >= SHOT.least && far <= SHOT.most) use(cell, THUNDERER);
+      if (far >= SHOT.least && far <= SHOT.most && state.terrain[cell] !== BEYOND) use(cell, THUNDERER);
     }
   }
   if (canDo(state, piece, FROST)) {

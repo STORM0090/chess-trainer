@@ -24,7 +24,7 @@ export function Omen({ view, close }: { view: State; close: () => void }) {
         </p>
         <div class="sea-omen-weak">
           <h3>{text.weakTitle}</h3>
-          <p>{fmt(text.weak, { n: livesOf(view) })}</p>
+          <p>{view.rules.lives === 1 ? text.weakLast : fmt(text.weak, { n: livesOf(view) })}</p>
         </div>
         <p>{text.answer}</p>
         <button ref={button} type="button" class="button button-primary" onClick={close}>

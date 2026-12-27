@@ -1,9 +1,10 @@
 // A battle on the big map at one moment. A state that was handed out is never changed: `play` in
 // play.ts works on a copy.
 
-import { CELLS, HEIGHT, SEA, SHALLOW, WIDTH, cellOf, distance, kingCell, seaMap, type SeaMap } from './map.ts';
+import { BEYOND, CELLS, SEA, SHALLOW, UNKNOWN, distance, kingCell, turned, type SeaMap } from './map.ts';
 import { FRIGATE, KING, kindOf } from './kinds.ts';
-import { lineUp, type Army } from './army.ts';
+import type { Army } from './army.ts';
+import { BIG, type Field, type Rules } from './field.ts';
 
 /** 0 is the player, below; 1 is the bot, above. */
 export type Side = 0 | 1;
@@ -13,10 +14,6 @@ export const rivalOf = (side: Side): Side => (side === 0 ? 1 : 0);
 
 /** Orders in a turn. */
 export const ORDERS = 3;
-/** The fog lifts at the start of this round. */
-export const DAWN = 40;
-/** After it the spoils are counted. */
-export const LAST_ROUND = 60;
 /** Ends of own turns in the castle of the enemy that take it. */
 export const SIEGE = 3;
 
@@ -122,6 +119,7 @@ export interface Happening {
 export interface State {
   /** The map of this battle turned over or not; the terrain changes, so it is kept apart. */
   map: SeaMap;
+  rules: Rules;
   terrain: Uint8Array;
   /** By id; those who are gone leave a hole. */
   pieces: (Piece | undefined)[];
@@ -160,7 +158,12 @@ export interface Start {
   /** The pirates come now and then. */
   raids: boolean;
   beast: boolean;
+  /** The big map, when nothing else is said. */
+  field?: Field;
 }
+
+/** The lot turns the map over in every second battle. */
+const isTurned = (seed: number): boolean => (seed & 1) === 1;
 
 /** The next number of the lot, in [0, 1). */
 export function lot(state: State): number {
@@ -220,11 +223,13 @@ export const kingOf = (state: State, side: Side): Piece | undefined =>
 export const isWater = (terrain: number): boolean => terrain === SEA || terrain === SHALLOW;
 
 /** An empty battle: the map, the fog, and nobody in it. */
-export function emptyState({ seed, beast }: Pick<Start, 'seed' | 'beast'>): State {
-  const mirrored = (seed & 1) === 1;
-  const map = seaMap(mirrored);
+export function emptyState({ seed, beast, field = BIG }: Pick<Start, 'seed' | 'beast' | 'field'>): State {
+  const map = field.maps[isTurned(seed) ? 1 : 0];
+  // That there is nothing outside of the map is no secret.
+  const nothing = () => map.terrain.map((ground) => (ground === BEYOND ? BEYOND : UNKNOWN));
   return {
     map,
+    rules: field.rules,
     terrain: map.terrain.slice(),
     pieces: [undefined],
     board: new Int16Array(CELLS),
@@ -237,12 +242,11 @@ export function emptyState({ seed, beast }: Pick<Start, 'seed' | 'beast'>): Stat
     shells: [],
     shipless: [0, 0],
     raid: undefined,
-    known: [new Uint8Array(CELLS), new Uint8Array(CELLS)],
+    known: [nothing(), nothing()],
     seen: [new Uint8Array(CELLS), new Uint8Array(CELLS)],
     open: [[], []],
     memory: [[], []],
-    // It waits in the sea behind the castle of the bot.
-    beast: beast ? { at: cellOf(mirrored ? 9 : 10, 1), hits: 0, rest: 3, marks: [], id: 0 } : undefined,
+    beast: beast ? { at: map.lair, hits: 0, rest: 3, marks: [], id: 0 } : undefined,
     chance: seed >>> 0,
     happened: [],
     end: undefined,
@@ -251,12 +255,7 @@ export function emptyState({ seed, beast }: Pick<Start, 'seed' | 'beast'>): Stat
 
 export function newState(start: Start): State {
   const state = emptyState(start);
-  const mirrored = (start.seed & 1) === 1;
-  for (const side of [0, 1] as const) {
-    for (const { kind, x, y } of lineUp(start.armies[side])) {
-      addPiece(state, side, kind, cellOf(mirrored ? WIDTH - 1 - x : x, side === 0 ? y : HEIGHT - 1 - y));
-    }
-  }
+  for (const { owner, kind, at } of (start.field ?? BIG).men(start.armies)) addPiece(state, owner, kind, isTurned(start.seed) ? turned(state.map, at) : at);
   return state;
 }
 

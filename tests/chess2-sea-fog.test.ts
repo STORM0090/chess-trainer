@@ -7,7 +7,8 @@ import { isSeen, look, shown, viewFor } from '../src/chess2/sea/fog.ts';
 import { ALL_VARIATIONS, BASTION, BISHOP, FRIGATE, KING, KNIGHT, PAWN, PETREL, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
 import { BRIDGE, BUSH, CASTLE, CELLS, LAND, MOUNTAIN, UNKNOWN, cellNamed, distance, nameOf } from '../src/chess2/sea/map.ts';
 import { legalOrders, newBattle, orderText, play } from '../src/chess2/sea/play.ts';
-import { DAWN, clone, pieceAt, type Side, type State } from '../src/chess2/sea/state.ts';
+import { DAWN } from '../src/chess2/sea/field.ts';
+import { clone, pieceAt, type Side, type State } from '../src/chess2/sea/state.ts';
 import { at, give, scene, whats } from './chess2-sea-scene.ts';
 
 const seen = (state: State, side: Side, name: string) => state.seen[side][cellNamed(name)] === 1;

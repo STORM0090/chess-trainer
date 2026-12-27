@@ -4,11 +4,12 @@ import { routeHref, type Route } from '../router';
 import { doorFound, forgetDoor } from '../storage/door';
 import { lazyScreen } from '../ui/lazy';
 import { signUrl } from './sea/ui/signs';
-import { FRIGATE, KNIGHT, QUEEN } from './sea/kinds';
+import { FRIGATE, KNIGHT, KRAKEN } from './sea/kinds';
 import { showWorld } from './world-look.ts';
 import './look.css';
 import './home.css';
 
+const Campaign = lazyScreen(() => import('./sea/ui/Chess2Campaign').then((file) => file.Chess2Campaign));
 const Duel = lazyScreen(() => import('./ui/Chess2Screen').then((file) => file.Chess2Screen));
 const Sea = lazyScreen(() => import('./sea/ui/Chess2Sea').then((file) => file.Chess2Sea));
 const World = lazyScreen(() => import('./world/Chess2World').then((file) => file.WorldScreen));
@@ -21,14 +22,18 @@ function Home() {
     <div class="screen list-screen home2">
       <h1 class="screen-title">{words.name}</h1>
       <p class="home2-intro">{words.intro}</p>
+      <a class="home2-card home2-campaign" href={routeHref({ name: 'chess2Campaign' })}>
+        <span class="home2-title">{words.campaign}</span>
+        <span class="home2-help">{words.campaignHelp}</span>
+        <span class="home2-signs" aria-hidden="true">
+          {[KNIGHT, FRIGATE, KRAKEN].map((kind) => (
+            <img key={kind} src={signUrl(kind, kind === KRAKEN ? 1 : 0)} alt="" />
+          ))}
+        </span>
+      </a>
       <a class="home2-card home2-sea" href={routeHref({ name: 'chess2Sea' })}>
         <span class="home2-title">{words.sea}</span>
         <span class="home2-help">{words.seaHelp}</span>
-        <span class="home2-signs" aria-hidden="true">
-          {[KNIGHT, FRIGATE, QUEEN].map((kind) => (
-            <img key={kind} src={signUrl(kind, 0)} alt="" />
-          ))}
-        </span>
       </a>
       <a class="home2-card home2-duel" href={routeHref({ name: 'chess2Duel' })}>
         <span class="home2-title">{words.duel}</span>
@@ -79,6 +84,9 @@ export function Chess2({ place }: { place: Place }) {
           {words.name}
         </a>
         <nav class="nav">
+          <a href={routeHref({ name: 'chess2Campaign' })} aria-current={place === 'chess2Campaign' ? 'page' : undefined}>
+            {words.nav.campaign}
+          </a>
           <a href={routeHref({ name: 'chess2Sea' })} aria-current={place === 'chess2Sea' || place === 'chess2World' ? 'page' : undefined}>
             {words.nav.sea}
           </a>
@@ -87,7 +95,7 @@ export function Chess2({ place }: { place: Place }) {
           </a>
         </nav>
       </header>
-      <main class="main">{{ chess2: <Home />, chess2Duel: <Duel />, chess2Sea: <Sea />, chess2World: <World /> }[place]}</main>
+      <main class="main">{{ chess2: <Home />, chess2Campaign: <Campaign />, chess2Duel: <Duel />, chess2Sea: <Sea />, chess2World: <World /> }[place]}</main>
     </>
   );
 }

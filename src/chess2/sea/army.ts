@@ -1,6 +1,7 @@
 // Armies for the big map: always a chess set and a ship. Before the battle up to three officers can be
 // changed for a variation of the same officer.
 
+import { PAWNS } from './map.ts';
 import { BISHOP, FRIGATE, KING, KNIGHT, PAWN, QUEEN, ROOK, VARIATIONS, baseOf, isVariation } from './kinds.ts';
 
 /** The officers that can be changed, from left to right as they stand: rook, knight, bishop, bishop, knight, rook. */
@@ -42,13 +43,12 @@ export function randomArmy(random: () => number): number[] {
   return army;
 }
 
-/** The row in which the officers stand on the map as it is drawn, for the side below, and the row of the pawns before it. */
-const OFFICERS = 19;
-export const PAWNS = 18;
+/** The row in which the officers stand on the big map as it is drawn, for the side below; the pawns stand before them. */
+const OFFICERS = PAWNS + 1;
 /** The first of the eight files. The king of a chess set then stands in the middle of the castle. */
 const FIRST = 6;
 
-/** Where everybody stands at the start, for the side below on the map as it is drawn: as at chess, and the ship by the dock. */
+/** Where everybody stands at the start on the big map, for the side below and as it is drawn: as at chess, and the ship by the dock. */
 export function lineUp(army: Army): { kind: number; x: number; y: number }[] {
   const officers = [...army.slice(0, 3), QUEEN, KING, ...army.slice(3)];
   return [

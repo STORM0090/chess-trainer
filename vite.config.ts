@@ -70,8 +70,8 @@ export default defineConfig({
           {
             urlPattern: /\/assets\/[Cc]hess2[^/]*\.(?:js|css)$/,
             handler: 'CacheFirst',
-            // The names change with every version: the files of the last few are kept.
-            options: { cacheName: 'chess2', expiration: { maxEntries: 30 } },
+            // The names change with every version: about thirty files make one, and those of the last two are kept.
+            options: { cacheName: 'chess2', expiration: { maxEntries: 70 } },
           },
         ],
       },

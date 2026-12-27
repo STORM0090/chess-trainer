@@ -1,18 +1,20 @@
 // The small map beside the big one: where the armies are, what is in the fog, and what the picture shows.
 
-import { CELLS, UNKNOWN, WIDTH, xOf, yOf } from '../map';
+import { UNKNOWN, cellsOf, topOf, xOf, yOf as rowOf } from '../map';
 import type { State } from '../state';
 
 /** The colours of the two sides. */
 const TEAM = ['#2f6fe0', '#d0402c'] as const;
 
-/** The small map: a pixel or four for a cell. `outline` is the part that is on the screen. */
+/** The small map: a few pixels for a cell. `outline` is the part that is on the screen, in cells from the far left corner of the map. */
 export function drawSmallMap(canvas: HTMLCanvasElement, view: State, outline: readonly (readonly [number, number])[]): void {
   const pen = canvas.getContext('2d');
   if (!pen) return;
-  const size = canvas.width / WIDTH;
+  const size = canvas.width / view.map.width;
+  const top = topOf(view.map);
+  const yOf = (cell: number): number => rowOf(cell) - top;
   const colors = ['#343f54', '#1d6f97', '#3a9aab', '#b7d18b', '#4c8f40', '#80869a', '#d9d2c3', '#a97a45', '#c9a24a', '#8d8577'];
-  for (let cell = 0; cell < CELLS; cell++) {
+  for (const cell of cellsOf(view.map)) {
     pen.fillStyle = colors[view.terrain[cell] as number] ?? '#000';
     pen.fillRect(xOf(cell) * size, yOf(cell) * size, size, size);
     if (view.terrain[cell] !== UNKNOWN && !view.seen[0][cell]) {

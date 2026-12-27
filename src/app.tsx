@@ -166,7 +166,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route.name, 'id' in route ? route.id : '', 'theme' in route ? route.theme : '', 'ending' in route ? route.ending : '']);
-  if (TRIAL && (route.name === 'chess2' || route.name === 'chess2Duel' || route.name === 'chess2Sea' || route.name === 'chess2World')) {
+  if (TRIAL && (route.name === 'chess2' || route.name === 'chess2Campaign' || route.name === 'chess2Duel' || route.name === 'chess2Sea' || route.name === 'chess2World')) {
     return (
       <>
         <PwaNotice />

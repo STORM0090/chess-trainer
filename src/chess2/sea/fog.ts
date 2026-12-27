@@ -1,9 +1,9 @@
 // The fog: what a side sees, what it remembers, and the battle as it looks from its shore. The bot
 // thinks about nothing but this view, and the screen of the player draws nothing but this view.
 
-import { CELLS, HEIGHT, ISLAND, ROCK, UNKNOWN, WIDTH, cellOf, xOf, yOf } from './map.ts';
+import { CELLS, HEIGHT, ISLAND, ROCK, UNKNOWN, WIDTH, cellOf, landOf, xOf, yOf } from './map.ts';
 import { KRAKEN, kindOf } from './kinds.ts';
-import { DAWN, type Happening, type Piece, type Side, type State } from './state.ts';
+import { type Happening, type Piece, type Side, type State } from './state.ts';
 
 function shine(seen: Uint8Array, cell: number, sight: number): void {
   const x = xOf(cell);
@@ -17,7 +17,7 @@ function shine(seen: Uint8Array, cell: number, sight: number): void {
 
 function seenBy(state: State, side: Side): Uint8Array {
   const seen = new Uint8Array(CELLS);
-  if (state.round >= DAWN) return seen.fill(1);
+  if (state.round >= state.rules.dawn) return seen.fill(1);
   for (const piece of state.pieces) {
     if (piece?.owner === side && piece.ship === 0) shine(seen, piece.at, kindOf(piece.kind).sight);
   }
@@ -79,7 +79,7 @@ export function viewFor(state: State, side: Side): State {
   return {
     ...state,
     // The castle of the enemy lies opposite the own one, everybody knows that. The rest of the map is to be found.
-    map: { terrain: known, docks: [docks(0), docks(1)], chests: [], castles: state.map.castles },
+    map: { ...state.map, terrain: known, docks: [docks(0), docks(1)], chests: [], whole: landOf(state.map) },
     terrain: known.slice(),
     pieces,
     board,
@@ -99,10 +99,11 @@ export function viewFor(state: State, side: Side): State {
 }
 
 /**
- * The land as the bot takes it to be: where it has not been, it looks at the same place of its own
- * shore. Both halves of the map are alike, and the player knows that too.
+ * The land as the bot takes it to be. Of the big map it knows that both halves are alike, as the player does: where it
+ * has not been, it looks at the same place of its own shore. The map of a level it knows, as whoever looks through the haze.
  */
-export function believed({ terrain }: State): Uint8Array {
+export function believed({ terrain, map }: State): Uint8Array {
+  if (!map.alike) return terrain.map((ground, cell) => (ground === UNKNOWN ? (landOf(map).terrain[cell] as number) : ground));
   return terrain.map((ground, cell) => {
     if (ground !== UNKNOWN) return ground;
     const twin = terrain[cellOf(xOf(cell), HEIGHT - 1 - yOf(cell))] as number;

@@ -3,11 +3,12 @@
 import { fmt } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { CASTLE, UNKNOWN, nameOf, xOf, yOf } from '../map';
-import { BASTION, KING, KRAKEN, KRAKEN_LIVES, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
+import { BASTION, KING, KRAKEN, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
 import { canDo, isShielded, marchFrom, modelsOf } from '../moves';
 import { RAID_NEWS } from '../pirates';
 import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
-import type { SeaEntry } from '../record';
+import { isOfLevel, type AnyEntry } from '../record';
+import { campaign } from '../../../i18n/chess2-campaign.ru';
 
 const news = sea.news;
 export const pieceName = (kind: number): string => sea.pieces[kind] ?? '';
@@ -82,7 +83,7 @@ export function newsOf(happened: readonly Happening[], view: State): string[] {
         add(news.strike, { cell });
         break;
       case 'dive':
-        add(n < KRAKEN_LIVES ? news.dive : news.dead, { n: KRAKEN_LIVES - n });
+        add(n < view.rules.lives ? news.dive : view.rules.lives === 1 ? news.gone : news.dead, { n: view.rules.lives - n });
         break;
       case 'dawn':
         add(sea.dawn);
@@ -110,7 +111,7 @@ export function raidText({ raid, round }: State): string | undefined {
 }
 
 /** Blows on its head the kraken still survives, and one more. */
-export const livesOf = ({ beast }: State): number => KRAKEN_LIVES - (beast?.hits ?? 0);
+export const livesOf = ({ beast, rules }: State): number => rules.lives - (beast?.hits ?? 0);
 
 /** The player's pieces in its arms, by name. */
 export function caughtText(view: State): string {
@@ -129,7 +130,7 @@ export interface Card {
 /** What is known about a piece the player has touched. */
 export function cardOf(view: State, piece: Piece): Card {
   const { kind, owner, frozen, rest, done } = piece;
-  if (kind === KRAKEN) return { title: `${pieceName(kind)}.`, words: fmt(sea.kraken.card, { n: livesOf(view) }) };
+  if (kind === KRAKEN) return { title: `${pieceName(kind)}.`, words: view.rules.lives === 1 ? sea.kraken.cardLast : fmt(sea.kraken.card, { n: livesOf(view) }) };
   const price = priceOf(kind);
   const words = [sea.help[kind] ?? ''];
   if (owner === 0 && done && view.side === 0) words.push(sea.acted);
@@ -179,13 +180,15 @@ export function armyText(army: readonly number[]): string {
 /** Of a chess set only the variations are named. Battles of the older rules had armies of all kinds. */
 const partyText = (army: readonly number[], isOld: boolean): string => armyText(isOld ? army : army.filter(isVariation)) || journal.plain;
 
-export function lineText(entry: SeaEntry, n: number): string {
+export function lineText(entry: AnyEntry, n: number): string {
   const isOld = entry.rules === undefined;
-  return fmt(isOld ? journal.oldLine : journal.line, {
+  const own: Record<string, string | number> = isOfLevel(entry)
+    ? { level: entry.level, easy: entry.easy ? campaign.journal.easy : '', medal: entry.medal ? campaign.journal.medal : '' }
+    : { bot: sea.setup.skills[entry.skill], beast: entry.beast ? journal.beast : '' };
+  return fmt(isOfLevel(entry) ? campaign.journal.line : isOld ? journal.oldLine : journal.line, {
+    ...own,
     n,
     date: dateText(entry.at),
-    bot: sea.setup.skills[entry.skill],
-    beast: entry.beast ? journal.beast : '',
     result: entry.won ? journal.won : journal.lost,
     end: journal.ends[entry.end],
     round: entry.round,
@@ -197,8 +200,8 @@ export function lineText(entry: SeaEntry, n: number): string {
   });
 }
 
-export function totalText(entries: readonly SeaEntry[]): string {
-  const ends = (Object.keys(journal.ends) as SeaEntry['end'][])
+export function totalText(entries: readonly AnyEntry[]): string {
+  const ends = (Object.keys(journal.ends) as AnyEntry['end'][])
     .map((end) => [journal.ends[end], entries.filter((entry) => entry.end === end).length] as const)
     .filter(([, count]) => count > 0)
     .map(([name, count]) => `${name} ${count}`)
@@ -212,5 +215,5 @@ export function totalText(entries: readonly SeaEntry[]): string {
 }
 
 /** The whole journal, the oldest battle first. */
-export const journalText = (entries: readonly SeaEntry[], build: string): string =>
-  [fmt(journal.head, { build, n: entries.length }), ...entries.map((entry, index) => lineText(entry, index + 1)), totalText(entries)].join('\n');
+export const journalText = (entries: readonly AnyEntry[], head: string, build: string): string =>
+  [fmt(head, { build, n: entries.length }), ...entries.map((entry, index) => lineText(entry, index + 1)), totalText(entries)].join('\n');

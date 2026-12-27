@@ -6,7 +6,8 @@ import { viewFor } from '../src/chess2/sea/fog.ts';
 import { FRIGATE, KNIGHT, PAWN, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
 import { BUSH, CELLS, LAND, MOUNTAIN } from '../src/chess2/sea/map.ts';
 import { giveUp, legalOrders, newBattle, orderText, parseOrder, play } from '../src/chess2/sea/play.ts';
-import { LAST_ROUND, ORDERS, clone, type State } from '../src/chess2/sea/state.ts';
+import { LAST_ROUND } from '../src/chess2/sea/field.ts';
+import { ORDERS, clone, type State } from '../src/chess2/sea/state.ts';
 import { give, scene, whats } from './chess2-sea-scene.ts';
 
 /** Where the piece on this cell may go. */

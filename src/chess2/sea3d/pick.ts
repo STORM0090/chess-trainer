@@ -1,7 +1,7 @@
 // Which cell a finger means. Pieces stand in front of the cells behind them, so a touch can mean both.
 
 import { groundOf, type Ray } from '../../ui/board3d/camera.ts';
-import { cellAt, middleOf } from './camera.ts';
+import { cellAt, middleOf, type Camera } from './camera.ts';
 
 /** Something that stands on a cell and can be touched. */
 export interface Body {
@@ -20,6 +20,12 @@ export interface Pick {
   cell: number;
   /** The cell on the ground behind it: a second touch of the same place goes there. */
   behind: number;
+}
+
+/** Where the cells of the map are. */
+interface Cells {
+  cellAt: Camera['cellAt'];
+  middleOf: Camera['middleOf'];
 }
 
 /** So near to its middle a marked cell is hit, whoever stands before it: there the player sees the mark. */
@@ -44,14 +50,14 @@ function bodyAt({ from, way }: Ray, bodies: readonly Body[]): { body: Body; off:
   return best;
 }
 
-/** `targets` are the cells the chosen piece can do something with. */
-export function pick(ray: Ray, bodies: readonly Body[], targets: ReadonlySet<number>): Pick {
+/** `targets` are the cells the chosen piece can do something with; the camera is that over the big map, when nothing else is said. */
+export function pick(ray: Ray, bodies: readonly Body[], targets: ReadonlySet<number>, camera: Cells = { cellAt, middleOf }): Pick {
   const ground = groundOf(ray);
-  const behind = ground ? cellAt(...ground) : -1;
+  const behind = ground ? camera.cellAt(...ground) : -1;
   const { body, off } = bodyAt(ray, bodies) ?? { off: 0 };
   if (!body || body.cell === behind) return { cell: behind, behind };
   if (ground && behind >= 0) {
-    const [x, z] = middleOf(behind);
+    const [x, z] = camera.middleOf(behind);
     const beside = Math.hypot(ground[0] - x, ground[1] - z);
     if (!targets.has(body.cell) && targets.has(behind) && beside < NEAR_MARK) return { cell: behind, behind };
     // The very middle of a cell, and only the edge of somebody before it: the cell is meant.

@@ -1,10 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import { BISHOP, KING, PAWN, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
-import { CELLS, HEIGHT, WIDTH, cellNamed, kingCell, seaMap } from '../src/chess2/sea/map.ts';
-import { beginning, between, cellUnder, fitted, isInSight, kept, leaned, middleOf, outlineOf, pinched, placeOf, pushed, SLANT, towards, viewOf, whole, type Eye } from '../src/chess2/sea3d/camera.ts';
+import { LEVELS } from '../src/chess2/sea/levels/index.ts';
+import { CELLS, HEIGHT, WIDTH, cellNamed, cellsOf, isOn, kingCell, seaMap } from '../src/chess2/sea/map.ts';
+import { beginning, between, cameraFor, cellUnder, fitted, isInSight, kept, leaned, middleOf, outlineOf, pinched, placeOf, pushed, SLANT, towards, viewOf, whole, type Eye } from '../src/chess2/sea3d/camera.ts';
 import { tallOf } from '../src/chess2/sea3d/board.ts';
 import { pick, type Body } from '../src/chess2/sea3d/pick.ts';
 import { project, rayAt } from '../src/ui/board3d/camera.ts';
+
+describe('the eye over the maps of the campaign', () => {
+  it.each(LEVELS.map(({ number, maps }) => [number, maps[0]] as const))('brings each cell of level %i to a finger, and nothing beside the map', (_, map) => {
+    const eyes = cameraFor(map);
+    for (const aspect of SHAPES) {
+      const all = eyes.whole(aspect);
+      for (const cell of cellsOf(map)) {
+        // Also from where the whole map is seen, every cell is in the picture.
+        expect(inside(eyes.placeOf(all, aspect, cell))).toBe(true);
+        for (const far of [1, 18, 99]) {
+          const eye = eyes.towards({ ...all, far }, aspect, cell);
+          const place = eyes.placeOf(eye, aspect, cell);
+          expect(inside(place)).toBe(true);
+          expect(eyes.cellUnder(eye, aspect, ...place)).toBe(cell);
+        }
+      }
+      for (let i = 0; i <= 20; i++) {
+        for (let k = 0; k <= 20; k++) {
+          const cell = eyes.cellUnder(all, aspect, i / 20, k / 20);
+          expect(cell === -1 || isOn(map, cell)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('shows the whole army and its ship at first', () => {
+    const [level] = LEVELS;
+    if (!level) throw new Error('No level');
+    const own = level.men([[5, 3, 4, 4, 3, 5], level.foe]).filter(({ owner }) => owner === 0).map(({ at }) => at);
+    expect(own).toHaveLength(17);
+    const eyes = cameraFor(level.maps[0]);
+    const eye = eyes.beginning(own, kingCell(level.maps[0], 0), 412 / 504, 1.3);
+    for (const cell of own) expect(inside(eyes.placeOf(eye, 412 / 504, cell))).toBe(true);
+    expect(eye.far).toBeLessThan(eyes.whole(412 / 504).far);
+  });
+});
 
 /** The picture on a phone held upright, on one held sideways, and on a tablet. */
 const SHAPES = [412 / 504, 780 / 290, 1.1];

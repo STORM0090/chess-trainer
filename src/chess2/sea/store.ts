@@ -1,17 +1,19 @@
-// Where the battles on the big map are kept: a small database of their own. The databases of the
-// trainer and of the duel know nothing about it.
+// Where the battles on the big map and those of the campaign are kept: a small database of their own. The
+// databases of the trainer and of the duel know nothing about it.
 
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { DATABASE_NAME } from '../../build-info';
-import type { SeaEntry, SeaRecord } from './record';
+import { isOfLevel, type AnyEntry, type AnyRecord, type LevelEntry, type SeaEntry } from './record';
 
 export const SEA_DATABASE = `${DATABASE_NAME}#chess2-sea`;
+/** The battle on the big map and that of the campaign: neither knows of the other. */
 const CURRENT = 'current';
+const CAMPAIGN = 'campaign';
 const ARMY = 'army';
 
 interface Schema extends DBSchema {
-  game: { key: string; value: SeaRecord };
-  journal: { key: string; value: SeaEntry };
+  game: { key: string; value: AnyRecord };
+  journal: { key: string; value: AnyEntry };
   /** What the player chose last. */
   choice: { key: string; value: number[] };
 }
@@ -43,14 +45,23 @@ export async function loadSea(): Promise<{ game: unknown; journal: SeaEntry[]; a
     tx.objectStore('choice').get(ARMY),
   ]);
   await tx.done;
-  return { game, journal: journal.sort((a, b) => a.at - b.at), army };
+  return { game, journal: journal.filter((entry): entry is SeaEntry => !isOfLevel(entry)).sort((a, b) => a.at - b.at), army };
+}
+
+/** The battle of the campaign that goes on, and all those that have ended: what is open follows from them. */
+export async function loadCampaign(): Promise<{ game: unknown; journal: LevelEntry[] }> {
+  const db = await database();
+  const tx = db.transaction(['game', 'journal']);
+  const [game, journal] = await Promise.all([tx.objectStore('game').get(CAMPAIGN), tx.objectStore('journal').getAll()]);
+  await tx.done;
+  return { game, journal: journal.filter(isOfLevel).sort((a, b) => a.at - b.at) };
 }
 
 /** The battle after an order; with `entry` it has ended. Both land together or not at all. */
-export async function saveSea(game: SeaRecord, entry?: SeaEntry): Promise<void> {
+export async function saveSea(game: AnyRecord, entry?: AnyEntry): Promise<void> {
   const db = await database();
   const tx = db.transaction(['game', 'journal'], 'readwrite');
-  await Promise.all([tx.objectStore('game').put(game, CURRENT), entry && tx.objectStore('journal').put(entry)]);
+  await Promise.all([tx.objectStore('game').put(game, isOfLevel(game) ? CAMPAIGN : CURRENT), entry && tx.objectStore('journal').put(entry)]);
   await tx.done;
 }
 

@@ -3,6 +3,7 @@
 // lost, ground towards the castle of the enemy, land seen for the first time.
 
 import {
+  BEYOND,
   BRIDGE,
   BUSH,
   CELLS,
@@ -15,15 +16,15 @@ import {
   WIDTH,
   distance,
   kingCell,
+  topOf,
   xOf,
   yOf,
 } from './map.ts';
 import { BASTION, FRIGATE, FROST, KING, KRAKEN, PAWN, QUEEN, SIREN, THUNDERER, isFighter, kindOf, priceOf } from './kinds.ts';
 import { believed, viewFor } from './fog.ts';
 import { attacks, isBarrier, isInCheck, isShielded, kingFoes, marchFrom, wayTo } from './moves.ts';
-import { END, carryOut, chestFor, isSafe, landingsOf, ordersOf, play, type Order } from './play.ts';
+import { END, carryOut, chestFor, isSafe, landingsOf, legalOrders, ordersOf, play, type Order } from './play.ts';
 import {
-  DAWN,
   SIEGE,
   atCastle,
   clone,
@@ -42,10 +43,20 @@ import {
 export const SKILLS = [1, 2, 3] as const;
 export type Skill = (typeof SKILLS)[number];
 
-/** One order in so many is given without a look at what the enemy can take. The captain makes none. */
-const SLIPS: Record<Skill, number> = { 1: 0.8, 2: 0.5, 3: 0 };
-/** How much a threatened piece worries the bot. */
-const CARE: Record<Skill, number> = { 1: 0.5, 2: 0.85, 3: 1 };
+/** How a bot errs. Every level of the campaign has one of its own. */
+export interface Temper {
+  /** One order in so many is given without a look at what the enemy can take. */
+  slips: number;
+  /** How much a threatened piece worries it otherwise. */
+  care: number;
+  /** One order in so many is just any order: only the easier bots of the campaign have such whims. */
+  whims?: number;
+  /** It takes no notice of what the kraken announces: only for measuring what the marks are worth. */
+  blind?: boolean;
+}
+/** The captain does not err. */
+const TEMPERS: Record<Skill, Temper> = { 1: { slips: 0.8, care: 0.5 }, 2: { slips: 0.5, care: 0.85 }, 3: { slips: 0, care: 1 } };
+export const temperOf = (who: Skill | Temper): Temper => (typeof who === 'number' ? TEMPERS[who] : who);
 
 /** Everything is counted in hundredths of a pawn. */
 const POINT = 100;
@@ -134,7 +145,8 @@ export interface Plan {
   loaded: Set<number>;
 }
 
-const LANES = [WIDTH * 0.22, WIDTH * 0.5, WIDTH * 0.78];
+/** Where they cross the middle of the map, as parts of its width. */
+const LANES = [0.22, 0.5, 0.78];
 
 /** Looks over the whole map once a turn. */
 export function makePlan(view: State, side: Side): Plan {
@@ -143,14 +155,15 @@ export function makePlan(view: State, side: Side): Plan {
   const homeCell = kingCell(view.map, side);
   const walkable = (cell: number): number => {
     const ground = terrain[cell] as number;
-    if (ground === MOUNTAIN || ground === ISLAND || ground === ROCK || isWater(ground)) return 0;
+    if (ground === MOUNTAIN || ground === ISLAND || ground === ROCK || ground === BEYOND || isWater(ground)) return 0;
     return ground === BUSH || ground === UNKNOWN ? 1.5 : 1;
   };
-  const middle = (HEIGHT - 1) / 2;
-  const lanes = LANES.map((lane) =>
+  const { width, height } = view.map;
+  const middle = topOf(view.map) + (height - 1) / 2;
+  const lanes = LANES.map((part) => width * part).map((lane) =>
     field([goal], (cell) => {
       const price = walkable(cell);
-      return price === 0 ? 0 : price + (Math.abs(yOf(cell) - middle) < 5 && Math.abs(xOf(cell) - lane) > 3 ? 1 : 0);
+      return price === 0 ? 0 : price + (Math.abs(yOf(cell) - middle) < height / 5 && Math.abs(xOf(cell) - lane) > 3 ? 1 : 0);
     }),
   );
   const wet = (cell: number): number => {
@@ -310,6 +323,7 @@ interface Mind {
   care: number;
   /** The nearer the last rounds, the less it spares its pieces. */
   haste: number;
+  blind: boolean;
 }
 
 /** A shield of the enemy that is up, an own one (small, or the bastion would never move), and every turn an ability still rests. */
@@ -370,7 +384,7 @@ function weigh(view: State, mind: Mind): number {
   }
   // Whoever stays in the arms of the kraken goes down with it. For the one it hunts it is worth more to strike its head.
   const { beast } = view;
-  if (beast) {
+  if (beast && !mind.blind) {
     for (const piece of own) if (beast.marks.includes(piece.at) && piece.ship === 0 && piece.kind !== KING && piece.frozen === 0) score -= 0.9 * worth(view, piece);
     score += (side === 0 ? 1 : -1) * 150 * beast.hits;
   }
@@ -423,7 +437,7 @@ function chanced(view: State, side: Side, path: readonly number[], sight: number
     for (let row = Math.max(0, yOf(cell) - sight); row <= Math.min(HEIGHT - 1, yOf(cell) + sight); row++) {
       for (let column = Math.max(0, xOf(cell) - sight); column <= Math.min(WIDTH - 1, xOf(cell) + sight); column++) {
         const other = row * WIDTH + column;
-        if (seen[other]) continue;
+        if (seen[other] || view.terrain[other] === BEYOND) continue;
         seen[other] = 1;
         fresh++;
       }
@@ -480,15 +494,21 @@ function isMate(after: State, rival: Side): boolean {
 }
 
 /** One order for the side whose view this is. `refused` are those that turned out to be impossible. */
-export function chooseOrder(view: State, skill: Skill, random: () => number, plan: Plan, refused: readonly Order[] = []): Order {
+export function chooseOrder(view: State, who: Skill | Temper, random: () => number, plan: Plan, refused: readonly Order[] = []): Order {
   const { side } = view;
-  const careless = random() < SLIPS[skill];
+  const { slips, care, whims = 0, blind = false } = temperOf(who);
+  if (whims > 0 && random() < whims) {
+    const all = legalOrders(view).filter((one) => !refused.some((other) => isSame(other, one)));
+    return all[Math.floor(random() * all.length)] ?? END;
+  }
+  const careless = random() < slips;
   const mind: Mind = {
     side,
     plan,
     ghosts: careless ? [] : shadows(view, side),
-    care: careless ? 0 : CARE[skill],
+    care: careless ? 0 : care,
     haste: Math.max(0.45, 1 - Math.max(0, view.round - 22) * 0.02),
+    blind,
   };
   const checked = isInCheck(view, side);
   let best: Order | undefined = checked ? undefined : END;
@@ -513,7 +533,7 @@ export function chooseOrder(view: State, skill: Skill, random: () => number, pla
     score += bonus(view, one, side) + 3 * random();
     if (one.do === 'go' || one.do === 'land') {
       const mover = after.pieces[one.do === 'land' ? one.n : (view.board[one.from] as number)];
-      if (mover && mover.ship === 0 && view.round < DAWN) score += NEWS * news(view, side, mover.at, kindOf(mover.kind).sight);
+      if (mover && mover.ship === 0 && view.round < view.rules.dawn) score += NEWS * news(view, side, mover.at, kindOf(mover.kind).sight);
     }
     const rival = rivalOf(side);
     if (kingFoes(after, rival).length > 0) score += isMate(after, rival) ? 1e6 : 25;
@@ -535,7 +555,7 @@ export function chooseOrder(view: State, skill: Skill, random: () => number, pla
 const MOST_TRIES = 60;
 
 /** The whole turn of a side: at every order it looks again at what it sees now. */
-export function playTurn(state: State, skill: Skill, random: () => number): { state: State; orders: Order[] } {
+export function playTurn(state: State, who: Skill | Temper, random: () => number): { state: State; orders: Order[] } {
   const { side } = state;
   const orders: Order[] = [];
   let refused: Order[] = [];
@@ -544,7 +564,7 @@ export function playTurn(state: State, skill: Skill, random: () => number): { st
   for (let tries = 0; !now.end && now.side === side && tries < MOST_TRIES; tries++) {
     const view = viewFor(now, side);
     plan ??= makePlan(view, side);
-    const one = chooseOrder(view, skill, random, plan, refused);
+    const one = chooseOrder(view, who, random, plan, refused);
     const after = play(now, one);
     orders.push(one);
     const no = after.happened.find(({ what }) => what === 'refused');
