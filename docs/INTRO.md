@@ -51,7 +51,7 @@ are right. What was found beyond them:
 | 5.5 to 6.9 | THE ROOOOK in bulbs on a castle wall; the sacrificed rook lies on its side, the whole board has come with candles; the sea is seen in the cup of its crown | |
 | 6.9 to 7.74 | the edges of the crown pass by | **4: the cup of the rook** |
 | 7.74 to 10.05 | the sea: the king flees from chess in a boat folded from his newspaper, behind him rises a kraken with a crown; from 8.2 s almost still | |
-| 10.05 to 10.82 | back through everything, in half the light: bright, it made five flashes within a second | |
+| 10.05 to 10.82 | back through everything, in about a third of the light: bright, it made five flashes within a second | |
 | 10.82 to 11.17 | the window closes to one white king | |
 | 11.32 to 11.9 | the logo is drawn from above, a bolt of lightning goes through the king | |
 | 12.9 to 15.23 | rest and silence | |
@@ -67,7 +67,7 @@ board that ends in a sea gives the door of Chess 2 away.
 ## How a picture is made
 
 The scenes are modelled in code and drawn once by a path tracer of our own (WebGPU, on the graphics card of the PC) as layers
-with depth: the room 12 layers, the horde 25, the rook 23, the sea 18. The film flies a camera through the layers; every point
+with depth: the room 12 layers, the horde 26, the rook 25, the sea 18. The film flies a camera through the layers; every point
 of a frame takes 48 looks at different moments and through different places of a lens, which gives the blur of motion and of
 depth. A layer that comes near is drawn a second or third time from nearer by.
 
