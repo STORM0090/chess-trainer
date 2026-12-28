@@ -1411,8 +1411,8 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
   when it is opened. There are 8 KiB left for stage 3, enough for a trigger and two buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
 - **Found on the way, not changed:** in `src/chess2/sea3d/models.ts` 728 of the 5948 faces of `krakenArm()`, its skin, are
   wound against their normals; no other model of the sea map is built like that. The intro turns them round for itself. The
-  3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it should show the inside of the arms: read in the
-  code, not looked at. For the branch `chess2`.
+  3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it shows the inside of the arms: white and dark half
+  pipes instead of the red of the head, seen in the pictures of the e2e test of the kraken. For the branch `chess2`.
 
 ## Known open points
 
