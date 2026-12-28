@@ -45,6 +45,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the lever and the look (stage 3) | The merge of M13 and T2, the haze that opens in a round front, no flat map, how the king falls, the two doors, what stays out of the trainer |
 | Chess 2, the turned board (prototype) | Why nothing of it exists before the mate, how two boards become one, how the pieces fall, what is computed when |
 | Chess 2, the campaign and level 1 | How one sheet holds maps of any size, what a level is, how a battle of it is saved, the medal, "Полегче", why the numbers differ from the model |
+| Chess 2, music and the look of White | How the pieces are told apart from above, how the music is made and when it plays, what it may know |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1375,6 +1376,30 @@ are looked at again after the owner has played levels 1 and 2, and go if it is t
   are installed with the trainer; `npm run check:size` found it. The files are called `chess2-battle.ts` and `Chess2Campaign.tsx` for that reason.
 - **The cache of Chess 2 on the device holds 70 files instead of 30.** One version has about 30 now, so the first files were thrown out while the last ones came in.
 - **Size.** Precache 1190.4 of 1200 KiB, start-up scripts 106.6 of 130 kB, Chess 2 524.7 KiB. Limits unchanged.
+
+## Chess 2, music and the look of White
+
+Built on 2026-12-28 on the owner's word of the same day (stage 2 of `docs/CHESS2-LEVELS.md`), after level 1 had passed on the S24. Decided while building:
+
+- **White was told apart badly for two reasons.** From the height of the camera a turned piece is little more than its round top, and pale wood under the sun is so bright that its
+  folds are gone while its stripes stay. So the stripes are quieter, the folds are stained, and every kind has a top of its own: the pawn a plain ball on a dark collar, the bishop a dark
+  cleft, the rook a dark well, the queen a crown of gold, the king a larger cross of gold, the knight a dark mane. Only on the sea map and its showcase (`src/chess2/world/dressed.ts`): the
+  pieces of the trainer are the same as before, a test looks after that.
+- **Black has the same shapes**, with gold on crown and cross; its dark parts are black wood, for there the folds were seen all along. The cross leans away from the player on both kings.
+- **A held castle is told in turns:** "уже 1 ход, ещё 2 хода подряд". "2 из 3" was read as a number of pieces.
+- **The music is made of notes, not of pieces of eight bars.** The plan counted on 8 to 10 recordings and up to 15 MB. Now each of the 51 different notes is computed once (about 5 MB, a
+  quarter of a second in all on the desktop, one at a time between other work) and put on the clock of the speaker a second ahead. A mood changes in the middle of a bar, and the
+  order of the four sections is a new one every time.
+- **The tunes are our own**, in D minor, 100 beats a minute, written for this game. Nothing is taken from Worms or anywhere else.
+- **Loudness is measured as a phone plays it:** without what lies below 250 Hz the loudest moments are about a quarter of those of the sounds. It is one number, `LEVEL` in
+  `chess2-music.ts`. It steps back while something is announced.
+- **The music may only know what the player sees.** The mood is taken from the view of the player (`src/chess2/sea/mood.ts`), or a marimba would betray who hides in the fog.
+- **One speaker for both.** The music uses the audio context of the sounds (`accompany` in `src/platform/sound.ts`), so the rules for the hidden page and for the first touch are in one
+  place. The rest of its code is loaded with the battle and is not installed with the trainer.
+- **Its switch is kept on the device**, beside the data of the trainer and not in it, like the way in to the hidden mode. The format of the progress file stays 11.
+- **No music in the duel and outside of battles.** The duel stays as it was, and a list of levels needs no tune.
+- **Teeth chatter when something happens, not all the time:** when the kraken has come up, and when a piece in its arms is touched. A sound that repeats itself while somebody thinks would
+  be the first reason to switch all of them off.
 
 ## Known open points
 

@@ -11,7 +11,8 @@ The campaign is also the first card of the first page of Chess 2 and the first w
 | --- | --- | --- | --- |
 | Automatic tests (CI, phone-sized screen) | see the runs of `chess2` on GitHub | | |
 | Looked at on the desktop: 412×915, 360×740, sideways 915×412 | Done | 2026-12-27 | List, card, battle, the kraken's card, victory, defeat, "Полегче", choice of a variation |
-| Samsung S24 Ultra, Chrome (A to D) | Waiting | | |
+| Samsung S24 Ultra, Chrome: level 1 played to the end, the pictures a second | Passed | 2026-12-28 | Build 8862317. The owner: fun, it ran smoothly, never below 30. One battle: won by the castle in round 15, spoils 25:21, 8 minutes, classic army, no medal. Two things to correct, both done in the next stage: the notice of a held castle read like a number of pieces, and White was hard to tell apart from above |
+| Samsung S24 Ultra, Chrome: the other steps of A to D | Not reported one by one | | |
 | iPad Pro (M5), Safari (E) | Waiting | | |
 
 ## A. Samsung S24 Ultra: the way to the battle
