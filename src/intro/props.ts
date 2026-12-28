@@ -234,12 +234,6 @@ function lightning(seed: number): Shape {
   return join(...parts.map(({ vertices, triangles }) => ({ vertices, triangles: triangles.length ? triangles : [0, 2, 1, 0, 3, 2] })));
 }
 
-/** The arm of the kraken. The skin of the ready-made one is wound the other way round, which matters only here. */
-function arm(): Shape {
-  const { vertices, triangles } = krakenArm();
-  return { vertices, triangles: triangles.map((_, i) => triangles[vertices[triangles[i] as number]?.stuff === STUFF.flesh && i % 3 > 0 ? i + (i % 3 === 1 ? 1 : -1) : i] as number) };
-}
-
 export async function propsOfAll(): Promise<Prop[]> {
   const models = await loadProps();
   // As fine as on the 3D board of the game; the rook that hits the lens is finer.
@@ -287,7 +281,7 @@ export async function propsOfAll(): Promise<Prop[]> {
     { name: 'field', make: () => sheet([-4.05, -0.43, -4.05], [8.1, 0, 0], [0, 0, 8.1]), stuff: [{ tint: [1, 1, 1] }] },
     { name: 'neon', make: () => tube([[-1.3, -0.52], [-1.3, 0.42], [-1.2, 0.5], [1.2, 0.5], [1.3, 0.42], [1.3, -0.52], [1.2, -0.6], [-1.2, -0.6], [-1.3, -0.52], [-1.3, 0]].map(([x = 0, y = 0]): Vec => [x, y, 0]), 0.022, 8), stuff: [{ tint: [1, 1, 1], glow: 1 }] },
     { name: 'water', make: () => sheet([-40, 0, 16], [80, 0, 0], [0, 0, -70], 84, 74), stuff: [{ tint: [1, 1, 1], gloss: 1 }] },
-    { name: 'arm', make: arm, stuff: MODEL_STUFF },
+    { name: 'arm', make: krakenArm, stuff: MODEL_STUFF },
   );
   for (const name of ['ship', 'pirate', 'gate', 'flag'] satisfies Model[]) props.push({ name, make: () => models.get(name) as Shape, stuff: TINTED });
   for (const { name, make } of [...LOGO, LOGO_KING]) props.push({ name, make, stuff: [{ tint: [1, 1, 1], glow: 1 }] });

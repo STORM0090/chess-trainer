@@ -1447,9 +1447,10 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
 - **Two endgame tests may take 30 s** (`tests/endings.test.ts`), like the other heavy ones. Alone they need 1.4 and 1.8 s, but
   when all 63 files run at once on the owner's PC up to 5.2 s, and the usual limit is 5.
 - **Found on the way, not changed:** in `src/chess2/sea3d/models.ts` 728 of the 5948 faces of `krakenArm()`, its skin, are
-  wound against their normals; no other model of the sea map is built like that. The intro turns them round for itself. The
+  wound against their normals; no other model of the sea map is built like that. The intro turned them round for itself. The
   3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it shows the inside of the arms: white and dark half
-  pipes instead of the red of the head, seen in the pictures of the e2e test of the kraken. For the branch `chess2`.
+  pipes instead of the red of the head, seen in the pictures of the e2e test of the kraken. Put right in
+  the model on 2026-12-28 (branch `chess2`), and the turn of the intro went away with the merge.
 
 ## The launch intro, the second direction
 
