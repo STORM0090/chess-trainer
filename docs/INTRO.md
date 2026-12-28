@@ -56,6 +56,9 @@ Before Chess 2 is found (`doorFound()`), its scene is a glimpse of 0.7 s without
 The short version at the first start, with "Начать" and "Пропустить"; the long one once, after Chess 2 has been found; again
 from "Ещё", the long one only after the find. With "reduce motion" there is only the logo.
 
+It obeys the sound switch and the volume of the settings: switched off, it is silent. The trial page does not ask them yet,
+because it is there to be listened to.
+
 ## Files and tools
 
 `src/intro/`: `score.ts` times, `film.ts` which scene when, `scenes/` what is in them, `stage.ts` and `shaders.ts` the

@@ -50,6 +50,8 @@ export function Intro() {
 
   const start = (): void => {
     setPhase('playing');
+    // The numbers of the last time are not those of this one, should it be broken off.
+    setPace(undefined);
     player.current?.play();
   };
   const choice = <K extends 'found' | 'motif'>(key: K, value: Wish[K], text: string) => (

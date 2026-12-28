@@ -65,6 +65,46 @@ test('without movement there is only the name, and it ends by itself', async ({ 
   await expect(page).toHaveURL(/#\/$/);
 });
 
+test('a locked phone silences the intro at once, and it begins anew only when asked', async ({ page }) => {
+  await listen(page);
+  await page.addInitScript(() => {
+    const speakers: AudioContext[] = [];
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        speakers.push(this);
+      }
+    };
+    Object.assign(window, { speakers });
+  });
+  const speakers = () => page.evaluate(() => (window as unknown as { speakers: AudioContext[] }).speakers.map(({ state }) => state));
+  const lock = (value: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, value);
+  await page.goto('./#/intro');
+  await expect(stage(page, 'ready')).toBeVisible({ timeout: 60_000 });
+  await button(page, 'Начать').tap();
+  await expect(stage(page, 'playing')).toBeVisible();
+  await expect.poll(speakers).toContain('running');
+  expect(await heard(page)).toEqual([14.2]);
+
+  await lock(true);
+  await expect(stage(page, 'over')).toBeVisible();
+  await expect.poll(speakers).not.toContain('running');
+  expect(await speakers()).toContain('closed');
+  await lock(false);
+  await expect(button(page, 'Ещё раз')).toBeEnabled();
+  // Numbers are only for an intro that was seen to its end.
+  await expect(page.getByTestId('intro-pace')).toHaveCount(0);
+  expect(await heard(page)).toEqual([]);
+
+  await button(page, 'Ещё раз').tap();
+  await expect(stage(page, 'playing')).toBeVisible();
+  expect(await heard(page)).toEqual([14.2]);
+});
+
 test('the picture keeps its shape when the phone is turned before the start', async ({ page }) => {
   const shape = () => page.locator('.intro-canvas').evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
   await page.goto('./#/intro');

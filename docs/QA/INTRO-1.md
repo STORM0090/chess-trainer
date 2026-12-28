@@ -34,7 +34,8 @@ Its rhythm counts, not its details.
 
 ## B. Samsung S24 Ultra: the sound
 
-First through the speaker of the phone, then with headphones.
+First through the speaker of the phone, then with headphones. The trial page plays even if the sound is switched off in the
+settings of the app; from stage 3 on the intro obeys that switch.
 
 | # | Step | Expected |
 | --- | --- | --- |
