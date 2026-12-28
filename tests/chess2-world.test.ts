@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { baseOf, cellOf, decorOf, FOG, LAND, movesOf, nameOf, SCRIPT, TROOPS, type Man } from '../src/chess2/world/diorama.ts';
+import { BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK } from '../src/chess2/sea/kinds.ts';
+import { tallOf } from '../src/chess2/sea3d/board.ts';
 import { loadProps } from '../src/chess2/world/props.ts';
 import * as shaders from '../src/chess2/world/shaders.ts';
 import { STUFF } from '../src/chess2/world/stuff.ts';
 import { mixed, STYLE_NAMES, STYLES } from '../src/chess2/world/styles.ts';
 import { BASE, VARIATIONS, variationShape } from '../src/chess2/world/variations.ts';
-import { shapeOf } from '../src/ui/piece3d/pieces.ts';
+import { dressedShape } from '../src/chess2/world/dressed.ts';
+import { PIECES, shapeOf } from '../src/ui/piece3d/pieces.ts';
 import { world } from '../src/i18n/chess2-world.ru.ts';
 import { cellAt, FINE, GROUND, heightsOf, isWet, landOf, middleOf, mountainsOf, WATER } from '../src/chess2/world/terrain.ts';
 
@@ -155,11 +158,56 @@ describe('the models', () => {
   });
 });
 
+describe('the pieces for a look from above', () => {
+  it('have a top of their own each, and one stuff in every triangle', async () => {
+    const tops = new Map<string, string>();
+    for (const name of PIECES) {
+      const { vertices, triangles } = await dressedShape(name);
+      const seen = new Map<number, number>();
+      for (let i = 0; i < triangles.length; i += 3) {
+        const corners = triangles.slice(i, i + 3).map((index) => vertices[index]);
+        const stuff = new Set(corners.map((corner) => corner?.stuff ?? 0));
+        expect(stuff.size, name).toBe(1);
+        const [a, b, c] = corners.map((corner) => corner?.at ?? [0, 0, 0]) as [number[], number[], number[]];
+        // As large as it looks from straight above, in the upper half of the piece.
+        const flat = Math.abs(((b[0] ?? 0) - (a[0] ?? 0)) * ((c[2] ?? 0) - (a[2] ?? 0)) - ((c[0] ?? 0) - (a[0] ?? 0)) * ((b[2] ?? 0) - (a[2] ?? 0)));
+        const [first = 0] = stuff;
+        if ((a[1] ?? 0) > 0.6) seen.set(first, (seen.get(first) ?? 0) + flat);
+      }
+      const all = [...seen.values()].reduce((sum, part) => sum + part, 0);
+      tops.set(name, [...seen].filter(([, part]) => part > all * 0.08).map(([stuff]) => stuff).sort((a, b) => a - b).join());
+    }
+    const { piece, inlay, mitre, gold } = STUFF;
+    const made = (...stuff: number[]) => stuff.sort((a, b) => a - b).join();
+    expect(tops.get('p'), 'a plain ball on a dark collar').toBe(made(piece, inlay));
+    expect(tops.get('b'), 'a head with a dark cleft').toContain(String(mitre));
+    expect(tops.get('r'), 'a dark well').toBe(made(piece, inlay));
+    for (const royal of ['q', 'k']) expect(tops.get(royal)?.split(','), 'gold on dark wood').toEqual(expect.arrayContaining([String(gold), String(inlay)]));
+  });
+
+  it('leave the pieces of the trainer as they are', async () => {
+    for (const name of PIECES) {
+      await dressedShape(name);
+      expect((await shapeOf(name, 'board')).vertices.every(({ stuff = 0 }) => stuff === 0), name).toBe(true);
+    }
+  });
+
+  it('are as high as the touch believes', async () => {
+    const kinds = { p: PAWN, n: KNIGHT, b: BISHOP, r: ROOK, q: QUEEN, k: KING };
+    for (const name of PIECES) {
+      const { vertices, triangles } = await dressedShape(name);
+      const high = 0.7 * triangles.reduce((most, index) => Math.max(most, vertices[index]?.at[1] ?? 0), 0);
+      expect(tallOf(kinds[name]), name).toBeGreaterThan(high - 0.1);
+      expect(tallOf(kinds[name]), name).toBeLessThan(high + 0.25);
+    }
+  });
+});
+
 describe('the variations', () => {
   it('are their officer with something added: the outline is there, and there is a little more to draw', async () => {
     const known = new Set<number>(Object.values(STUFF));
     for (const name of VARIATIONS) {
-      const [base, { vertices, triangles }] = await Promise.all([shapeOf(BASE[name], 'board'), variationShape(name)]);
+      const [base, { vertices, triangles }] = await Promise.all([dressedShape(BASE[name]), variationShape(name)]);
       // Every point of the officer is still where it was.
       base.vertices.forEach(({ at }, i) => expect(vertices[i]?.at).toEqual(at));
       expect(triangles.length, name).toBeGreaterThan(base.triangles.length);

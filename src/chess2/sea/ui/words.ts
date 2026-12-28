@@ -1,12 +1,13 @@
 // What is said about the battle: the news of a turn, the card of a piece, the lines of the journal.
 
-import { fmt } from '../../../i18n';
+import { fmt, plural } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { CASTLE, UNKNOWN, nameOf, xOf, yOf } from '../map';
-import { BASTION, KING, KRAKEN, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
+import { BASTION, KRAKEN, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
 import { canDo, isShielded, marchFrom, modelsOf } from '../moves';
+import { caughtIn } from '../mood';
 import { RAID_NEWS } from '../pirates';
-import { passengersOf, pieceAt, type Happening, type Piece, type State } from '../state';
+import { SIEGE, passengersOf, pieceAt, type Happening, type Piece, type Side, type State } from '../state';
 import { isOfLevel, type AnyEntry } from '../record';
 import { campaign } from '../../../i18n/chess2-campaign.ru';
 
@@ -110,15 +111,17 @@ export function raidText({ raid, round }: State): string | undefined {
   return fmt(sea.raid.soon, { who, n: raid.round, side: xOf(raid.at) === 0 ? sea.raid.west : sea.raid.east });
 }
 
+const inARow = (n: number): string => fmt(n === 1 ? sea.siege.one : plural(n, sea.siege.row as [string, string, string]), { n });
+
+/** For how many turns in a row a side has held the castle of the other, and how many are left. Turns, not pieces. */
+export const siegeText = (side: Side, held: number): string => fmt(side === 0 ? sea.siege.own : sea.siege.foe, { held: inARow(held), left: inARow(SIEGE - held) });
+
 /** Blows on its head the kraken still survives, and one more. */
 export const livesOf = ({ beast, rules }: State): number => rules.lives - (beast?.hits ?? 0);
 
 /** The player's pieces in its arms, by name. */
 export function caughtText(view: State): string {
-  const names = (view.beast?.marks ?? []).flatMap((cell) => {
-    const piece = pieceAt(view, cell);
-    return piece && piece.owner === 0 && piece.kind !== KING && piece.frozen === 0 ? [piece, ...passengersOf(view, piece)].map(({ kind }) => small(kind)) : [];
-  });
+  const names = caughtIn(view).flatMap((piece) => [piece, ...passengersOf(view, piece)].map(({ kind }) => small(kind)));
   return names.length > 0 ? fmt(sea.kraken.caught, { names: names.join(', ') }) : sea.kraken.nobody;
 }
 

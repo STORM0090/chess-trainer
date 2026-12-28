@@ -1,9 +1,11 @@
 // The six variations in 3D. Each one is the chess piece it moves like, with one thing added, so the
 // outline says how it goes and the gold (or the ice) says what it can do besides.
 
-import { shapeOf, type Piece } from '../../ui/piece3d/pieces.ts';
-import { add, ball, block, join, lathe, madeOf, moved, spun, type Shape, type Vec } from '../../ui/piece3d/shape.ts';
+import type { Piece } from '../../ui/piece3d/pieces.ts';
+import { add, ball, block, join, madeOf, moved, spun, type Shape, type Vec } from '../../ui/piece3d/shape.ts';
+import { dressedShape } from './dressed.ts';
 import { STUFF } from './stuff.ts';
+import { gold, rolled, stretched, tilted, turnedSmall } from './tools.ts';
 
 export const VARIATIONS = ['bastion', 'thunderer', 'petrel', 'siren', 'mockingbird', 'frost'] as const;
 export type Variation = (typeof VARIATIONS)[number];
@@ -14,29 +16,6 @@ export const BASE: Record<Variation, Piece> = { bastion: 'r', thunderer: 'r', pe
 /* Tools */
 
 const { sin, cos, PI, hypot } = Math;
-
-/** Turned around the line from left to right: what looked up looks to the near side after a quarter. */
-export const tilted = ({ vertices, triangles }: Shape, angle: number): Shape => {
-  const [c, s] = [cos(angle), sin(angle)];
-  const turn = ([x, y, z]: Vec): Vec => [x, c * y - s * z, s * y + c * z];
-  return { vertices: vertices.map((vertex) => ({ ...vertex, at: turn(vertex.at), up: turn(vertex.up) })), triangles };
-};
-
-/** Turned around the line of sight: what looked up looks to the left after a quarter. */
-export const rolled = (shape: Shape, angle: number): Shape => spun(tilted(spun(shape, PI / 2), angle), -PI / 2);
-
-/** Made longer or flatter; the directions of the surface follow. */
-export const stretched = ({ vertices, triangles }: Shape, by: Vec): Shape => ({
-  vertices: vertices.map((vertex) => {
-    const up = vertex.up.map((value, k) => value / (by[k] as number)) as Vec;
-    const long = hypot(...up) || 1;
-    return { ...vertex, at: vertex.at.map((value, k) => value * (by[k] as number)) as Vec, up: up.map((value) => value / long) as Vec };
-  }),
-  triangles,
-});
-
-export const turnedSmall = (path: string, turns = 20): Shape => lathe(path, turns, 0.12);
-export const gold = (shape: Shape): Shape => madeOf(STUFF.gold, shape);
 
 /** A stone with six sides and a point, standing on the ground. Every side is flat. */
 export function crystal(radius: number, high: number, lean = 0): Shape {
@@ -177,7 +156,7 @@ const made = new Map<Variation, Promise<Shape>>();
 export function variationShape(name: Variation): Promise<Shape> {
   const known = made.get(name);
   if (known) return known;
-  const shape = shapeOf(BASE[name], 'board').then((base) => join(name === 'frost' ? crowned(base, 0.79, STUFF.ice) : base, PARTS[name]()));
+  const shape = dressedShape(BASE[name]).then((base) => join(name === 'frost' ? crowned(base, 0.79, STUFF.ice) : base, PARTS[name]()));
   made.set(name, shape);
   shape.catch(() => made.delete(name));
   return shape;

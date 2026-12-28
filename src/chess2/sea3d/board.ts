@@ -2,7 +2,7 @@
 // the fingers. It draws as long as something moves, and nothing at all when nothing does.
 
 import { rayAt, SLOPE, within } from '../../ui/board3d/camera.ts';
-import { PIECES, shapeOf } from '../../ui/piece3d/pieces.ts';
+import { PIECES } from '../../ui/piece3d/pieces.ts';
 import type { Shape, Vec } from '../../ui/piece3d/shape.ts';
 import { watchSize } from '../../ui/watch-size.ts';
 import { BASTION, BISHOP, FRIGATE, FROST, KING, KNIGHT, KRAKEN, MOCKINGBIRD, PAWN, PETREL, PIRATE, QUEEN, ROOK, SIREN, THUNDERER, baseOf } from '../sea/kinds.ts';
@@ -17,6 +17,7 @@ import { loadProps } from '../world/props.ts';
 import { MARK } from '../world/shaders.ts';
 import { STYLES, type Style } from '../world/styles.ts';
 import { mountainsOf, WATER } from '../world/terrain.ts';
+import { dressedShape } from '../world/dressed.ts';
 import { VARIATIONS, variationShape } from '../world/variations.ts';
 import { coarser } from './coarse.ts';
 import { between, cameraFor, SLANT, viewOf, type Eye } from './camera.ts';
@@ -451,7 +452,8 @@ export function openBoard(canvas: HTMLCanvasElement, map: SeaMap, events: BoardE
     const { x, y, z, size = SCALE, tip, gone = 0, glow = 0, foot, still, sailing: _, ...more } = pose;
     if (gone >= 1) return;
     const base = baseOf(kind);
-    const turn = pose.turn ?? (owner === 1 ? Math.PI : 0) + (base === KNIGHT ? SIDEWAYS : 0);
+    // The cross of a king leans away from the player, whose king it ever is.
+    const turn = pose.turn ?? (owner === 1 && base !== KING ? Math.PI : 0) + (base === KNIGHT ? SIDEWAYS : 0);
     const name = NAMES[kind] ?? 'p';
     things.push({ shape: isFar ? far(name) : name, x, y, z, size, white: owner === 0, nobody: owner === 2, seed: (id % 23) / 23, glow, gone, ...(tip ? { tip } : {}), ...more, turn });
     const wide = (FEET[base] ?? 0.42) * size;
@@ -1353,7 +1355,7 @@ export function openBoard(canvas: HTMLCanvasElement, map: SeaMap, events: BoardE
   const load = async (): Promise<Map<string, Shape>> => {
     const [props, ...pieces] = await Promise.all([
       loadProps(),
-      ...PIECES.map(async (name) => [name, await shapeOf(name, 'board')] as const),
+      ...PIECES.map(async (name) => [name, await dressedShape(name)] as const),
       ...VARIATIONS.map(async (name) => [name, await variationShape(name)] as const),
     ]);
     const all = new Map<string, Shape>([...props, ...pieces]);

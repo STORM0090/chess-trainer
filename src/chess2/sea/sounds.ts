@@ -4,7 +4,7 @@
 import { cook, noise, swell, type Recipe, type Strike } from '../../core/sound-synthesis.ts';
 import { tone, wash } from '../tones.ts';
 
-export const SEA_SOUND_NAMES = ['splash', 'ram', 'pirates', 'chime', 'cannon', 'boom', 'ice', 'kraken', 'dive'] as const;
+export const SEA_SOUND_NAMES = ['splash', 'ram', 'pirates', 'chime', 'cannon', 'boom', 'ice', 'kraken', 'dive', 'teeth', 'fallen', 'trumpet'] as const;
 export type SeaSound = (typeof SEA_SOUND_NAMES)[number];
 
 /** Drops and bubbles: short tones that slide up, each with a place and a pitch of its own. */
@@ -23,6 +23,44 @@ function drops(at: number, seconds: number, count: number, level: number, seed: 
 const drum = (at: number, level: number): Strike => (out, rate) => {
   tone(at, 250, level, 0.09, { to: 175, rise: 0.004 })(out, rate);
   wash(at, 0.05, level * 0.25, 900, Math.round(at * 1000) + 3)(out, rate);
+};
+
+/** Two rows of small teeth that knock together, faster and slower, with a breath in the middle. */
+const chatter = (level: number): Strike => (out, rate) => {
+  const random = noise(77);
+  for (let i = 0, at = 0; i < 9; i++) {
+    const pitch = 860 + 130 * random();
+    const loud = level * (i % 2 === 0 ? 1 : 0.7) * (1 - 0.04 * i);
+    tone(at, pitch, loud, 0.013, { rise: 0.003 })(out, rate);
+    tone(at, pitch * 0.52, loud * 0.8, 0.018, { rise: 0.003 })(out, rate);
+    at += 0.052 + 0.012 * random() + (i === 4 ? 0.09 : 0);
+  }
+};
+
+/** A slide whistle on the way down, and a soft landing. */
+const slide = (at: number, seconds: number, from: number, to: number, level: number): Strike => (out, rate) => {
+  const start = Math.round(at * rate);
+  const end = Math.min(out.length, start + Math.round(seconds * rate));
+  let phase = 0;
+  for (let i = start; i < end; i++) {
+    const time = (i - start) / rate;
+    const part = time / seconds;
+    phase += (2 * Math.PI * from * (to / from) ** (part ** 1.25) * (1 + 0.012 * Math.sin(2 * Math.PI * 9 * time))) / rate;
+    out[i] = (out[i] ?? 0) + level * swell(time, 0.04) * swell(seconds - time, 0.12) * (Math.sin(phase) + 0.07 * Math.sin(2 * phase));
+  }
+};
+
+/** A trumpet of tin, for children: every note is a little beside where it should be. */
+const tin = (at: number, pitch: number, level: number, seconds: number): Strike => (out, rate) => {
+  const start = Math.round(at * rate);
+  const end = Math.min(out.length, start + Math.round(seconds * rate));
+  let phase = 0;
+  for (let i = start; i < end; i++) {
+    const time = (i - start) / rate;
+    phase += (2 * Math.PI * pitch * (1 - 0.06 * Math.exp(-time / 0.02) + 0.006 * Math.sin(2 * Math.PI * 7 * time))) / rate;
+    const shape = swell(time, 0.018) * swell(seconds - time, 0.05);
+    out[i] = (out[i] ?? 0) + level * shape * (0.7 * Math.sin(phase) + 0.55 * Math.sin(2 * phase) + 0.3 * Math.sin(3 * phase) + 0.1 * Math.sin(4 * phase));
+  }
 };
 
 /** A reed of a squeeze-box, with a slow tremble. */
@@ -75,6 +113,16 @@ const RECIPES: Record<SeaSound, Recipe> = {
     strikes: [tone(0, 205, 0.9, 0.5, { to: 262, rise: 0.25, overtone: 0.5 }), tone(0.05, 218, 0.6, 0.5, { to: 247, rise: 0.3, overtone: 0.5 }), wash(0.3, 1.2, 0.9, 620, 51), drops(0.2, 1, 26, 0.12, 9, 240)],
   },
   dive: { seconds: 0.98, peak: 0.16, strikes: [tone(0, 330, 0.7, 0.2, { to: 205, rise: 0.05, overtone: 0.3 }), wash(0.1, 0.8, 0.8, 700, 61), drops(0.3, 0.55, 16, 0.12, 12, 280)] },
+  // Somebody stands where something is about to strike, and knows it.
+  teeth: { seconds: 0.66, peak: 0.11, strikes: [chatter(1)] },
+  // Whoever was taken flies off the board.
+  fallen: { seconds: 0.78, peak: 0.12, strikes: [slide(0, 0.6, 1250, 330, 0.6), tone(0.6, 240, 0.7, 0.045, { to: 180, rise: 0.005 })] },
+  // A pawn has become somebody.
+  trumpet: {
+    seconds: 1.24,
+    peak: 0.15,
+    strikes: [tin(0, 396, 0.5, 0.13), tin(0.16, 390, 0.5, 0.13), tin(0.32, 528, 0.5, 0.15), tin(0.5, 652, 0.5, 0.15), tin(0.68, 790, 0.5, 0.5)],
+  },
 };
 
 export const synthesiseSea = (name: SeaSound, rate: number) => cook(RECIPES[name], rate);
