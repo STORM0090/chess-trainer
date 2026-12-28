@@ -2,7 +2,8 @@
 // phone is too slow, the picture becomes a little coarser and never slower.
 
 import { createFilm, type Film } from './film.ts';
-import { ease, part } from './moves.ts';
+import { ease, mix, part } from './moves.ts';
+import type { Score } from './score.ts';
 import type { MotifName, Track } from './sound/track.ts';
 import type { SoundOrder } from './sound/intro-sound.ts';
 
@@ -37,6 +38,8 @@ const GOAL_MS = 10.5;
 const [COARSEST, FINEST] = [0.4, 1];
 /** The heaviest moments, by the clock of the film. */
 const HEAVY = [1.02, 2.9, 3.55, 4.7, 5.3, 6.9, 7.95, 9.2];
+/** What no heavy moment has: the window, the rewind, the lightning, the name. */
+const rareOf = ({ open, back, dark, bolt, end }: Score): number[] => [open + 0.1, mix(back, dark, 0.5), bolt + 0.02, end - 0.6];
 /** With no movement it begins when the lightning is over. */
 const CALM_FROM = 0.32;
 
@@ -57,7 +60,7 @@ function soundOf(order: SoundOrder): { track: Promise<Track | undefined>; stop: 
 }
 
 /** Draws the heaviest pictures before anybody looks: the chip gets to know them, and we see how fast it is. */
-async function fineness({ stage, draw }: Film, rest: () => Promise<void>): Promise<number> {
+async function fineness({ score, stage, draw }: Film, rest: () => Promise<void>): Promise<number> {
   const cost = (time: number, share: number): number => {
     const began = performance.now();
     draw(time, share);
@@ -74,6 +77,10 @@ async function fineness({ stage, draw }: Film, rest: () => Promise<void>): Promi
     if (small > 60) return COARSEST;
     const large = cost(time, FINEST);
     if (large > high) [low, high] = [small, large];
+    await rest();
+  }
+  for (const time of rareOf(score)) {
+    cost(time, 0.5);
     await rest();
   }
   // A part of the time does not depend on the size, the rest grows with the number of points.

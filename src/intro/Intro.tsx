@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fmt } from '../i18n';
 import { intro as t } from '../i18n/intro.ru';
+import { stepAside } from '../platform/sound';
 import { routeHref } from '../router';
 import { createPlayer, type Pace, type Player, type Wish } from './player';
 import './intro.css';
@@ -20,6 +21,7 @@ export function Intro() {
   const [pace, setPace] = useState<Pace>();
   const [wish, setWish] = useState<Wish>(() => ({ found: true, motif: 'bright', calm: isCalm() }));
 
+  useEffect(stepAside, []);
   useEffect(() => {
     const place = canvas.current;
     if (!place) return;

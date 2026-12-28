@@ -1422,18 +1422,24 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
   title and the white horses go into the shade right before the lens (the horses alone made four flashes on a monitor). Now
   there are at most three whole ones in both shapes and both versions. The count takes a moving edge for a flash too, so it
   is stricter than needed.
+- **The app is silent while the intro is open** (`stepAside` in `src/platform/sound.ts`). The first touch wakes the speaker
+  of the app, which then computes its 15 sounds between the first pictures of the intro. With the processor slowed down four
+  times the slowest half second had 42 pictures a second, now it has 60. Behind the intro the next touch wakes the app as
+  before; an e2e test looks after both.
 - **The picture follows the sound**, never the other way round: the clock is that of the speaker. If the phone is too slow,
   the scene is drawn with fewer points (down to 40 percent), and no picture waits. Before the start the eight heaviest
-  moments are drawn unseen and timed.
+  moments are drawn unseen and timed, and four more that have something of their own (the window, the rewind, the lightning,
+  the name), so nothing is drawn for the first time before the eyes.
 - **The sound is computed in a worker** when the page opens, about two seconds on the PC, instead of being stored: the code
   of all instruments is 22 KiB, a recording would be over 200.
 - **No new dependency**, no sample, no font. ffmpeg was already on the owner's PC and was only used to look at the draft.
 - **Every caption is whole as long as it is read**, on ten shapes of screen from a phone upright to a phone on its side, with
   the bars of a browser and without them. The captions are placed by the edges of the picture (`edgesAt` in `view.ts`), and a
   test checks each letter: before it, a monitor cut THE ROOOOK! and CHESS 2, and a tablet GENGHIS KHAN.
-- **Size.** Precache 1193 of 1200 KiB with the address of the preview and the music of `chess2` taken in, start-up scripts 107.0 of 130 kB. The intro has three
-  files of its own (112 KiB); with the models it shares with Chess 2 and the 3D board, 189 KiB gzipped are loaded, and only
-  when it is opened. There are 8 KiB left for stage 3, enough for a trigger and two buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
+- **Size.** Precache 1193 of 1200 KiB with the address of the preview and the music of `chess2` taken in, start-up scripts
+  107.0 of 130 kB. The intro has three files of its own (112 KiB); with the models it shares with Chess 2 and the 3D board,
+  189 KiB gzipped are loaded, and only when it is opened. There are 7 KiB left for stage 3, enough for a trigger and two
+  buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
 - **Found on the way, not changed:** in `src/chess2/sea3d/models.ts` 728 of the 5948 faces of `krakenArm()`, its skin, are
   wound against their normals; no other model of the sea map is built like that. The intro turns them round for itself. The
   3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it shows the inside of the arms: white and dark half

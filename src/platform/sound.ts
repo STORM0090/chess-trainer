@@ -121,12 +121,23 @@ const seen = (): void => {
   if (company && isOn() && !document.hidden) void wake();
 };
 
+let isAside = false;
+
+/**
+ * For something that has a sound of its own and needs every picture, like the launch intro: until the returned function
+ * is called, no touch wakes the speaker of the app, so its sounds are not computed beside those pictures.
+ */
+export function stepAside(): () => void {
+  isAside = true;
+  return () => void (isAside = false);
+}
+
 /** Call once at start. Listens for as long as the page lives. */
 export function initSound(soundOn: () => boolean, volume: () => SoundVolume): void {
   isOn = soundOn;
   gain = () => GAIN[volume()];
   const onGesture = () => {
-    if (isOn()) void wake();
+    if (isOn() && !isAside) void wake();
   };
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
     window.addEventListener(type, onGesture, { capture: true, passive: true });

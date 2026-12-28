@@ -87,13 +87,13 @@ test('a locked phone silences the intro at once, and it begins anew only when as
   await expect(stage(page, 'ready')).toBeVisible({ timeout: 60_000 });
   await button(page, 'Начать').tap();
   await expect(stage(page, 'playing')).toBeVisible();
-  await expect.poll(speakers).toContain('running');
+  // Only its own: the app would compute the sounds of the moves beside the first pictures.
+  await expect.poll(speakers).toEqual(['running']);
   expect(await heard(page)).toEqual([14.2]);
 
   await lock(true);
   await expect(stage(page, 'over')).toBeVisible();
-  await expect.poll(speakers).not.toContain('running');
-  expect(await speakers()).toContain('closed');
+  await expect.poll(speakers).toEqual(['closed']);
   await lock(false);
   await expect(button(page, 'Ещё раз')).toBeEnabled();
   // Numbers are only for an intro that was seen to its end.
@@ -103,6 +103,12 @@ test('a locked phone silences the intro at once, and it begins anew only when as
   await button(page, 'Ещё раз').tap();
   await expect(stage(page, 'playing')).toBeVisible();
   expect(await heard(page)).toEqual([14.2]);
+
+  // Behind the intro the app has its sounds again, from the next touch on.
+  await button(page, 'Пропустить').tap();
+  await expect.poll(speakers).toEqual(['closed', 'closed']);
+  await page.getByRole('navigation').getByRole('link').last().tap();
+  await expect.poll(speakers).toEqual(['closed', 'closed', 'running']);
 });
 
 test('the picture keeps its shape when the phone is turned before the start', async ({ page }) => {
