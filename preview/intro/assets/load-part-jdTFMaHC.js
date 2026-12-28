@@ -1,0 +1,1 @@
+var e=new Set;document.addEventListener(`error`,({target:t})=>{t instanceof HTMLLinkElement&&t.rel===`stylesheet`&&e.add(t)},!0);var t=t=>new Promise((n,r)=>{let i=t.cloneNode();i.onload=()=>n(),i.onerror=()=>r(Error(`No style sheet: ${i.href}`)),e.delete(t),t.replaceWith(i)});async function n(n){return await Promise.all([...e].map(t)),n()}export{n as t};

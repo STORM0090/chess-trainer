@@ -1,0 +1,1 @@
+function e(e){let t=new Date(e),n=t.getFullYear();return t.getMonth()===11?n:t.getMonth()===0&&t.getDate()<=15?n-1:void 0}function t(t,n){let r=e(t);return r!==void 0&&r!==n}export{e as n,t};
