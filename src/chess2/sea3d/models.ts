@@ -12,7 +12,7 @@ const { PI, sin, cos, hypot } = Math;
 const around = (count: number, first: number, part: (i: number) => Shape): Shape[] =>
   Array.from({ length: count }, (_, i) => spun(part(i), first + (i / count) * 2 * PI));
 
-/** A round hose along a line of points, thinner and thinner; closed at its end. */
+/** A round hose along a line of points, thinner and thinner. Its ends are open: the foot is under water, the tip is as thin as a hair. */
 function hose(line: readonly { at: Vec; radius: number }[], turns: number): Shape {
   const shape: Shape = { vertices: [], triangles: [] };
   line.forEach(({ at, radius }, k) => {
@@ -27,7 +27,7 @@ function hose(line: readonly { at: Vec; radius: number }[], turns: number): Shap
       shape.vertices.push({ at: add(at, up, radius), up, light: 0.7 + 0.3 * Math.min(1, k / 5) });
       if (k + 1 < line.length) {
         const [a, b] = [k * turns + i, k * turns + ((i + 1) % turns)];
-        shape.triangles.push(a, b, a + turns, b, b + turns, a + turns);
+        shape.triangles.push(a, a + turns, b, b, a + turns, b + turns);
       }
     }
   });

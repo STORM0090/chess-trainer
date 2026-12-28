@@ -1402,6 +1402,9 @@ Built on 2026-12-28 on the owner's word of the same day (stage 2 of `docs/CHESS2
 - **No music in the duel and outside of battles.** The duel stays as it was, and a list of levels needs no tune.
 - **Teeth chatter when something happens, not all the time:** when the kraken has come up, and when a piece in its arms is touched. A sound that repeats itself while somebody thinks would
   be the first reason to switch all of them off.
+- **The arms of the kraken were drawn inside out** (found in the chat of the launch intro, there since the 3D map): all 728 triangles of their skin went round the wrong way, and what is seen
+  from behind is not drawn, so the dark far wall was seen with the suckers in front of it. `tests/chess2-faces.test.ts` now looks at every model of Chess 2, for each thing it is made of; a new
+  model of `src/chess2/sea3d/models.ts` is looked at by itself. Up to 1 % of a surface may lie the wrong way: tiny triangles in the folds of the birds.
 
 ## The launch intro, stage 1
 

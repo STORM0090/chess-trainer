@@ -122,6 +122,7 @@ Not read by the owner: the texts of batches 2, 3 and 4 (in `main`).
 - 2026-12-26, later: the lever took long touches of a king who could move, so he did not castle. Now it is there only while the own king has no legal move.
 - 2026-12-27: `docs/CHESS2-LEVELS.md`, the plan of the seven levels of Chess 2, on the branch `chess2`. Accepted the same day; stage 1 of it, the campaign with level 1, built there.
 - 2026-12-28: level 1 of Chess 2 passed on the S24. Stage 2, music and cartoon sounds, built on `chess2`.
+- 2026-12-28: the arms of the kraken are no longer drawn inside out; a test looks at the faces of every model of Chess 2.
 
 ## Working notes
 
