@@ -1,5 +1,8 @@
 # QA checklist: the launch intro, stage 1
 
+**Turned down by the owner on 2026-12-28.** The intro goes another way (`docs/INTRO.md`, `docs/QA/INTRO-2.md`); the open checks
+below are not needed any more.
+
 Address: https://storm0090.github.io/chess-trainer/preview/intro/#/intro
 
 This is a preview with a database of its own: the real progress is not touched. The page belongs to the trial only; later the

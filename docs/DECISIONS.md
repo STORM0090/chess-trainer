@@ -47,6 +47,7 @@ M3 (content and verify, learning modes, progression, privacy check) are in
 | Chess 2, the campaign and level 1 | How one sheet holds maps of any size, what a level is, how a battle of it is saved, the medal, "Полегче", why the numbers differ from the model |
 | Chess 2, music and the look of White | How the pieces are told apart from above, how the music is made and when it plays, what it may know |
 | The launch intro, stage 1 | Flashes, times that moved, the letter A, how fine the picture is, what is loaded when |
+| The launch intro, the second direction | Why the first was turned down, the way that was chosen, how the pictures are drawn, what the code can do and what not |
 | Known open points | Lichess API, `npm audit`, unchecked device behaviour |
 
 ## Product
@@ -1446,6 +1447,31 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
   wound against their normals; no other model of the sea map is built like that. The intro turns them round for itself. The
   3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it shows the inside of the arms: white and dark half
   pipes instead of the red of the head, seen in the pictures of the e2e test of the kraken. For the branch `chess2`.
+
+## The launch intro, the second direction
+
+On 2026-12-28 the owner turned down stage 1: weak, the idea is not carried out the way the model does it. New order: structure,
+rhythm and smoothness as in the model, literally; first only a preparation. What is wanted, the measured times and the storyboard
+are in `docs/INTRO.md`; this section holds what was decided while preparing (2026-12-28).
+
+- **What was wrong with stage 1.** Scenes built from few plain shapes, drawn live, one cut hidden after another, a title over
+  every scene. The model is one picture that never ends: 15 to 20 things at a time, light and air as in a painting, and the next
+  picture seen long before one gets there. So the picture had to change, not only the times.
+- **A living newspaper** joins the pictures. Four other ways were drawn and compared (`docs/INTRO.md`).
+- **All four pictures were sketched, not only one.** Asked was one picture and one passage. Whether the camera enters each point
+  cleanly, and whether the way back works, is only seen when everything stands on one line. The room and the horde are in full
+  quality, the rook and the sea are sketches with half the samples and simpler things in them.
+- **Drawn by a path tracer of our own** in WebGPU, in Chrome on the owner's PC (GTX 1660 SUPER), as layers with depth. No new
+  dependency: Playwright is there already, ffmpeg is a program on the PC and not part of the project, as the owner allowed.
+  The live renderer of stage 1 cannot make soft shadows, light under skin and blur of depth at this quality on a phone.
+- **The photo in the newspaper is a fixed print from afar and a window from near.** Seen straight through the sheet, only a gap
+  between the horses would be in it. So it shows what a camera one metre before the sheet sees, with flash and a dark sky, in
+  dots; it turns into the real view while one comes closer.
+- **On a phone** the row of six takes 46 % of the width and the logo 25 % (25 % and 11 % on a monitor, as in the model): with the
+  shares of the model they would be 4 mm and 2 mm wide. The horde rides closer together there.
+- **What the code does and does not do.** It gives the rhythm, the single picture, light, materials and blur. It does not give the
+  hand of a painter, people, or animals that move their legs: the horses hop as whole pieces. For that there are prompts for an
+  image generator (sent to the owner), with the point of entry marked in every picture.
 
 ## Known open points
 
