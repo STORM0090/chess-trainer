@@ -21,6 +21,7 @@ Turn the media volume of the phone to what you usually have. Start level 1 again
 | --- | --- | --- |
 | A1 | The first picture of level 1, do not come closer. | Pawn, bishop, king, queen, rook and knight are told apart at once. Also with "Вся карта". |
 | A2 | Stand in the castle of the bot at the end of your turn. | "Вы держите замок врага уже 1 ход. Продержитесь ещё 2 хода подряд, и победа." Nobody would take that for pieces. |
+| A3 | Come close when the kraken is up. | Its arms are red and smooth like its head, not dark and hollow. |
 
 ## B. Samsung S24 Ultra: the music
 
