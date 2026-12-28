@@ -64,3 +64,4 @@ First through the speaker of the phone, then with headphones.
 | # | Step | Expected |
 | --- | --- | --- |
 | E1 | A2 and A3, upright and sideways. | As on the phone. |
+| E2 | Turn it before "Начать", and once more while it plays. | The picture takes the new shape at once, nothing is squeezed. |

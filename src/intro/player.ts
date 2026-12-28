@@ -84,10 +84,15 @@ async function fineness({ stage, draw }: Film, rest: () => Promise<void>): Promi
 
 export async function createPlayer(canvas: HTMLCanvasElement, wish: Wish, onEnd: (pace: Pace) => void): Promise<Player | undefined> {
   const rest = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
-  const { clientWidth, clientHeight } = canvas;
-  const density = Math.min(DENSEST, window.devicePixelRatio || 1);
-  canvas.width = Math.max(2, Math.round(clientWidth * density));
-  canvas.height = Math.max(2, Math.round(clientHeight * density));
+  // The phone may be turned and the window pulled at any time: the picture has the shape of its place.
+  const fit = (): void => {
+    const density = Math.min(DENSEST, window.devicePixelRatio || 1);
+    const wide = Math.max(2, Math.round(canvas.clientWidth * density));
+    const high = Math.max(2, Math.round(canvas.clientHeight * density));
+    if (canvas.width !== wide) canvas.width = wide;
+    if (canvas.height !== high) canvas.height = high;
+  };
+  fit();
   const sound = soundOf(wish);
   let film: Film | undefined;
   try {
@@ -100,6 +105,7 @@ export async function createPlayer(canvas: HTMLCanvasElement, wish: Wish, onEnd:
     return undefined;
   }
   const { score, stage } = film;
+  window.addEventListener('resize', fit);
   const first = wish.calm ? score.bolt + CALM_FROM : 0;
   let share = wish.calm ? FINEST : await fineness(film, rest);
   const track = await sound.track;
@@ -124,6 +130,7 @@ export async function createPlayer(canvas: HTMLCanvasElement, wish: Wish, onEnd:
     play() {
       cancelAnimationFrame(frame);
       quiet(0.05);
+      fit();
       let heardAt: (() => number) | undefined;
       if (track) {
         try {
@@ -191,6 +198,7 @@ export async function createPlayer(canvas: HTMLCanvasElement, wish: Wish, onEnd:
       quiet(0.12);
     },
     free() {
+      window.removeEventListener('resize', fit);
       cancelAnimationFrame(frame);
       quiet(0.12);
       stage.free();

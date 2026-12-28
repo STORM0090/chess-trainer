@@ -65,6 +65,20 @@ test('without movement there is only the name, and it ends by itself', async ({ 
   await expect(page).toHaveURL(/#\/$/);
 });
 
+test('the picture keeps its shape when the phone is turned before the start', async ({ page }) => {
+  const shape = () => page.locator('.intro-canvas').evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
+  await page.goto('./#/intro');
+  await expect(stage(page, 'ready')).toBeVisible({ timeout: 60_000 });
+  expect(await shape()).toBeCloseTo(384 / 824, 2);
+  await page.setViewportSize({ width: 824, height: 384 });
+  await expect.poll(shape).toBeCloseTo(824 / 384, 2);
+  // Every button is still in reach.
+  for (const name of ['Начать', 'Пропустить', 'Короткая', 'Тёмный']) await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+  await button(page, 'Начать').tap();
+  await expect(stage(page, 'playing')).toBeVisible();
+  await expect(button(page, 'Пропустить')).toBeInViewport({ ratio: 1 });
+});
+
 test('nothing of the intro is loaded with the app', async ({ page }) => {
   const asked = filesAsked(page);
   await page.goto('./#/');
