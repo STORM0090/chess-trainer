@@ -25,7 +25,7 @@ describe('the solved endings', () => {
     expect(count(tableOf('p').black)).toBe(97_604);
   });
 
-  it.each(ENDINGS)('%s: agree with the rules of chess.js, position by position', (ending) => {
+  it.each(ENDINGS)('%s: agree with the rules of chess.js, position by position', { timeout: 30_000 }, (ending) => {
     const random = seeded(7);
     const letter = { queen: 'Q', rook: 'R', pawn: 'P' }[ending];
     let compared = 0;
@@ -75,7 +75,7 @@ describe('the solved endings', () => {
 });
 
 describe('an exercise', () => {
-  it.each(ENDINGS)('%s: every start is won, and the hints lead to the goal in the promised number of moves', (ending: Ending) => {
+  it.each(ENDINGS)('%s: every start is won, and the hints lead to the goal in the promised number of moves', { timeout: 30_000 }, (ending: Ending) => {
     const random = seeded(3);
     expect(startPositions(ending).length).toBeGreaterThan(1000);
     for (let run = 0; run < 12; run++) {

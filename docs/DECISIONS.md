@@ -1440,6 +1440,8 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
   107.0 of 130 kB. The intro has three files of its own (112 KiB); with the models it shares with Chess 2 and the 3D board,
   189 KiB gzipped are loaded, and only when it is opened. There are 7 KiB left for stage 3, enough for a trigger and two
   buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
+- **Two endgame tests may take 30 s** (`tests/endings.test.ts`), like the other heavy ones. Alone they need 1.4 and 1.8 s, but
+  when all 63 files run at once on the owner's PC up to 5.2 s, and the usual limit is 5.
 - **Found on the way, not changed:** in `src/chess2/sea3d/models.ts` 728 of the 5948 faces of `krakenArm()`, its skin, are
   wound against their normals; no other model of the sea map is built like that. The intro turns them round for itself. The
   3D sea map hides back sides too (`src/chess2/world/picture.ts`), so it shows the inside of the arms: white and dark half
