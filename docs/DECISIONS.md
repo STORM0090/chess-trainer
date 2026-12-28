@@ -1431,7 +1431,7 @@ THEFT ROOK stays and goes with one line. The following was decided while buildin
 - **Every caption is whole as long as it is read**, on ten shapes of screen from a phone upright to a phone on its side, with
   the bars of a browser and without them. The captions are placed by the edges of the picture (`edgesAt` in `view.ts`), and a
   test checks each letter: before it, a monitor cut THE ROOOOK! and CHESS 2, and a tablet GENGHIS KHAN.
-- **Size.** Precache 1192 of 1200 KiB with the address of the preview, start-up scripts 106.8 of 130 kB. The intro has three
+- **Size.** Precache 1193 of 1200 KiB with the address of the preview and the music of `chess2` taken in, start-up scripts 107.0 of 130 kB. The intro has three
   files of its own (112 KiB); with the models it shares with Chess 2 and the 3D board, 189 KiB gzipped are loaded, and only
   when it is opened. There are 8 KiB left for stage 3, enough for a trigger and two buttons. `check:size` fails when a part of the intro gets into another file or into the offline cache.
 - **Found on the way, not changed:** in `src/chess2/sea3d/models.ts` 728 of the 5948 faces of `krakenArm()`, its skin, are

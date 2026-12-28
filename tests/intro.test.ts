@@ -76,12 +76,14 @@ describe('the pictures of the intro', () => {
     const joints = [s.open, s.cover, s.heart, s.dive];
     const step = 1 / 60;
     for (const [shape, aspect] of SHAPES) {
-      for (const time of timesOf(0, s.back - step, step)) {
-        if (joints.some((joint) => time < joint && time + step >= joint)) continue;
-        const [a, b] = [frameAt(s, time, aspect).shot.view.eye[2], frameAt(s, time + step, aspect).shot.view.eye[2]];
+      const places = timesOf(0, s.back, step).map((time) => ({ time, z: frameAt(s, time, aspect).shot.view.eye[2] }));
+      places.forEach(({ time, z }, i) => {
+        const next = places[i + 1];
+        // Behind a joint is another scene with places of its own.
+        if (!next || joints.some((joint) => time < joint && next.time >= joint)) return;
         const near = joints.some((joint) => Math.abs(time - joint) < 0.15);
-        expect((a - b) / step, `${shape} at ${time.toFixed(2)} s`).toBeGreaterThan(near ? 0.3 : 0);
-      }
+        expect((z - next.z) / step, `${shape} at ${time.toFixed(2)} s`).toBeGreaterThan(near ? 0.3 : 0);
+      });
     }
   });
 
