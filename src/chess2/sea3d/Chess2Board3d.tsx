@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fmt } from '../../i18n';
 import { sea } from '../../i18n/chess2-sea.ru';
@@ -20,10 +21,12 @@ interface SeaBoardProps {
   /** Look at this cell, if it is not in the picture. Another `n` asks once more. */
   attention: { cell: number; n: number } | undefined;
   onTap: (cell: number) => void;
+  /** One more button for the row under the map. */
+  children?: ComponentChildren;
 }
 
 /** The map in 3D: one finger moves it, two bring it closer, turn it and tilt it, a touch chooses. Nothing lies over it. */
-export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoardProps) {
+export function SeaBoard3d({ view, marks, happened, attention, onTap, children }: SeaBoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
   const board = useRef<Board3d>(undefined);
@@ -127,6 +130,7 @@ export function SeaBoard3d({ view, marks, happened, attention, onTap }: SeaBoard
         <button type="button" class="deep-button" disabled={!ready} onClick={() => board.current?.home()}>
           {words.home}
         </button>
+        {children}
       </div>
     </div>
   );

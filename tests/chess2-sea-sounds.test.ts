@@ -29,7 +29,8 @@ describe.each(SEA_SOUND_NAMES)('the sound of the sea: %s', (name) => {
     for (let from = 0; from + width <= samples.length; from += width / 10) {
       most = Math.max(most, samples.subarray(from, from + width).reduce((sum, sample) => sum + sample * sample, 0) / width);
     }
-    expect(10 * Math.log10(most)).toBeGreaterThan(-29);
+    // Teeth chatter softly: the player is not to be frightened as well.
+    expect(10 * Math.log10(most)).toBeGreaterThan(name === 'teeth' ? -33 : -29);
     expect(10 * Math.log10(most)).toBeLessThan(-18);
   });
 

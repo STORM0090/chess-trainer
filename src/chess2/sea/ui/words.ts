@@ -3,8 +3,9 @@
 import { fmt, plural } from '../../../i18n';
 import { sea } from '../../../i18n/chess2-sea.ru';
 import { CASTLE, UNKNOWN, nameOf, xOf, yOf } from '../map';
-import { BASTION, KING, KRAKEN, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
+import { BASTION, KRAKEN, MOCKINGBIRD, PAWN, isVariation, priceOf } from '../kinds';
 import { canDo, isShielded, marchFrom, modelsOf } from '../moves';
+import { caughtIn } from '../mood';
 import { RAID_NEWS } from '../pirates';
 import { SIEGE, passengersOf, pieceAt, type Happening, type Piece, type Side, type State } from '../state';
 import { isOfLevel, type AnyEntry } from '../record';
@@ -120,10 +121,7 @@ export const livesOf = ({ beast, rules }: State): number => rules.lives - (beast
 
 /** The player's pieces in its arms, by name. */
 export function caughtText(view: State): string {
-  const names = (view.beast?.marks ?? []).flatMap((cell) => {
-    const piece = pieceAt(view, cell);
-    return piece && piece.owner === 0 && piece.kind !== KING && piece.frozen === 0 ? [piece, ...passengersOf(view, piece)].map(({ kind }) => small(kind)) : [];
-  });
+  const names = caughtIn(view).flatMap((piece) => [piece, ...passengersOf(view, piece)].map(({ kind }) => small(kind)));
   return names.length > 0 ? fmt(sea.kraken.caught, { names: names.join(', ') }) : sea.kraken.nobody;
 }
 

@@ -12,9 +12,13 @@ import { kingCell, nameOf } from '../map';
 import { attacks, isFarLeap, isInCheck, reach } from '../moves';
 import { END, countWinner, isSafe, landingsOf, ordersOf, type Order } from '../play';
 import { ORDERS, passengersOf, pieceAt, type Piece, type State } from '../state';
+import { caughtIn, moodOf } from '../mood';
+import { MusicSwitch } from './MusicSwitch';
 import { Omen } from './Omen';
 import type { MarkKind, Marked } from './marks';
+import { useMusic } from './music';
 import { signUrl } from './signs';
+import { seaSound } from './sounds';
 import type { Game } from './chess2-battle';
 import { cardOf, groundText, pieceName, raidText, siegeText } from './words';
 import './sea.css';
@@ -74,6 +78,7 @@ export function Battle({ game, give, surrender, failed, retry, children }: Battl
   const { end } = state;
   const ownTurn = !end && state.side === 0;
   const check = ownTurn && isInCheck(view, 0);
+  const music = useMusic(end ? undefined : moodOf(view, check), view.beast?.marks.length ? 'kraken' : undefined);
   const piece = touched === undefined ? undefined : pieceAt(view, touched);
   const orders = useMemo(() => (piece ? ordersFor(view, piece) : []), [view, piece]);
 
@@ -124,7 +129,11 @@ export function Battle({ game, give, surrender, failed, retry, children }: Battl
       return give(target.one);
     }
     setAim(undefined);
-    if (cell !== touched && pieceAt(view, cell)?.owner === 0) pickFeedback();
+    if (cell !== touched && pieceAt(view, cell)?.owner === 0) {
+      pickFeedback();
+      // It knows where it stands.
+      if (caughtIn(view).some(({ at }) => at === cell)) seaSound('teeth');
+    }
     setTouched(cell === touched ? undefined : cell);
   };
 
@@ -176,7 +185,9 @@ export function Battle({ game, give, surrender, failed, retry, children }: Battl
         <span class="sea-count">{fmt(sea.round, { n: view.round, last })}</span>
         <span class="sea-count">{fmt(sea.spoils, { own: view.spoils[0], theirs: view.spoils[1] })}</span>
       </div>
-      <SeaBoard3d view={view} marks={marks} happened={happened} attention={attention} onTap={onTap} />
+      <SeaBoard3d view={view} marks={marks} happened={happened} attention={attention} onTap={onTap}>
+        <MusicSwitch {...music} />
+      </SeaBoard3d>
       {omen && !end && <Omen view={view} close={closeOmen} />}
       <div class="sea-panel">
         <p class="sea-words" aria-live="polite">

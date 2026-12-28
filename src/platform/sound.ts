@@ -31,6 +31,9 @@ const playing = new Set<AudioBufferSourceNode>();
 let badge: { source: AudioBufferSourceNode; level: GainNode } | undefined;
 const isBadge = (sound: Sound): boolean => (BADGE_SOUND_NAMES as readonly Sound[]).includes(sound);
 
+/** Something that goes on for long, like the music of a battle. */
+let company: ((audio: AudioContext, volume: number) => void) | undefined;
+
 /** For the diagnostics page: is it the app or the phone that is silent? */
 export const soundLog = { played: 0, dropped: 0 };
 
@@ -59,6 +62,7 @@ async function wake(awake: () => void = () => undefined): Promise<void> {
   }
   awake();
   prepare();
+  if (!document.hidden) company?.(context, gain());
   // The page may have been left while the speaker was waking up.
   releaseSpeaker();
 }
@@ -100,6 +104,23 @@ export function releaseSpeaker(): void {
   if (document.hidden || (!isOn() && playing.size === 0)) context.suspend().catch(() => undefined);
 }
 
+/**
+ * For something that goes on for long: `begin` is called whenever the speaker has woken up, so more than once. The speaker
+ * sleeps as before while the page is hidden, and wakes by itself when it is seen again. Returns how to end it.
+ */
+export function accompany(begin: (audio: AudioContext, volume: number) => void): () => void {
+  company = begin;
+  // Before the first touch no browser lets it: then the touch wakes it, see `initSound`.
+  if (context || navigator.userActivation?.hasBeenActive) seen();
+  return () => {
+    if (company === begin) company = undefined;
+  };
+}
+
+const seen = (): void => {
+  if (company && isOn() && !document.hidden) void wake();
+};
+
 /** Call once at start. Listens for as long as the page lives. */
 export function initSound(soundOn: () => boolean, volume: () => SoundVolume): void {
   isOn = soundOn;
@@ -111,7 +132,10 @@ export function initSound(soundOn: () => boolean, volume: () => SoundVolume): vo
     window.addEventListener(type, onGesture, { capture: true, passive: true });
   }
   // In the background the speaker is let go; the next touch or move wakes it.
-  document.addEventListener('visibilitychange', releaseSpeaker);
+  document.addEventListener('visibilitychange', () => {
+    releaseSpeaker();
+    seen();
+  });
 }
 
 /** Ends the sound of a badge without a click. */
